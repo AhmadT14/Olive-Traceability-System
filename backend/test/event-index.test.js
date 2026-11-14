@@ -79,9 +79,11 @@ beforeEach(() => {
     calls.push(["cursor", name, block, exec]);
   };
   unitOfWork.runInTransaction = (work) => work("exec");
-  provider.getBlockNumber = async () => {
+  provider.send = async (method, params) => {
+    assert.equal(method, "eth_blockNumber");
+    assert.deepEqual(params, []);
     calls.push(["head"]);
-    return head;
+    return `0x${head.toString(16)}`;
   };
   provider.getLogs = async (filter) => {
     calls.push(["logs", filter.fromBlock, filter.toBlock]);

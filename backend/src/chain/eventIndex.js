@@ -45,10 +45,11 @@ async function readBlockTimes(logs) {
 }
 
 async function runSync() {
-  const [lastBlock, head] = await Promise.all([
+  const [lastBlock, headHex] = await Promise.all([
     chainEventRepository.getCursor(CURSOR),
-    provider.getBlockNumber(),
+    provider.send("eth_blockNumber", []),
   ]);
+  const head = Number(headHex);
   if (lastBlock !== null && lastBlock > head) {
     throw new Error(
       `event index is at block ${lastBlock} but the chain is at ${head}; the chain was reset, so clear chain_events and chain_sync_state`,

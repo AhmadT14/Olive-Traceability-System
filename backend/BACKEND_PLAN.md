@@ -8,9 +8,7 @@ its own items after each step and removes them when they are done.
 
 ## Chain track
 
-| Status      | Item |
-| ----------- | ---- |
-| Known limit | **History can miss the newest event.** Found by Basil on 2026-11-14: one of three e2e runs failed "history holds this batch's 29 events" with 28, right after the last transaction; the index caught up seconds later (chain logs and `/history` both showed 29), and two reruns passed all 55 checks. `syncEvents()` probably reads a cached block number from the provider and stops one block short. Reads that sync before answering (`/history`, created batches, `/me/batches`) can be one block behind for a moment. |
+No item in progress.
 
 ## DB track
 
