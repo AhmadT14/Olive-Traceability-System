@@ -18,19 +18,6 @@ export function insert(values, exec = db) {
   return exec.insert(transporterJobs).values(values);
 }
 
-export function findAvailableByBatch(batchId, exec = db) {
-  return exec
-    .select({ id: transporterJobs.id })
-    .from(transporterJobs)
-    .where(
-      and(
-        eq(transporterJobs.batchId, batchId),
-        eq(transporterJobs.status, "available"),
-      ),
-    )
-    .limit(1);
-}
-
 export function findPendingHandoverForDestination(
   batchId,
   destinationParty,
