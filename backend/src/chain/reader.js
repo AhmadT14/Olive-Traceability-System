@@ -1,9 +1,10 @@
-import { id, ZeroHash } from "ethers";
+import { id, zeroPadValue, ZeroHash } from "ethers";
+import { config } from "../config.js";
 import { registry, batchCustody, provider } from "./contracts.js";
 import { ROLES, Status, Stage } from "./enums.js";
 import { sameAddress } from "./addresses.js";
-import * as chainEventRepository from "../db/repositories/chainEvent.repository.js";
-import { syncEvents } from "./eventIndex.js";
+import { eventArgsToObject } from "./eventArgs.js";
+import { readInPages } from "./logPages.js";
 
 export { ROLES };
 
@@ -65,28 +66,87 @@ export function decodeRegistryTx(txHash) {
   }));
 }
 
+async function readCustodyLogs(topics) {
+  const toBlock = await provider.getBlockNumber();
+  return readInPages(
+    (fromBlock, to) =>
+      provider.getLogs({
+        address: batchCustody.target,
+        topics,
+        fromBlock,
+        toBlock: to,
+      }),
+    {
+      fromBlock: config.DEPLOY_BLOCK,
+      toBlock,
+      pageSize: config.LOG_BLOCK_RANGE,
+    },
+  );
+}
+
+function parseBatchLog(log) {
+  const parsed = batchCustody.interface.parseLog(log);
+  if (!parsed || parsed.fragment.inputs[0]?.name !== "batchId") return null;
+  return {
+    name: parsed.name,
+    txHash: log.transactionHash.toLowerCase(),
+    blockNumber: log.blockNumber,
+    logIndex: log.index,
+    batchTopic: log.topics[1].toLowerCase(),
+    args: eventArgsToObject(parsed),
+  };
+}
+
+const parseBatchLogs = (logs) => logs.map(parseBatchLog).filter(Boolean);
+
+async function readBlockTimes(events) {
+  const numbers = [...new Set(events.map((event) => event.blockNumber))];
+  const blocks = await Promise.all(numbers.map((n) => provider.getBlock(n)));
+  return new Map(
+    blocks.map((block, index) => [numbers[index], block.timestamp]),
+  );
+}
+
+const addressTopic = (address) => zeroPadValue(address.toLowerCase(), 32);
+
 export async function getBatchHistory(batchId) {
-  await syncEvents();
-  const rows = await chainEventRepository.listByBatchTopic(id(batchId));
-  return rows.map((row) => ({
-    name: row.eventName,
-    txHash: row.txHash,
-    blockNumber: row.blockNumber,
-    args: row.args,
+  const events = parseBatchLogs(await readCustodyLogs([null, id(batchId)]));
+  return events.map(({ name, txHash, blockNumber, args }) => ({
+    name,
+    txHash,
+    blockNumber,
+    args,
   }));
 }
 
 export async function getBatchCreatedEvents(address) {
-  await syncEvents();
-  const rows = await chainEventRepository.listByEventAndAddress(
-    "BatchCreated",
-    address.toLowerCase(),
+  const topic = batchCustody.interface.getEvent("BatchCreated").topicHash;
+  const events = parseBatchLogs(
+    await readCustodyLogs([topic, null, addressTopic(address)]),
   );
-  return rows
-    .filter((row) => sameAddress(row.args.farmer, address))
-    .map((row) => ({
-      txHash: row.txHash,
-      blockNumber: row.blockNumber,
-      timestamp: Math.floor(new Date(row.blockTime).getTime() / 1000),
-    }));
+  const times = await readBlockTimes(events);
+  return events.map(({ txHash, blockNumber }) => ({
+    txHash,
+    blockNumber,
+    timestamp: times.get(blockNumber),
+  }));
+}
+
+export async function getBatchTopicsForAddress(address) {
+  const topic = addressTopic(address);
+  const pages = await Promise.all([
+    readCustodyLogs([null, null, topic]),
+    readCustodyLogs([null, null, null, topic]),
+  ]);
+  return new Set(parseBatchLogs(pages.flat()).map((event) => event.batchTopic));
+}
+
+export async function getCustodyEvents() {
+  const events = parseBatchLogs(await readCustodyLogs([]));
+  const times = await readBlockTimes(events);
+  return events.map(({ name, ...event }) => ({
+    ...event,
+    eventName: name,
+    blockTime: new Date(times.get(event.blockNumber) * 1000),
+  }));
 }

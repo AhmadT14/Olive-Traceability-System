@@ -20,13 +20,6 @@ const jobsRepo = stubModule("db/repositories/transporterJob.repository.js", [
 const savesRepo = stubModule("db/repositories/pendingSave.repository.js", [
   "listForWallet",
 ]);
-const eventIndex = stubModule("chain/eventIndex.js", [
-  "syncEvents",
-  "startEventSync",
-]);
-const chainEventsRepo = stubModule("db/repositories/chainEvent.repository.js", [
-  "listBatchTopicsByAddress",
-]);
 const {
   getMyProfile,
   listCreatedBatches,
@@ -145,15 +138,9 @@ test("updateMyAvailability writes only a known value", async () => {
 
 test("listMyBatches reads only the batches whose events name the caller", async () => {
   const steps = [];
-  eventIndex.syncEvents = async () => {
-    steps.push("sync");
-  };
-  chainEventsRepo.listBatchTopicsByAddress = async (address) => {
+  reader.getBatchTopicsForAddress = async (address) => {
     steps.push(["topics", address]);
-    return [
-      { batchTopic: id("A") },
-      { batchTopic: id("C").toUpperCase().replace("0X", "0x") },
-    ];
+    return new Set([id("A"), id("C")]);
   };
   batchRepo.listIds = async () => [
     { batchId: "A" },
@@ -177,7 +164,7 @@ test("listMyBatches reads only the batches whose events name the caller", async 
         };
   };
   const result = await listMyBatches(user);
-  assert.deepEqual(steps, ["sync", ["topics", ME.toLowerCase()]]);
+  assert.deepEqual(steps, [["topics", ME]]);
   assert.deepEqual(chainReads, ["A", "C"]);
   assert.deepEqual(
     result.listedByMe.map((b) => b.batchId),
@@ -190,9 +177,9 @@ test("listMyBatches reads only the batches whose events name the caller", async 
   assert.deepEqual(result.holding, []);
 });
 
-test("listMyBatches turns an event sync failure into a 500", async () => {
-  eventIndex.syncEvents = async () => {
-    throw new Error("chain was reset");
+test("listMyBatches turns a chain event read failure into a 500", async () => {
+  reader.getBatchTopicsForAddress = async () => {
+    throw new Error("chain unreachable");
   };
   await assert.rejects(listMyBatches(user), { status: 500 });
 });

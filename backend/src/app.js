@@ -3,7 +3,6 @@ import helmet from "helmet";
 import { config } from "./config.js";
 import { provider } from "./chain/contracts.js";
 import { checkChain } from "./chain/startup.js";
-import { startEventSync } from "./chain/eventIndex.js";
 import { startReconciler } from "./services/reconcile.service.js";
 import participantsRoutes from "./api/routes/participants.routes.js";
 import chainRoutes from "./api/routes/chain.routes.js";
@@ -81,10 +80,6 @@ if (chainProblems.length > 0) {
 app.listen(config.PORT, () => {
   console.log(`Server is running on port ${config.PORT}`);
 });
-
-if (config.EVENT_SYNC_INTERVAL_MS > 0) {
-  startEventSync({ intervalMs: config.EVENT_SYNC_INTERVAL_MS });
-}
 
 if (config.RECONCILE_INTERVAL_MS > 0) {
   startReconciler({

@@ -30,6 +30,7 @@ export function stubReader() {
       "hasRole",
       "hasAdminRole",
       "getBatchCreatedEvents",
+      "getBatchTopicsForAddress",
       "decodeCustodyTx",
       "decodeRegistryTx",
       "getBatchHistory",

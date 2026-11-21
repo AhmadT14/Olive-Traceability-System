@@ -1,8 +1,12 @@
 import { id } from "ethers";
 import { classifyBatchForParticipant } from "../chain/checks.js";
 import { matchCreatedBatches } from "../chain/createdBatches.js";
-import { syncEvents } from "../chain/eventIndex.js";
-import { getBatch, getBatchCreatedEvents, hasRole } from "../chain/reader.js";
+import {
+  getBatch,
+  getBatchCreatedEvents,
+  getBatchTopicsForAddress,
+  hasRole,
+} from "../chain/reader.js";
 import {
   AppError,
   forbidden,
@@ -11,7 +15,6 @@ import {
   unprocessable,
 } from "../errors.js";
 import * as batchEventRepository from "../db/repositories/batchEvent.repository.js";
-import * as chainEventRepository from "../db/repositories/chainEvent.repository.js";
 import * as batchRepository from "../db/repositories/batch.repository.js";
 import * as participantRepository from "../db/repositories/participant.repository.js";
 import * as pendingSaveRepository from "../db/repositories/pendingSave.repository.js";
@@ -114,7 +117,7 @@ export async function updateMyAvailability(user, body) {
   }
 }
 
-// The event index narrows the batches to the ones whose events name the
+// The chain's events narrow the batches to the ones whose events name the
 // caller (every change of custodian or pending target does), then their chain
 // state decides who holds what. A batch created on chain but never saved
 // through the API is not listed.
@@ -122,14 +125,10 @@ const CHAIN_READ_BATCH_SIZE = 25;
 
 export async function listMyBatches(user) {
   try {
-    await syncEvents();
-    const [topicRows, idRows] = await Promise.all([
-      chainEventRepository.listBatchTopicsByAddress(walletOf(user)),
+    const [topics, idRows] = await Promise.all([
+      getBatchTopicsForAddress(user.address),
       batchRepository.listIds(),
     ]);
-    const topics = new Set(
-      topicRows.map(({ batchTopic }) => batchTopic.toLowerCase()),
-    );
     const rows = idRows.filter(({ batchId }) =>
       topics.has(id(batchId).toLowerCase()),
     );

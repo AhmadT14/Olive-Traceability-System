@@ -239,7 +239,7 @@ curl http://localhost:3000/batches/B1/destinations \
 
 - Route paths are registered in `src/app.js` and defined in `src/api/routes/`; request validation lives in `src/validation/`.
 - Contract reads and transaction event decoding use the configured RPC connection and generated ABIs.
-- Contract events are copied into an event index in PostgreSQL (`chain_events`), from `DEPLOY_BLOCK` on, every `EVENT_SYNC_INTERVAL_MS` (default 5000; `0` turns the timer off). `GET /batches/:id/history`, `GET /me/batches/created` and the draft reconciler read events from it; each of these reads first brings the index up to the latest block, so a just-mined transaction is included. If the chain is reset but the database is kept, the sync stops with an error until `chain_events` and `chain_sync_state` are cleared (or the whole stack is reset with `docker compose down -v`).
+- Contract events are read straight from the chain on every request, from `DEPLOY_BLOCK` to the latest block, in pages of `LOG_BLOCK_RANGE` blocks. `GET /batches/:id/history`, `GET /me/batches`, `GET /me/batches/created` and the draft reconciler read events this way, so a just-mined transaction is always included. The time of these reads grows with the number of blocks since `DEPLOY_BLOCK`, so set it to the block the contracts were deployed in.
 - Off chain details are inserted into PostgreSQL only after the API validates the matching on chain transaction and hash.
 - The batch list and the transporter jobs can be rebuilt from the contract events with `npm run db:rebuild` in `backend/` (record details cannot; see the README). Job ids change after a rebuild, so a client should not keep them beyond the current page.
 - The API currently has no pagination or versioned `/api` prefix.

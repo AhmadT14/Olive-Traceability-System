@@ -217,7 +217,7 @@ npm run db:rebuild -- --dry-run   # in backend/: show what would change
 npm run db:rebuild                # write it
 ```
 
-It brings the event index up to date, reads every batch id from its
+It reads the custody contract's events from the chain, reads every batch id from its
 `createBatch` transaction, replays the listing, reservation, claim, handover and
 receipt events into transporter jobs, then adds the missing `batches` rows and
 replaces every `transporter_jobs` row in one transaction (job ids change). A
@@ -225,9 +225,7 @@ wallet named by the events but missing from the participant directory gets a
 row without a profile; the script lists them. Record details were never on
 chain, so they are not restored: a job whose listing, claim, handover or
 receipt record is missing keeps `null` in that column, and the job board shows
-no `outgoingDetails` for it. The script stops if the event index is ahead of
-the chain (the chain was reset without the database); use the reset routine
-then.
+no `outgoingDetails` for it.
 
 ### Checking that everything still works
 

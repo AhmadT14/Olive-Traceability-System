@@ -1,13 +1,10 @@
-import { asc, eq } from "drizzle-orm";
 import { batchCustody, provider } from "../src/chain/contracts.js";
-import { syncEvents } from "../src/chain/eventIndex.js";
+import { getCustodyEvents } from "../src/chain/reader.js";
 import { replayJobs } from "../src/chain/rebuild.js";
-import { config } from "../src/config.js";
 import { db } from "../src/db/db.js";
 import {
   batches,
   batchEvents,
-  chainEvents,
   participants,
   transporterJobs,
 } from "../src/db/schema.js";
@@ -33,18 +30,7 @@ async function readBatchIds(createdEvents) {
 const column = async (query, key) => (await query).map((row) => row[key]);
 
 async function main() {
-  await syncEvents();
-
-  const events = await db
-    .select()
-    .from(chainEvents)
-    .where(
-      eq(
-        chainEvents.contractAddress,
-        config.BATCH_CUSTODY_ADDRESS.toLowerCase(),
-      ),
-    )
-    .orderBy(asc(chainEvents.blockNumber), asc(chainEvents.logIndex));
+  const events = await getCustodyEvents();
   const batchIds = await readBatchIds(
     events.filter((event) => event.eventName === "BatchCreated"),
   );

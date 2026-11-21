@@ -1,15 +1,22 @@
 # Backend Plan
 
-Open backend work, split into a Chain track and a DB track. Each track updates
-its own items after each step and removes them when they are done.
-
 - **Chain track:** contracts, deploy and seed scripts, ABIs, `src/chain/`, `src/hashing/`, login, signup, and every route that prepares a transaction or verifies a mined one.
 - **DB track:** `src/db/` (including `src/db/repositories/`), migrations, DB seed, and DB-only routes (profiles, availability, job board, statistics).
 
 ## Chain track
 
-No item in progress.
+- **Sign-out and session revocation.** Next. Tokens get a token id (`jti`). `POST /auth/logout` revokes the caller's token and `POST /admin/participants/:address/sign-out` revokes every token of a wallet. Revoked ids go in a deny-list kept until the token would expire, shared between instances like the nonce store, and checked by the auth middleware.
+- **Quantity checks in verification.** Not started. `/verify` compares quantities along the journey, per leg: picked up ≤ listed, delivered ≈ picked up, received ≈ delivered. A difference is reported as a `quantity_mismatch` warning with the two values and never blocks a save. Update `API.md`.
+- **Reservation deadline on chain.** Not started. `reserveBatch` records `block.timestamp`; after `RESERVATION_TTL` anyone may call `releaseBatch`. `prepare-reserve` returns the deadline, and the reconciler releases expired reservations in the database. Then `forge build`, `npm run sync:abis`, redeploy and update `API.md`. The job view part is on the DB track.
+- **Attachment hashes.** Not started. The record gains `attachments: [{ name, sha256 }]` inside the hashed fields, so the file hashes go on chain with the record. `/verify` recomputes the hash of each stored file and reports a mismatch. Needs the attachment storage from the DB track.
+- **Audit entries for role changes.** Not started. Registering or revoking a wallet and changing its roles writes an entry to the admin audit log (who, what, which wallet, when). Needs the audit log from the DB track.
+- **Chain health and metrics.** Not started. `/health` also reports the chain head, RPC reachability and the reconciler's last run, with `503` when any is down. `/metrics` adds chain read latency and reconciler counts. Shares the `/health` and `/metrics` routes with the DB track.
 
 ## DB track
 
-No item in progress.
+- Remove the unused event index. Contract events are now read straight from the chain, so nothing uses `chain_events`, `chain_sync_state`, `chainEvent.repository.js` or the matching tests in `db5-repositories.test.js` any more. Drop the tables in a migration and delete the repository.
+- **Admin audit log** (found by Ahmad). Not started. A table and repository for audit entries (who, action, target, when), entries for approving or rejecting applications, and `GET /admin/audit`, newest first, with paging. The Chain track writes the role change entries through the same repository.
+- **Attachment storage** (found by Ahmad). Not started. An upload route with size and type limits for lab reports, photos and certificates, stored in the database or an object store, and downloaded by hash. Needed before the Chain track's attachment hashes.
+- **Search and filters**. Not started. `GET /batches?query=` for the admin and the consumer page, by id, farm name, olive type, harvest date and stage, with paging. Backed by the saved farm records; the current stage comes from the chain reader.
+- **Reservation deadline in the job view** (found by Ahmad). Not started. The job board shows each reservation's deadline. Waits for the Chain track's reservation deadline.
+- **Database health and metrics** (found by Ahmad). Not started. `/health` also reports database reachability, with `503` when it is down. `/metrics` for Prometheus with requests by route and status. Shares the `/health` and `/metrics` routes with the Chain track.
