@@ -35,6 +35,13 @@ Who owns what:
 - **Needed by:** Phase 10.5a (built on a mock: `getReservedJobId` in
   `src/api/transporter.js`).
 
+### Low: API.md says both "paging" and "no pagination"
+
+- **Now:** the top of API.md describes `limit` and `offset` paging, but the
+  notes at the end still say "The API currently has no pagination".
+- **Ask:** remove the old sentence at the end.
+- **Needed by:** no phase. Documentation only.
+
 ### Low (optional): more statistics
 
 - **Now:** the frontend computes the charts on the client from
