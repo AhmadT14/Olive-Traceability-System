@@ -18,6 +18,8 @@ import {
   pendingKinds,
 } from "../flow";
 import { TEXT } from "../strings";
+import { listerReleasePath } from "../../reservation/paths";
+import { TEXT as RESERVATION } from "../../reservation/strings";
 import "../../../components/Button/style.css";
 import "./style.css";
 
@@ -74,20 +76,38 @@ function columns(role) {
     {
       key: "status",
       label: C.status,
-      render: (b) => <StatusBadge status={b.status} />,
+      render: (b) => (
+        <span className="facility-inbox__status">
+          <StatusBadge status={b.status} />
+          {b.status === "Reserved" && (
+            <ParticipantName address={b.reservedBy} />
+          )}
+        </span>
+      ),
     },
-  ];
-  if (FACILITIES[role].qr) {
-    listed.push({
+    {
       key: "action",
       label: C.action,
       render: (b) => (
-        <a href={labelPath(role, b.batchId)} target="_blank" rel="noreferrer">
-          {T.label}
-        </a>
+        <span className="facility-inbox__actions">
+          {b.status === "Reserved" && (
+            <Link to={listerReleasePath(role, b.batchId)}>
+              {RESERVATION.link}
+            </Link>
+          )}
+          {FACILITIES[role].qr && (
+            <a
+              href={labelPath(role, b.batchId)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {T.label}
+            </a>
+          )}
+        </span>
       ),
-    });
-  }
+    },
+  ];
   return { awaiting, holding, listed };
 }
 

@@ -7,19 +7,25 @@ import {
   saveClaimMock,
   prepareHandoverMock,
   saveHandoverMock,
+  prepareReserveMock,
+  saveReserveMock,
+  prepareReleaseMock,
+  saveReleaseMock,
+  reservedJobIdMock,
 } from "../mocks/batches";
 
 const enc = encodeURIComponent;
 
 // { jobs: [{ id, status, batchId, stage, source, destination,
-// outgoingDetails, createdAt }] }. Open jobs any transporter may claim.
+// outgoingDetails, reservedAt, createdAt }] }. Open jobs any transporter may
+// reserve. A reserved job is not on the board.
 export async function getTransporterJobs() {
   if (USE_MOCKS) return transporterJobsMock();
   return request("/transporter-jobs", { auth: true });
 }
 
-// Same shape: the caller's jobs still in progress, status "claimed" or
-// "handover_pending".
+// Same shape: the caller's jobs still in progress, status "reserved",
+// "claimed" or "handover_pending".
 export async function getMyTransporterJobs() {
   if (USE_MOCKS) return transporterJobsMock({ mine: true });
   return request("/transporter-jobs?mine=true", { auth: true });
@@ -71,4 +77,52 @@ export async function saveHandover(batchId, body) {
     body,
     auth: true,
   });
+}
+
+// Reserving and releasing have no record: prepare, sign, then send the hash.
+// Prepare returns { id, batchId, transaction }; the saves return the job.
+
+export async function prepareReserve(jobId) {
+  if (USE_MOCKS) return prepareReserveMock(jobId);
+  return request(`/transporter-jobs/${enc(jobId)}/prepare-reserve`, {
+    method: "POST",
+    auth: true,
+  });
+}
+
+export async function saveReserve(jobId, txHash) {
+  if (USE_MOCKS) return saveReserveMock(jobId, { txHash });
+  return request(`/transporter-jobs/${enc(jobId)}/reserve`, {
+    method: "POST",
+    body: { txHash },
+    auth: true,
+  });
+}
+
+// For the transporter who reserved the job or the facility that listed it.
+export async function prepareRelease(jobId) {
+  if (USE_MOCKS) return prepareReleaseMock(jobId);
+  return request(`/transporter-jobs/${enc(jobId)}/prepare-release`, {
+    method: "POST",
+    auth: true,
+  });
+}
+
+export async function saveRelease(jobId, txHash) {
+  if (USE_MOCKS) return saveReleaseMock(jobId, { txHash });
+  return request(`/transporter-jobs/${enc(jobId)}/reserve`, {
+    method: "DELETE",
+    body: { txHash },
+    auth: true,
+  });
+}
+
+// The id of a batch's reserved job, for the facility that listed it, or null.
+// Needs from backend: no route gives a facility this id, so the real API
+// returns { available: false } and the page says so.
+export async function getReservedJobId(batchId) {
+  if (USE_MOCKS) {
+    return { jobId: await reservedJobIdMock(batchId), available: true };
+  }
+  return { jobId: null, available: false };
 }

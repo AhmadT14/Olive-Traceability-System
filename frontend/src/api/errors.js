@@ -21,9 +21,27 @@ function plain(message) {
   return { message, fieldErrors: {} };
 }
 
-// 409s that are not about the batch state: admin role changes and
-// availability.
+// 409s with their own text: admin role changes, availability and job
+// reservations. Others get the generic batch state text.
 const CONFLICTS = {
+  "job is not available":
+    "This job is not open any more. Another transporter may have reserved it.",
+  "batch not listed for pickup":
+    "This batch is not waiting for pickup any more. Reload the job board.",
+  "batch is no longer listed by this job's source":
+    "This job is out of date. Reload the job board.",
+  "batch not reserved for pickup":
+    "Reserve this job on the job board before you pick it up.",
+  "batch reserved by another transporter":
+    "Another transporter reserved this batch.",
+  "batch is not reserved by caller on chain":
+    "The blockchain does not show your reservation any more. Reload the page.",
+  "reservation already recorded off-chain":
+    "This reservation is already saved.",
+  "job is not reserved": "This job is not reserved any more. Reload the page.",
+  "batch not reserved": "This batch is not reserved any more. Reload the page.",
+  "job is not reserved by that transporter":
+    "The reservation changed in the meantime. Reload the page.",
   "participant already has this role": "This wallet already has this role.",
   "participant does not have this role":
     "This wallet does not have this role, so there is nothing to revoke.",

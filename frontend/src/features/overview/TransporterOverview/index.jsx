@@ -33,6 +33,7 @@ export default function TransporterOverview() {
   const count = (status) => data.mine.filter((j) => j.status === status).length;
   const stats = data && [
     { label: T.open, value: data.open.length, to: "/transporter/jobs" },
+    { label: T.reserved, value: count("reserved"), to: "/transporter/active" },
     { label: T.carrying, value: count("claimed"), to: "/transporter/active" },
     {
       label: T.handedOver,

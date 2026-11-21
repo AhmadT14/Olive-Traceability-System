@@ -27,7 +27,8 @@ export const TEXT = {
 
   transporter: {
     title: "Overview",
-    open: "Open jobs you can claim",
+    open: "Open jobs you can reserve",
+    reserved: "Reserved, not picked up yet",
     carrying: "Batches you are carrying",
     handedOver: "Handed over, waiting for receipt",
     completed: "Completed jobs",

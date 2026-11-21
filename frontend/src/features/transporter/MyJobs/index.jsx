@@ -11,7 +11,13 @@ import Table from "../../../components/Table";
 import { Loading, ErrorMessage } from "../../../components/State";
 import { formatDay } from "../../../utils/format";
 import PendingNotice from "../../../components/PendingNotice";
-import { partyName, productLabel, PENDING_KINDS } from "../jobs";
+import {
+  claimPath,
+  partyName,
+  productLabel,
+  PENDING_KINDS,
+  releasePath,
+} from "../jobs";
 import { TEXT } from "../strings";
 import "../../../components/Button/style.css";
 import "./style.css";
@@ -21,6 +27,7 @@ const C = T.columns;
 const enc = encodeURIComponent;
 
 const STATUS_TONE = {
+  reserved: "neutral",
   claimed: "warning",
   handover_pending: "warning",
   completed: "success",
@@ -53,17 +60,29 @@ const ACTIVE_COLUMNS = [
   {
     key: "action",
     label: C.action,
-    render: (j) =>
-      j.status === "claimed" ? (
-        <Link
-          to={`/transporter/active/${enc(j.batchId)}/deliver`}
-          className="button button--primary"
-        >
-          {T.deliver}
-        </Link>
-      ) : (
-        <span className="my-jobs__note">{T.waitingReceiver}</span>
-      ),
+    render: (j) => {
+      if (j.status === "reserved") {
+        return (
+          <span className="my-jobs__actions">
+            <Link to={claimPath(j.batchId)} className="button button--primary">
+              {T.pickUp}
+            </Link>
+            <Link to={releasePath(j.batchId)}>{T.release}</Link>
+          </span>
+        );
+      }
+      if (j.status === "claimed") {
+        return (
+          <Link
+            to={`/transporter/active/${enc(j.batchId)}/deliver`}
+            className="button button--primary"
+          >
+            {T.deliver}
+          </Link>
+        );
+      }
+      return <span className="my-jobs__note">{T.waitingReceiver}</span>;
+    },
   },
 ];
 

@@ -2,10 +2,12 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   getBatchChain,
+  getMyTransporterJobs,
   getTransporterJobs,
   prepareClaim,
   saveClaim,
 } from "../../../api";
+import { useAuth } from "../../../auth/useAuth";
 import { useAsync } from "../../../hooks/useAsync";
 import { useTxFlow } from "../../../wallet/useTxFlow";
 import { RECORD_FIELDS } from "../../../forms/fields";
@@ -24,6 +26,26 @@ import "../../../forms/form-page.css";
 
 const T = TEXT.claim;
 const enc = encodeURIComponent;
+const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+
+// The caller's reserved job for this batch. If the reservation is on chain
+// but its save never arrived, the job is still open on the board, and the
+// backend lets the claim take it anyway.
+async function loadJob(batchId, address) {
+  const [mine, chain] = await Promise.all([
+    getMyTransporterJobs(),
+    getBatchChain(batchId),
+  ]);
+  const reserved = mine.jobs.find(
+    (j) => j.batchId === batchId && j.status === "reserved",
+  );
+  if (reserved) return { job: reserved, chain };
+  if (chain.status === "Reserved" && same(chain.reservedBy, address)) {
+    const board = await getTransporterJobs();
+    return { job: board.jobs.find((j) => j.batchId === batchId), chain };
+  }
+  return { job: null, chain };
+}
 
 // Save takes the same record as prepare; the batch ID moves to the URL.
 function saveTransporterClaim(payload, txHash) {
@@ -64,8 +86,11 @@ function Claimed({ batchId, destination }) {
 
 export default function ClaimJob() {
   const { batchId } = useParams();
-  const jobs = useAsync(getTransporterJobs, "transporter-jobs");
-  const chain = useAsync(() => getBatchChain(batchId), `chain:${batchId}`);
+  const { session } = useAuth();
+  const load = useAsync(
+    () => loadJob(batchId, session.address),
+    `claim-job:${batchId}`,
+  );
   const [values, setValues] = useState({});
   const [errors, setErrors] = useState({});
   const flow = useTxFlow({
@@ -76,10 +101,11 @@ export default function ClaimJob() {
 
   const pending = flow.pending;
   const pendingHere = pending && pending.payload.batchId === batchId;
-  const job = jobs.data && jobs.data.jobs.find((j) => j.batchId === batchId);
+  const job = load.data && load.data.job;
+  const chain = load.data && load.data.chain;
 
-  if (flow.step === "done" && chain.data) {
-    return <Claimed batchId={batchId} destination={chain.data.destination} />;
+  if (flow.step === "done" && chain) {
+    return <Claimed batchId={batchId} destination={chain.destination} />;
   }
 
   // Another claim still needs its details saved; that comes first.
@@ -91,19 +117,9 @@ export default function ClaimJob() {
     );
   }
 
-  if ((jobs.loading && !jobs.data) || (chain.loading && !chain.data)) {
-    return <Loading text={T.loading} />;
-  }
-  if (jobs.error || chain.error) {
-    return (
-      <ErrorMessage
-        error={jobs.error || chain.error}
-        onRetry={() => {
-          jobs.reload();
-          chain.reload();
-        }}
-      />
-    );
+  if (load.loading && !load.data) return <Loading text={T.loading} />;
+  if (load.error) {
+    return <ErrorMessage error={load.error} onRetry={load.reload} />;
   }
 
   if (!job && !pendingHere && !flow.busy) {
@@ -119,7 +135,7 @@ export default function ClaimJob() {
   }
 
   // The stage does not change on a claim, so it is right even after mining.
-  const fields = RECORD_FIELDS[pickupForm(chain.data.stage)];
+  const fields = RECORD_FIELDS[pickupForm(chain.stage)];
   const formValues = pendingHere ? keptValues(pending.payload) : values;
   const fieldErrors = {
     ...errors,
@@ -137,8 +153,8 @@ export default function ClaimJob() {
       batchId,
       ...buildRecord(fields, formValues),
     });
-    // A failed claim may mean another transporter took it: check the board.
-    if (!result) jobs.reload();
+    // A failed claim may mean the reservation was released: check again.
+    if (!result) load.reload();
   }
 
   return (

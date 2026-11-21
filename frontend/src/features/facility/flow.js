@@ -1,5 +1,6 @@
 import { FACILITIES } from "./config";
 import { TEXT } from "./strings";
+import { listerPendingKind } from "../reservation/paths";
 
 const enc = encodeURIComponent;
 
@@ -34,6 +35,7 @@ export function pendingKinds(role) {
       text: TEXT.pending.listing,
       path: (id) => listPath(role, id),
     });
+    kinds.push(listerPendingKind(role));
   }
   return kinds;
 }

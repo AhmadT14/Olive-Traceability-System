@@ -1,7 +1,7 @@
 # Requests from the frontend
 
 What the frontend still needs from the backend, sorted by priority.
-Last updated: 2026-11-02.
+Last updated: 2026-11-21.
 
 Priority:
 - **High**: blocks a frontend phase. Nothing is blocked right now.
@@ -19,141 +19,43 @@ Who owns what:
 
 ## Database and API
 
-### Medium: completed jobs for the transporter
+### Medium: the job id for the facility that listed a reserved batch
 
-- **Now:** `GET /transporter-jobs?mine=true` drops a job once the receiver
-  confirms it, and no other route lists finished jobs.
-- **Ask:** a way to list the caller's completed jobs, same job shape with
-  `status: "completed"`, newest first. For example `?mine=true&status=completed`
-  or a new route; your choice.
-- **Why:** the transporter's "My jobs" page has a completed jobs section
-  (Phase 5). Today it says "will appear once the system supports it".
-- **Needed by:** Phase 5 (already built on a mock).
-
-### Medium: `outgoingDetails` on the job board for farm listings
-
-- **Now:** `outgoingDetails` is filled only for mill and storage listings. A
-  farm batch (and exporter and importer listings) gives `null`.
-- **Ask:** map the farm record too (at least `quantity`, `olive_type`,
-  `harvest_date`), and the exporter and importer outgoing records, the same
-  camelCase way as the mill and storage ones.
-- **Why:** before claiming a farm job the transporter cannot see how many
-  kilograms to carry, which decides the truck.
-- **Needed by:** Phase 5. Works without it; the card says the sender
-  recorded no details.
-
-### Medium: add `quantity` and `olive_type` to `GET /me/batches/created`
-
-- **Now:** each item has the chain state plus `harvestDate`, `createdBlock`
-  and `createdAt`.
-- **Ask:** also return `quantity` and `olive_type` from the saved farm record
-  (`null` if missing), like `harvestDate`.
-- **Why:** the farmer's "My batches" page will get sorting and filtering
-  (by status, harvest date, olive type, quantity). Without these fields the
-  frontend needs one `/history` call per batch. The farmer's Overview also
-  leaves out "total quantity" (kilograms harvested) until `quantity` is
-  here.
-- **Needed by:** Phase 10 (built on a mock). Status and harvest date already
-  work on the real API. The olive type filter, quantity sort and both columns
-  appear by themselves once these fields are in the response.
-
-### Medium: batches a facility has received
-
-- **Now:** `GET /me/batches` only shows the current state. Once a facility
-  lists a batch and it moves on, no route tells the facility it ever
-  received it.
-- **Ask:** a list of every batch whose receipt the caller confirmed
-  (`ReceiptConfirmed` with `newCustodian` = caller), newest first. Proposed
-  `GET /me/batches/received` returning
-  `{ batches: [{ batchId, receivedBlock, receivedAt, quantityReceived }] }`,
-  where `quantityReceived` comes from the saved receipt record (`null` if
-  missing). Any route name or shape is fine; tell us and we adapt.
-- **Why:** the Overview pages of the mill, storage, exporter, importer and
-  retailer show "Batches received in total". The plan asks for at least
-  three live numbers per role, and the retailer has only two without it.
-  The same list will feed the charts (received per month).
-- **Needed by:** Phase 9 (built on a mock; the real API shows "Not
-  available yet").
-
-### Medium: batches per stage for the admin
-
-- **Now:** no route counts batches across the system. `/me/batches` only
-  covers the caller's own batches. `countBatchesByStage` in
-  `backend/src/chain/reader.js` already does the counting, but no route uses
-  it yet.
-- **Ask:** a count of all batches by their current chain stage, in chain
-  order with zeros included. Proposed `GET /admin/stats/batches` (admin
-  only) returning
-  `{ stages: [{ stage: "Farm", count: 3 }, { stage: "Mill", count: 1 }, ...] }`.
-  Any route name or shape is fine; tell us and we adapt.
-- **Why:** the plan lists "batches per stage" under admin metrics. The
-  admin Overview has this chart on a mock; the real API shows "This chart
-  will appear once the system can provide the data".
-- **Needed by:** Phase 9 (built on a mock).
-
-### Low: CORS
-
-- **Now:** the backend sends no CORS headers. In development the Vite proxy
-  forwards `/api` to `localhost:3000`, so it works.
-- **Ask:** add the `cors` middleware, allowing the frontend origin from an
-  env variable.
-- **Why:** needed only if the frontend is served from a different origin
-  than the API in a real deployment. Not needed if both sit behind one
-  domain (reverse proxy).
-- **Needed by:** deployment, not a phase.
+- **Now:** `POST /transporter-jobs/:id/prepare-release` takes the job id,
+  and the farmer or facility that listed the batch may release it. But that
+  caller cannot find the id: `GET /transporter-jobs` is for transporters only,
+  and the `GET /me/batches` and `GET /me/batches/created` items have no job id.
+- **Ask:** add the open job's `jobId` to the items of `listedByMe` in
+  `GET /me/batches` and of `GET /me/batches/created` (`null` when there is no
+  open job), or let the release routes take a batch id. Your choice.
+- **Why:** a reservation does not expire, so if the transporter never comes,
+  the lister must release it. The farmer page and the facility inbox have a
+  "Release reservation" link (Phase 10.5a). On the real API the page says to
+  ask the transporter to release it.
+- **Needed by:** Phase 10.5a (built on a mock: `getReservedJobId` in
+  `src/api/transporter.js`).
 
 ### Low (optional): more statistics
 
-- **Now:** the frontend computes every other chart on the client from
-  `/me/batches/created`, `/transporter-jobs`, `/admin/participants` and the
-  mocks above.
+- **Now:** the frontend computes the charts on the client from
+  `/me/batches/created`, `/me/batches/received`, `/transporter-jobs` and
+  `/admin/participants`.
 - **Ask:** nothing for now. If the lists grow large, server side totals per
   month (batches and kilograms or litres) would replace the client counting.
 - **Needed by:** no phase.
 
-### Low: list the profile `details` keys in API.md
-
-- **Now:** API.md says profiles take "role-specific validated `details`" but
-  does not name the keys. They are only in `profileDetailsSchemas` in
-  `backend/src/validation/participant.schemas.js` (for example `farmName`,
-  `vehicleDetails`, `storageCapacity`).
-- **Ask:** add the keys per role to API.md.
-- **Why:** API.md is the frontend's source of truth. The Settings page
-  (Phase 9) already uses the camelCase keys from the backend schema, and the
-  reference document lists the same fields in snake_case (`farm_name`).
-  Please confirm camelCase is final.
-- **Needed by:** Phase 9 (works today, only the documentation is missing).
-
-### Low (question): do we need the name keys in profile `details`?
-
-- **Now:** each role's `details` has its own name key: `farmName`,
-  `facilityName` (mill, storage), `companyName` (transporter, exporter),
-  `businessName` (importer, retailer). The seed sets each one to the same
-  text as `profile.name`. No route returns `details` except
-  `GET /me/profile`, so nobody else ever sees them. The reference document
-  says `name` is already the business or facility name.
-- **Ask:** is there a planned use for these keys (a legal name that differs
-  from the display name, a report, an admin view)? If not, can they be
-  dropped from `profileDetailsSchemas`?
-- **Why:** Settings shows both "Name" and "Facility name", which confuses
-  users. The frontend keeps both fields for now and will hide the name keys
-  if they are not needed.
-- **Needed by:** no phase.
-
 ## Smart contract and chain
 
-### Low: sign-in rate limit counts everyone behind nginx as one user
+### Low: the API port is open next to nginx while `TRUST_PROXY=1`
 
-- **Now:** `authRateLimit` in `backend/src/api/security.js` allows 20 requests
-  per minute per IP, and the app has no `trust proxy` setting. The Docker
-  frontend (`frontend/nginx.conf`) forwards `/api` to the backend, so the
-  backend sees nginx's IP for every user, and they all share one limit.
-- **Ask:** when this goes to a real deployment, set `trust proxy` for the one
-  proxy in front of the API, and tell us so we can send `X-Forwarded-For` from
-  nginx. Without `trust proxy` the rate limiter treats that header as a
-  misconfiguration, so nginx leaves it out for now.
-- **Why:** in a real deployment, a few busy users could block sign-in for
-  everyone with a `429`.
+- **Now:** `docker-compose.yml` sets `TRUST_PROXY: "1"` and also publishes the
+  backend on port 3000. A client that calls `localhost:3000` directly, not
+  through nginx, can send its own `X-Forwarded-For` and get a fresh sign-in
+  limit each time. API.md says to trust a proxy only when clients cannot
+  bypass it.
+- **Ask:** for a real deployment, do not publish port 3000 (or bind it to
+  `127.0.0.1`), so only nginx reaches the API.
+- **Why:** keeps the sign-in rate limit working.
 - **Needed by:** deployment, not a phase. It does not affect the demo.
 
 ## Done
@@ -168,6 +70,20 @@ Smart contract and chain:
 
 Database and API:
 
+- Closed by the backend update of 2026-11-14. The frontend still uses mocks
+  for the first four and switches in Phase 10.5b:
+  - completed jobs: `GET /transporter-jobs?mine=true&status=completed`
+  - `quantity` and `olive_type` in `GET /me/batches/created`
+  - `GET /me/batches/received` (shape `{ batchId, txHash, receivedAt,
+    quantityReceived }`, not the proposed `receivedBlock`)
+  - `GET /admin/stats/batches`
+  - `outgoingDetails` for farm, exporter and importer listings
+  - CORS (`CORS_ORIGIN`)
+  - profile `details` keys listed in API.md, camelCase is final
+  - name keys in `details` (answered): optional, no route uses them, a client
+    may leave them out. The frontend can hide them in Settings.
+  - sign-in rate limit behind nginx: `TRUST_PROXY=1` in Docker. The frontend
+    nginx must now send `X-Forwarded-For` (frontend task).
 - `POST /batches/prepare-listing` refuses a mill listing until its intake
   record is saved
 - `GET /me/batches`, `GET /me/profile`, `PATCH /me/profile`,

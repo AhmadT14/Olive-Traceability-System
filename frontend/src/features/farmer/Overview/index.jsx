@@ -18,6 +18,8 @@ import { perKey, perMonth } from "../../../utils/stats";
 import { Loading, ErrorMessage } from "../../../components/State";
 import { formatDay } from "../../../utils/format";
 import { TEXT } from "../strings";
+import { listerReleasePath } from "../../reservation/paths";
+import { TEXT as RESERVATION } from "../../reservation/strings";
 import { hasQuantity, oliveTypes, viewBatches } from "./batchList";
 import "../../../components/Button/style.css";
 import "./style.css";
@@ -54,6 +56,20 @@ const COLUMNS = [
     render: (b) => <ParticipantName address={b.custodian} />,
   },
 ];
+
+// The farmer is still the custodian while a batch is reserved, so it can
+// give the job back to the board. Shown only when a batch is reserved.
+const reservedAtFarm = (b) => b.stage === "Farm" && b.status === "Reserved";
+const RELEASE_COLUMN = {
+  key: "action",
+  label: T.columns.action,
+  render: (b) =>
+    reservedAtFarm(b) ? (
+      <Link to={listerReleasePath("farmer", b.batchId)}>
+        {RESERVATION.link}
+      </Link>
+    ) : null,
+};
 
 const TYPE_COLUMN = {
   key: "oliveType",
@@ -98,10 +114,14 @@ export default function FarmerOverview() {
     ...COLUMNS,
     ...(types.length > 0 ? [TYPE_COLUMN] : []),
     ...(withQuantity ? [QUANTITY_COLUMN] : []),
+    ...(batches.some(reservedAtFarm) ? [RELEASE_COLUMN] : []),
   ];
   // A farm batch keeps stage "Farm" until the mill confirms receipt.
   const atFarm = batches.filter((b) => b.stage === "Farm");
-  const waiting = atFarm.filter((b) => b.status === "Listed").length;
+  // A reserved batch is still at the farm, waiting for its transporter.
+  const waiting = atFarm.filter((b) =>
+    ["Listed", "Reserved"].includes(b.status),
+  ).length;
   const stats = [
     { label: T.total, value: batches.length },
     { label: T.waiting, value: waiting },

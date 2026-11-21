@@ -20,6 +20,7 @@ export const TEXT = {
       heldBy: "Held by",
       oliveType: "Olive type",
       quantity: "Quantity (kg)",
+      action: "Action",
     },
     filters: {
       status: "Status",
@@ -62,7 +63,8 @@ export const TEXT = {
 
   done: {
     title: "Batch created",
-    intro: "The batch is on the blockchain and is now waiting for a transporter.",
+    intro:
+      "The batch is on the blockchain and is now waiting for a transporter.",
     batchId: "Batch ID",
     openBatch: "Open the batch page",
     publicLink: "Public page for consumers",

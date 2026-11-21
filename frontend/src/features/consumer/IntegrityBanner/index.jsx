@@ -10,10 +10,25 @@ const TONE = {
   unavailable: "warn",
 };
 
+// Reserving and releasing a pickup carry no record, so the consumer does not
+// see them. These are the events that do.
+const PROOF_EVENTS = new Set([
+  "BatchCreated",
+  "BatchListed",
+  "BatchClaimed",
+  "HandoverInitiated",
+  "ReceiptConfirmed",
+]);
+
 // Overall result of GET /batches/:id/verify, with an expandable list of
-// every chain event (block and transaction) as proof.
-export default function IntegrityBanner({ verify, events, integrity }) {
+// every recorded chain event (block and transaction) as proof.
+export default function IntegrityBanner({
+  verify,
+  events: allEvents,
+  integrity,
+}) {
   const { text: TEXT } = useLanguage();
+  const events = allEvents && allEvents.filter((e) => PROOF_EVENTS.has(e.name));
   if (verify.loading && !verify.data) {
     return (
       <div className="integrity integrity--checking" role="status">

@@ -18,6 +18,8 @@ const EVENTS = {
     actor: "custodian",
     target: "destinationAddress",
   },
+  BatchReserved: { title: "Reserved by transporter", actor: "transporter" },
+  ReservationReleased: { title: "Reservation released", actor: "releasedBy" },
   BatchClaimed: { title: "Picked up by transporter", actor: "transporter" },
   HandoverInitiated: {
     title: "Delivered, waiting for confirmation",

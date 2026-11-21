@@ -11,6 +11,7 @@ import Login from "../features/public/Login";
 import NoRole from "../features/public/NoRole";
 import NotFound from "../features/public/NotFound";
 import { FACILITIES } from "../features/facility/config";
+import { TEXT as RESERVATION_TEXT } from "../features/reservation/strings";
 
 // The public pages above load at once, since QR scans come from phones.
 // Everything behind sign in loads when it is opened.
@@ -21,6 +22,11 @@ const BatchDetail = lazy(() => import("../features/batch/BatchDetail"));
 const FarmerOverview = lazy(() => import("../features/farmer/Overview"));
 const CreateBatch = lazy(() => import("../features/farmer/CreateBatch"));
 const JobBoard = lazy(() => import("../features/transporter/JobBoard"));
+const ReserveJob = lazy(() => import("../features/transporter/ReserveJob"));
+const ReleaseJob = lazy(() => import("../features/transporter/ReleaseJob"));
+const ListerRelease = lazy(
+  () => import("../features/reservation/ListerRelease"),
+);
 const ClaimJob = lazy(() => import("../features/transporter/ClaimJob"));
 const MyJobs = lazy(() => import("../features/transporter/MyJobs"));
 const DeliverJob = lazy(() => import("../features/transporter/DeliverJob"));
@@ -70,9 +76,32 @@ const PAGES = {
   ),
 };
 
+const RELEASE_BACK = RESERVATION_TEXT.back;
+
 // Role pages that are not in the sidebar. The facility pages take the role,
 // so each role keeps its own form state.
 const ROLE_PAGES = [
+  {
+    role: "transporter",
+    path: "/transporter/jobs/:batchId/reserve",
+    element: <ReserveJob />,
+  },
+  {
+    role: "transporter",
+    path: "/transporter/active/:batchId/release",
+    element: <ReleaseJob />,
+  },
+  {
+    role: "farmer",
+    path: "/farmer/batches/:batchId/release",
+    element: (
+      <ListerRelease
+        key="farmer"
+        role="farmer"
+        back={{ to: "/farmer", text: RELEASE_BACK }}
+      />
+    ),
+  },
   {
     role: "transporter",
     path: "/transporter/jobs/:batchId/claim",
@@ -95,6 +124,17 @@ const ROLE_PAGES = [
             role,
             path: `/${role}/batches/:batchId/list`,
             element: <ListForPickup key={role} role={role} />,
+          },
+          {
+            role,
+            path: `/${role}/batches/:batchId/release`,
+            element: (
+              <ListerRelease
+                key={role}
+                role={role}
+                back={{ to: `/${role}/inbox`, text: RELEASE_BACK }}
+              />
+            ),
           },
         ]
       : []),

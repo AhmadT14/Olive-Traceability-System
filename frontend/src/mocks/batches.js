@@ -107,6 +107,10 @@ function persist() {
   }
 }
 
+// Chain state with reservedBy, which batches saved before the reservation
+// change do not have.
+const chainOf = (chain) => ({ reservedBy: ZERO, ...chain });
+
 function findBatch(batchId, message) {
   const batch = batches.get(batchId);
   if (!batch) throw new ApiError(404, message);
@@ -117,7 +121,7 @@ export async function chainMock(batchId) {
   await wait();
   refresh();
   const batch = findBatch(batchId, "batch not found on chain");
-  return { batchId, ...batch.chain };
+  return { batchId, ...chainOf(batch.chain) };
 }
 
 export async function historyMock(batchId) {
@@ -187,7 +191,11 @@ export async function verifyMock(batchId) {
       : statuses.some((s) => s === "hash_mismatch" || s === "metadata_mismatch")
         ? "mismatch"
         : "incomplete";
-  return { batch: { batchId, ...batch.chain }, integrityStatus, events };
+  return {
+    batch: { batchId, ...chainOf(batch.chain) },
+    integrityStatus,
+    events,
+  };
 }
 
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
@@ -199,11 +207,12 @@ export async function myBatchesMock() {
   const caller = mockCaller();
   const result = { holding: [], listedByMe: [], awaitingMyConfirmation: [] };
   for (const [batchId, { chain }] of batches) {
-    const item = { batchId, ...chain };
+    const item = { batchId, ...chainOf(chain) };
     if (chain.status === "PendingHandover" && same(chain.pendingTarget, caller))
       result.awaitingMyConfirmation.push(item);
     else if (!same(chain.custodian, caller)) continue;
-    else if (chain.status === "Listed") result.listedByMe.push(item);
+    else if (["Listed", "Reserved"].includes(chain.status))
+      result.listedByMe.push(item);
     else result.holding.push(item);
   }
   return result;
@@ -259,7 +268,7 @@ export async function createdBatchesMock() {
       continue;
     list.push({
       batchId,
-      ...chain,
+      ...chainOf(chain),
       harvestDate: created.details.values.harvest_date || null,
       quantity: created.details.values.quantity ?? null,
       olive_type: created.details.values.olive_type || null,
@@ -334,12 +343,38 @@ const APPLY = {
     });
     return true;
   },
-  claim(action, event, batch) {
+  reserve(action, event, batch) {
     if (batch.chain.status !== "Listed") return false;
+    batch.chain = {
+      ...batch.chain,
+      status: "Reserved",
+      reservedBy: action.caller,
+    };
+    batch.events.push(event("BatchReserved", { transporter: action.caller }));
+    return true;
+  },
+  release(action, event, batch) {
+    const { status, reservedBy, custodian } = chainOf(batch.chain);
+    if (status !== "Reserved") return false;
+    if (!same(reservedBy, action.caller) && !same(custodian, action.caller))
+      return false;
+    batch.chain = { ...batch.chain, status: "Listed", reservedBy: ZERO };
+    batch.events.push(
+      event("ReservationReleased", {
+        transporter: reservedBy,
+        releasedBy: action.caller,
+      }),
+    );
+    return true;
+  },
+  claim(action, event, batch) {
+    const { status, reservedBy } = chainOf(batch.chain);
+    if (status !== "Reserved" || !same(reservedBy, action.caller)) return false;
     batch.chain = {
       ...batch.chain,
       status: "Created",
       custodian: action.caller,
+      reservedBy: ZERO,
     };
     batch.events.push(
       event("BatchClaimed", {
@@ -506,8 +541,11 @@ export async function saveBatchMock(body) {
 }
 
 // Transporter jobs. The backend keeps a job table; the mock reads the same
-// story from the events: a listing opens a job, BatchClaimed claims it,
-// HandoverInitiated hands it over and ReceiptConfirmed completes it.
+// story from the events: a listing opens a job, BatchReserved reserves it,
+// ReservationReleased opens it again, BatchClaimed claims it,
+// HandoverInitiated hands it over and ReceiptConfirmed completes it. Like the
+// backend table, a reservation or release only counts once its save call
+// arrived (`savedAt` on the event), but a claim takes the job either way.
 
 const LISTING_STAGE = {
   farm: "Farm",
@@ -569,10 +607,19 @@ function jobsOf(batchId, { chain, events, createdAt }) {
         source: e.args.farmer || e.args.custodian,
         destination: e.args.destinationAddress,
         outgoingDetails: mapper ? mapper(e.details.values) : null,
+        reservedAt: null,
         createdAt: (e.details && e.details.recordedAt) || createdAt || null,
         transporter: null,
       };
       jobs.push(job);
+    } else if (job && e.name === "BatchReserved" && e.savedAt) {
+      job.status = "reserved";
+      job.transporter = e.args.transporter;
+      job.reservedAt = e.savedAt;
+    } else if (job && e.name === "ReservationReleased" && e.savedAt) {
+      job.status = "available";
+      job.transporter = null;
+      job.reservedAt = null;
     } else if (job && e.name === "BatchClaimed") {
       job.status = "claimed";
       job.transporter = e.args.transporter;
@@ -612,9 +659,10 @@ export async function transporterJobsMock({ mine = false } = {}) {
   for (const [batchId, batch] of batches) {
     for (const job of jobsOf(batchId, batch)) {
       const keep = mine
-        ? ["claimed", "handover_pending"].includes(job.status) &&
+        ? ["reserved", "claimed", "handover_pending"].includes(job.status) &&
           same(job.transporter, caller)
-        : job.status === "available" && batch.chain.status === "Listed";
+        : job.status === "available" &&
+          ["Listed", "Reserved"].includes(batch.chain.status);
       if (keep) list.push(shapeJob(job));
     }
   }
@@ -660,8 +708,12 @@ export async function prepareClaimMock(body) {
   requireTransporter(caller);
   const { batchId, ...record } = body;
   const batch = findBatch(batchId, "batch not found");
-  if (batch.chain.status !== "Listed") {
-    throw new ApiError(409, "batch not listed for pickup");
+  const { status, reservedBy } = chainOf(batch.chain);
+  if (status !== "Reserved") {
+    throw new ApiError(409, "batch not reserved for pickup");
+  }
+  if (!same(reservedBy, caller)) {
+    throw new ApiError(409, "batch reserved by another transporter");
   }
   if (!isMockAvailable(caller)) {
     throw new ApiError(409, "transporter is marked unavailable");
@@ -670,6 +722,131 @@ export async function prepareClaimMock(body) {
     { kind: "claim", batchId, caller, canonical: canonical(record) },
     { productType: productOf(batch.chain) },
   );
+}
+
+// Job reservation, like backend services/reservation.service.js.
+
+function findJob(rawId, status) {
+  const id = Number(rawId);
+  if (!Number.isInteger(id) || id < 1) {
+    throw new ApiError(400, "invalid job id");
+  }
+  for (const [batchId, batch] of batches) {
+    const job = jobsOf(batchId, batch).find((j) => j.id === id);
+    if (!job) continue;
+    if (job.status !== status) throw new ApiError(409, `job is not ${status}`);
+    return { job, batch };
+  }
+  throw new ApiError(404, "job not found");
+}
+
+// The reservation event mined by txHash, with its `savedAt` still unset.
+function minedReservationEvent(batch, txHash, name) {
+  const event = batch.events.find(
+    (e) => e.txHash === txHash && e.name === name,
+  );
+  if (!event) {
+    throw new ApiError(
+      404,
+      `tx not found or has no ${name} event for this batch`,
+    );
+  }
+  return event;
+}
+
+export async function prepareReserveMock(jobId) {
+  await wait();
+  refresh();
+  const caller = mockCaller();
+  requireTransporter(caller);
+  if (!isMockAvailable(caller)) {
+    throw new ApiError(409, "transporter is marked unavailable");
+  }
+  const { job, batch } = findJob(jobId, "available");
+  if (batch.chain.status !== "Listed") {
+    throw new ApiError(409, "batch not listed for pickup");
+  }
+  if (!same(batch.chain.custodian, job.source)) {
+    throw new ApiError(409, "batch is no longer listed by this job's source");
+  }
+  const { transaction } = preparedTx({
+    kind: "reserve",
+    batchId: job.batchId,
+    caller,
+  });
+  return { id: job.id, batchId: job.batchId, transaction };
+}
+
+// Body: { txHash }. Returns the job in the GET /transporter-jobs shape.
+export async function saveReserveMock(jobId, { txHash }) {
+  await wait();
+  refresh();
+  const caller = mockCaller();
+  requireTransporter(caller);
+  const { job, batch } = findJob(jobId, "available");
+  const event = minedReservationEvent(batch, txHash, "BatchReserved");
+  if (!same(event.args.transporter, caller)) {
+    throw new ApiError(409, "reserve event was not submitted by caller");
+  }
+  const { status, reservedBy } = chainOf(batch.chain);
+  if (status !== "Reserved" || !same(reservedBy, caller)) {
+    throw new ApiError(409, "batch is not reserved by caller on chain");
+  }
+  event.savedAt = new Date().toISOString();
+  persist();
+  return shapeJob({
+    ...job,
+    status: "reserved",
+    transporter: caller,
+    reservedAt: event.savedAt,
+  });
+}
+
+export async function prepareReleaseMock(jobId) {
+  await wait();
+  refresh();
+  const caller = mockCaller();
+  const { job, batch } = findJob(jobId, "reserved");
+  const { status, reservedBy, custodian } = chainOf(batch.chain);
+  if (status !== "Reserved") throw new ApiError(409, "batch not reserved");
+  if (!same(reservedBy, caller) && !same(custodian, caller)) {
+    throw new ApiError(403, "caller cannot release this reservation");
+  }
+  const { transaction } = preparedTx({
+    kind: "release",
+    batchId: job.batchId,
+    caller,
+  });
+  return { id: job.id, batchId: job.batchId, transaction };
+}
+
+// Body: { txHash }. Puts the job back on the board.
+export async function saveReleaseMock(jobId, { txHash }) {
+  await wait();
+  refresh();
+  const caller = mockCaller();
+  const { job, batch } = findJob(jobId, "reserved");
+  const event = minedReservationEvent(batch, txHash, "ReservationReleased");
+  if (!same(event.args.releasedBy, caller)) {
+    throw new ApiError(403, "release event was not submitted by caller");
+  }
+  if (!same(event.args.transporter, job.transporter)) {
+    throw new ApiError(409, "job is not reserved by that transporter");
+  }
+  event.savedAt = new Date().toISOString();
+  persist();
+  return shapeJob({ ...job, status: "available", reservedAt: null });
+}
+
+// Needs from backend: a facility cannot find the job id it must release
+// (GET /transporter-jobs is for transporters only and /me/batches has no job
+// id). Returns the id of the batch's reserved job, or null.
+export async function reservedJobIdMock(batchId) {
+  await wait();
+  refresh();
+  const batch = findBatch(batchId, "batch not found");
+  const job = jobsOf(batchId, batch).find((j) => j.status === "reserved");
+  return job ? job.id : null;
 }
 
 export async function prepareHandoverMock(body) {

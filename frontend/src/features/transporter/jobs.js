@@ -4,17 +4,25 @@ import { TEXT } from "./strings";
 
 // useTxFlow keys. One pending save per action, like the farmer form, so a
 // claim or delivery whose details failed to save must be retried first.
+export const RESERVE_KEY = "transporter-reserve";
+export const RELEASE_KEY = "transporter-release";
 export const CLAIM_KEY = "transporter-claim";
 export const DELIVER_KEY = "transporter-handover";
 
 const enc = encodeURIComponent;
 
+export const reservePath = (id) => `/transporter/jobs/${enc(id)}/reserve`;
+export const releasePath = (id) => `/transporter/active/${enc(id)}/release`;
+export const claimPath = (id) => `/transporter/jobs/${enc(id)}/claim`;
+
 // For PendingNotice: where to retry each kind of save.
 export const PENDING_KINDS = [
+  { key: RESERVE_KEY, text: TEXT.pending.reserve, path: reservePath },
+  { key: RELEASE_KEY, text: TEXT.pending.release, path: releasePath },
   {
     key: CLAIM_KEY,
     text: TEXT.pending.claim,
-    path: (id) => `/transporter/jobs/${enc(id)}/claim`,
+    path: claimPath,
   },
   {
     key: DELIVER_KEY,

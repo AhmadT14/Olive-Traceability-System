@@ -17,12 +17,17 @@ export const TEXT = {
 
   status: {
     available: "Open",
+    reserved: "Reserved",
     claimed: "Picked up",
     handover_pending: "Waiting for receipt",
     completed: "Delivered",
   },
 
   pending: {
+    reserve: (batchId) =>
+      `Your reservation of batch ${batchId} is on chain, but it was not saved yet.`,
+    release: (batchId) =>
+      `Your release of batch ${batchId} is on chain, but it was not saved yet.`,
     claim: (batchId) =>
       `Your pickup of batch ${batchId} is on chain, but its details were not saved yet.`,
     handover: (batchId) =>
@@ -32,14 +37,35 @@ export const TEXT = {
   board: {
     title: "Job board",
     intro:
-      "Batches waiting for a transporter. The first transporter to claim a job gets it.",
+      "Batches waiting for a transporter. Reserve a job before you drive to pick it up. The first transporter to reserve it gets it.",
     loading: "Loading jobs",
     empty: "No jobs are waiting for pickup right now.",
-    claim: "Claim this job",
+    reserve: "Reserve this job",
     unavailable:
-      "You are marked as unavailable, so you cannot claim jobs. Mark yourself available in Settings first.",
+      "You are marked as unavailable, so you cannot reserve jobs. Mark yourself available in Settings first.",
     toSettings: "Open Settings",
     count: (n) => (n === 1 ? "1 open job" : `${n} open jobs`),
+  },
+
+  reserve: {
+    title: (batchId) => `Reserve batch ${batchId}`,
+    intro:
+      "Reserving keeps this job for you, so no other transporter takes it. Sign the reservation in your wallet, then drive to the pickup. You record the pickup when you are there.",
+    loading: "Loading the job",
+    gone: "This job is not on the board any more. Another transporter may have reserved it.",
+    backToBoard: "Back to the job board",
+    submit: "Reserve",
+    working: "Working",
+  },
+
+  reserved: {
+    title: "Job reserved",
+    intro: (batchId) =>
+      `Batch ${batchId} is reserved for you. Record the pickup when you collect it.`,
+    pickUpFrom: "Pick it up from",
+    pickUpNow: "Record the pickup",
+    myJobs: "My active jobs",
+    board: "Back to the job board",
   },
 
   claim: {
@@ -47,7 +73,7 @@ export const TEXT = {
     intro:
       "Record the pickup, then sign the claim in your wallet. Quantities are in kilograms for olives and litres for oil.",
     loading: "Loading the job",
-    gone: "This job is not on the board any more. Another transporter may have claimed it, or it was already picked up.",
+    gone: "This batch is not reserved for you. Reserve it on the job board first, or check My jobs if you already picked it up.",
     backToBoard: "Back to the job board",
     toMyJobs: "My active jobs",
     submit: "Claim and pick up",
@@ -91,13 +117,16 @@ export const TEXT = {
   myJobs: {
     title: "My jobs",
     active: "Active jobs",
-    activeEmpty: "You have no active jobs. Claim one from the job board.",
+    activeEmpty: "You have no active jobs. Reserve one from the job board.",
     completed: "Completed jobs",
     completedEmpty: "No completed jobs yet.",
     completedMissing:
       "Completed jobs will appear here once the system supports it.",
     loading: "Loading your jobs",
     deliver: "Deliver",
+    pickUp: "Record pickup",
+    release: "Release",
+    backToMyJobs: "Back to my jobs",
     waitingReceiver: "The receiver confirms next",
     columns: {
       batchId: "Batch ID",
