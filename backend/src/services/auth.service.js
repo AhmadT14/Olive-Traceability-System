@@ -1,9 +1,17 @@
 import { verifyMessage } from "ethers";
 import jwt from "jsonwebtoken";
 import { buildMessage, consumeNonce, createNonce } from "../auth/nonces.js";
+import { revokeSession, revokeWallet } from "../auth/revocations.js";
 import { canRefresh, signToken } from "../auth/tokens.js";
 import { config } from "../config.js";
-import { serviceUnavailable, unauthorized, unprocessable } from "../errors.js";
+import {
+  AppError,
+  forbidden,
+  internalError,
+  serviceUnavailable,
+  unauthorized,
+  unprocessable,
+} from "../errors.js";
 import {
   loginBodySchema,
   nonceBodySchema,
@@ -11,6 +19,7 @@ import {
 import { hasAdminRole } from "../chain/reader.js";
 import { readRoles } from "./participant.service.js";
 import { sameAddress } from "../chain/addresses.js";
+import { parseWalletAddress } from "../validation/parse.js";
 
 // JWT `exp` is in seconds since the epoch; the API reports ISO timestamps.
 const expiryOf = (exp) => new Date(exp * 1000).toISOString();
@@ -26,8 +35,6 @@ const signInMessage = (address, { nonce, issuedAt, expiresAt }) =>
     expiresAt,
   });
 
-// Keeps the endpoint's original wording: a bad address is reported as such,
-// and a valid address without a signature reports the missing signature.
 function parseLoginBody(body) {
   const parsed = loginBodySchema.safeParse(body ?? {});
   if (!parsed.success) {
@@ -79,9 +86,10 @@ async function readChainAccess(address) {
   }
 }
 
-function issueSession(address, { roles, isAdmin }, authTime) {
+function issueSession(address, { roles, isAdmin }, authTime, sessionId) {
   const token = signToken({ address, roles }, config.JWT_SECRET, {
     authTime,
+    sessionId,
   });
   return {
     address,
@@ -100,7 +108,25 @@ export async function refreshSession(user) {
     user.address,
     await readChainAccess(user.address),
     user.authTime,
+    user.sessionId,
   );
+}
+
+export function logout(user) {
+  revokeSession(user.sessionId, user.authTime);
+}
+
+export async function signOutWallet(user, rawAddress) {
+  const address = parseWalletAddress(rawAddress);
+  try {
+    if (!(await hasAdminRole(user.address))) {
+      throw forbidden("caller is not a registry admin");
+    }
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    throw internalError("admin check failed", err);
+  }
+  revokeWallet(address);
 }
 
 export function createLoginNonce(body) {

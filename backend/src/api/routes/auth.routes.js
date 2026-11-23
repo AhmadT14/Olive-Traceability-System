@@ -5,6 +5,7 @@ import {
   createLoginNonce,
   getSession,
   login,
+  logout,
   refreshSession,
 } from "../../services/auth.service.js";
 import {
@@ -45,6 +46,15 @@ router.post(
     async (req) => ({ status: 200, body: await refreshSession(req.user) }),
     loginResponseSchema,
   ),
+);
+
+router.post(
+  "/auth/logout",
+  requireAuth,
+  handle(async (req, res) => {
+    logout(req.user);
+    res.status(204).end();
+  }),
 );
 
 router.get(

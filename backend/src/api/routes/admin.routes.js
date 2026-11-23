@@ -5,6 +5,7 @@ import {
   listParticipants,
   prepareRoleChange,
 } from "../../services/admin.service.js";
+import { signOutWallet } from "../../services/auth.service.js";
 import { countBatchesPerStage } from "../../services/stats.service.js";
 import {
   adminParticipantsResponseSchema,
@@ -62,6 +63,15 @@ router.post(
     }),
     roleChangeConfirmedResponseSchema,
   ),
+);
+
+router.post(
+  "/admin/participants/:address/sign-out",
+  requireAuth,
+  handle(async (req, res) => {
+    await signOutWallet(req.user, req.params.address);
+    res.status(204).end();
+  }),
 );
 
 export default router;

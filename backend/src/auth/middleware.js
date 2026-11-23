@@ -1,4 +1,5 @@
 import { config } from "../config.js";
+import { isRevoked } from "./revocations.js";
 import { verifyToken } from "./tokens.js";
 
 export function requireAuth(req, res, next) {
@@ -9,16 +10,31 @@ export function requireAuth(req, res, next) {
     return res.status(401).json({ error: "missing token" });
   }
 
+  let payload;
   try {
-    const payload = verifyToken(token, config.JWT_SECRET);
-    req.user = {
-      address: payload.address,
-      roles: payload.roles,
-      exp: payload.exp,
-      authTime: payload.auth_time,
-    };
-    next();
+    payload = verifyToken(token, config.JWT_SECRET);
   } catch {
-    res.status(401).json({ error: "invalid or expired token" });
+    return res.status(401).json({ error: "invalid or expired token" });
   }
+  if (typeof payload.sid !== "string") {
+    return res.status(401).json({ error: "invalid or expired token" });
+  }
+
+  const session = {
+    sid: payload.sid,
+    address: payload.address,
+    authTime: payload.auth_time,
+  };
+  if (isRevoked(session)) {
+    return res.status(401).json({ error: "session signed out" });
+  }
+
+  req.user = {
+    address: payload.address,
+    roles: payload.roles,
+    exp: payload.exp,
+    authTime: payload.auth_time,
+    sessionId: payload.sid,
+  };
+  next();
 }

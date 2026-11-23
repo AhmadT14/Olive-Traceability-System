@@ -1,23 +1,25 @@
+import { randomUUID } from "node:crypto";
 import jwt from "jsonwebtoken";
 
 const TOKEN_ALGORITHM = "HS256";
 export const TOKEN_ISSUER = "olive-traceability";
 export const TOKEN_AUDIENCE = "olive-traceability-api";
 const TOKEN_TTL_SECONDS = 60 * 60;
-const SESSION_MAX_SECONDS = 24 * 60 * 60;
+export const SESSION_MAX_SECONDS = 24 * 60 * 60;
 
-const nowInSeconds = () => Math.floor(Date.now() / 1000);
+export const nowInSeconds = () => Math.floor(Date.now() / 1000);
 
 export function signToken(
   claims,
   secret,
-  { authTime, now = nowInSeconds() } = {},
+  { authTime, sessionId, now = nowInSeconds() } = {},
 ) {
   const auth_time = authTime ?? now;
   return jwt.sign(
     {
       ...claims,
       auth_time,
+      sid: sessionId ?? randomUUID(),
       iat: now,
       exp: Math.min(now + TOKEN_TTL_SECONDS, auth_time + SESSION_MAX_SECONDS),
     },

@@ -46,8 +46,12 @@ The first line and `URI` come from the backend settings `AUTH_DOMAIN` (default `
 | `POST /auth/login` | No | Body: `{ "address": "0x…", "signature": "0x…" }`. Verifies the signature, reads active on chain roles, and returns `{ address, roles, isAdmin, expiresAt, token }`. |
 | `GET /auth/me` | Bearer | Returns `{ address, roles, isAdmin, expiresAt }`, with `roles` and `isAdmin` read live from the registry. |
 | `POST /auth/refresh` | Bearer | No body. Reads the current roles from the registry and returns a new token in the same shape as `/auth/login`. Use it after the admin grants or revokes a role, so the user needs no new login. |
+| `POST /auth/logout` | Bearer | No body. Signs out the caller's session: the token and every token refreshed from the same sign-in are rejected from now on. Other sessions of the same wallet (another browser) stay signed in. Answers `204` with no body. |
+| `POST /admin/participants/:address/sign-out` | Bearer (admin) | No body. Signs out every session of the wallet that started before this call; a new MetaMask sign-in after it works as usual. Answers `204` with no body. `400` (`invalid address`) for a bad address, `403` for a non-admin. |
 
 Tokens are HS256 JWTs with issuer `olive-traceability` and audience `olive-traceability-api`; tokens without them are rejected. Tokens expire after one hour; `/auth/refresh` before expiry gives a new one-hour token. A session never lasts more than 24 hours from the MetaMask sign-in: a refreshed token expires at that limit at the latest, and after it `/auth/refresh` answers `401` (`session too old; sign in again`). `expiresAt` is the token's expiry as an ISO 8601 timestamp, returned by `/auth/login`, `/auth/refresh` and `/auth/me`. `/auth/me` reads `roles` and `isAdmin` from the registry on every call, so it shows a new role or an admin handover at once. The token itself keeps the roles from when it was issued until it is refreshed; every route that acts on chain checks the roles on chain again anyway.
+
+Each MetaMask sign-in starts a session with its own id (the `sid` claim), which `/auth/refresh` keeps. A token of a signed-out session (`/auth/logout` or the admin sign-out) is rejected with `401` (`session signed out`); the client should drop it and sign in again. A token without a `sid` (issued before sessions had ids) is rejected with `401` (`invalid or expired token`). Sign-outs are kept in the backend's memory for 24 hours, the longest a session can last: a backend restart forgets them, and with several backend instances each one only knows its own sign-outs.
 
 ## Read routes
 
@@ -242,4 +246,4 @@ curl http://localhost:3000/batches/B1/destinations \
 - Contract events are read straight from the chain on every request, from `DEPLOY_BLOCK` to the latest block, in pages of `LOG_BLOCK_RANGE` blocks. `GET /batches/:id/history`, `GET /me/batches`, `GET /me/batches/created` and the draft reconciler read events this way, so a just-mined transaction is always included. The time of these reads grows with the number of blocks since `DEPLOY_BLOCK`, so set it to the block the contracts were deployed in.
 - Off chain details are inserted into PostgreSQL only after the API validates the matching on chain transaction and hash.
 - The batch list and the transporter jobs can be rebuilt from the contract events with `npm run db:rebuild` in `backend/` (record details cannot; see the README). Job ids change after a rebuild, so a client should not keep them beyond the current page.
-- The API currently has no pagination or versioned `/api` prefix.
+- The API has no versioned `/api` prefix.
