@@ -38,6 +38,7 @@ const batch = (over) => ({
   pendingTarget: NOBODY,
   destination: NOBODY,
   reservedBy: NOBODY,
+  reservedUntil: null,
   ...over,
 });
 

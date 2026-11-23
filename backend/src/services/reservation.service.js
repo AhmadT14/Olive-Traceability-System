@@ -6,7 +6,13 @@ import {
   isAvailable,
 } from "../chain/checks.js";
 import { batchCustody } from "../chain/contracts.js";
-import { decodeCustodyTx, getBatch, hasRole } from "../chain/reader.js";
+import {
+  decodeCustodyTx,
+  getBatch,
+  getReservationTtl,
+  hasRole,
+} from "../chain/reader.js";
+import { expectedReservationDeadline } from "../chain/reservations.js";
 import { config } from "../config.js";
 import {
   AppError,
@@ -18,6 +24,7 @@ import {
 } from "../errors.js";
 import * as participantRepository from "../db/repositories/participant.repository.js";
 import * as transporterJobRepository from "../db/repositories/transporterJob.repository.js";
+import { runInTransaction } from "../db/repositories/unitOfWork.js";
 import { reservationConfirmSchema } from "../validation/jobs.schemas.js";
 import { parseBody, parseJobId } from "../validation/parse.js";
 import { getJobView } from "./jobs.service.js";
@@ -62,18 +69,53 @@ function prepareCall(user, functionName, batchId) {
   return prepareTransaction(user, config.BATCH_CUSTODY_ADDRESS, data);
 }
 
-async function findMinedEvent(txHash, name, batchId) {
+async function findReservableJob(jobId) {
+  const job = await transporterJobRepository.findById(jobId);
+  if (!job) throw notFound("job not found");
+  if (job.status !== "available" && job.status !== "reserved") {
+    throw conflict("job is not available");
+  }
+  return job;
+}
+
+async function readMinedEvents(txHash, batchId) {
   const decoded = await decodeCustodyTx(txHash);
-  const event =
-    decoded?.success &&
-    decoded.events.find(
-      (candidate) =>
-        candidate.name === name && candidate.topics[1] === id(batchId),
-    );
+  if (!decoded?.success) return [];
+  return decoded.events.filter(
+    (candidate) => candidate.topics[1] === id(batchId),
+  );
+}
+
+function pickEvent(events, name) {
+  const event = events.find((candidate) => candidate.name === name);
   if (!event) {
     throw notFound(`tx not found or has no ${name} event for this batch`);
   }
   return event;
+}
+
+async function findMinedEvent(txHash, name, batchId) {
+  return pickEvent(await readMinedEvents(txHash, batchId), name);
+}
+
+async function recordReservation(job, patch) {
+  if (job.status === "available") {
+    return transporterJobRepository.transition(job.id, "available", patch);
+  }
+  return runInTransaction(async (exec) => {
+    const freed = await transporterJobRepository.releaseReservation(
+      job.id,
+      job.transporter,
+      exec,
+    );
+    if (freed.length === 0) return freed;
+    return transporterJobRepository.transition(
+      job.id,
+      "available",
+      patch,
+      exec,
+    );
+  });
 }
 
 export async function prepareReserve(user, rawId) {
@@ -82,7 +124,7 @@ export async function prepareReserve(user, rawId) {
   return withErrors("job reservation failed", async () => {
     await requireTransporter(user);
     await requireAvailable(user);
-    const job = await findJob(jobId, "available");
+    const job = await findReservableJob(jobId);
 
     const batch = await getBatch(job.batchId);
     const check = checkCanReserveBatch({ batch, role: "TRANSPORTER" });
@@ -91,8 +133,16 @@ export async function prepareReserve(user, rawId) {
       throw conflict("batch is no longer listed by this job's source");
     }
 
-    const transaction = await prepareCall(user, "reserveBatch", job.batchId);
-    return { id: jobId, batchId: job.batchId, transaction };
+    const [transaction, ttl] = await Promise.all([
+      prepareCall(user, "reserveBatch", job.batchId),
+      getReservationTtl(),
+    ]);
+    return {
+      id: jobId,
+      batchId: job.batchId,
+      transaction,
+      reservedUntil: expectedReservationDeadline(ttl),
+    };
   });
 }
 
@@ -122,11 +172,23 @@ export async function confirmReserve(user, rawId, body) {
 
   return withErrors("job reservation failed", async () => {
     await requireTransporter(user);
-    const job = await findJob(jobId, "available");
+    const job = await findReservableJob(jobId);
 
-    const event = await findMinedEvent(txHash, "BatchReserved", job.batchId);
+    const events = await readMinedEvents(txHash, job.batchId);
+    const event = pickEvent(events, "BatchReserved");
     if (!sameAddress(event.args.transporter, wallet)) {
       throw conflict("reserve event was not submitted by caller");
+    }
+    if (job.status === "reserved") {
+      const released = events.find(
+        (candidate) => candidate.name === "ReservationReleased",
+      );
+      if (
+        !released ||
+        !sameAddress(released.args.transporter, job.transporter)
+      ) {
+        throw conflict("job is not available");
+      }
     }
 
     const batch = await getBatch(job.batchId);
@@ -134,16 +196,12 @@ export async function confirmReserve(user, rawId, body) {
       throw conflict("batch is not reserved by caller on chain");
     }
 
-    const updated = await transporterJobRepository.transition(
-      jobId,
-      "available",
-      {
-        status: "reserved",
-        transporter: wallet,
-        reservedAt: new Date(),
-        reserveTxHash: txHash,
-      },
-    );
+    const updated = await recordReservation(job, {
+      status: "reserved",
+      transporter: wallet,
+      reservedAt: new Date(),
+      reserveTxHash: txHash,
+    });
     if (updated.length === 0) throw conflict("job is not available");
 
     return getJobView(jobId);

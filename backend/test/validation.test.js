@@ -90,6 +90,7 @@ test("response schemas accept the shapes the services return", () => {
       pendingTarget: "0x2",
       destination: "0x3",
       reservedBy: "0x0",
+      reservedUntil: null,
     }).success,
     true,
   );

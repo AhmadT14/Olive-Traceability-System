@@ -102,6 +102,7 @@ beforeEach(() => {
     role === "TRANSPORTER" &&
     address.toLowerCase() === TRANSPORTER.toLowerCase();
   reader.getBatch = async () => listed;
+  reader.getReservationTtl = async () => 172_800n;
   reader.decodeCustodyTx = async () =>
     mined(event("BatchReserved", { transporter: TRANSPORTER }));
   participants.findAvailability = async () => ({ availability: "available" });
@@ -235,11 +236,28 @@ describe("prepareReserve", () => {
 
   test("404 for an unknown job, 409 for one that is not available", async () => {
     await assert.rejects(prepareReserve(user, "8"), { status: 404 });
-    jobs.findById = async () => ({ ...JOB, status: "reserved" });
+    jobs.findById = async () => ({ ...JOB, status: "claimed" });
     await assert.rejects(prepareReserve(user, "7"), {
       status: 409,
       message: "job is not available",
     });
+    jobs.findById = async () => ({ ...JOB, status: "reserved" });
+    reader.getBatch = async () => ({ ...reservedByCaller, reservedBy: OTHER });
+    await assert.rejects(prepareReserve(user, "7"), {
+      status: 409,
+      message: "batch not listed for pickup",
+    });
+  });
+
+  test("prepares a takeover of a job whose reservation expired on chain", async () => {
+    jobs.findById = async () => ({
+      ...JOB,
+      status: "reserved",
+      transporter: OTHER.toLowerCase(),
+    });
+    const prepared = await prepareReserve(user, "7");
+    assert.equal(prepared.id, 7);
+    assert.deepEqual(encoded, [["reserveBatch", "B1"]]);
   });
 
   test("409 when the batch is not listed, or listed by someone else now", async () => {
@@ -256,12 +274,17 @@ describe("prepareReserve", () => {
     assert.deepEqual(encoded, []);
   });
 
-  test("prepares reserveBatch for the job's batch", async () => {
-    assert.deepEqual(await prepareReserve(user, "7"), {
+  test("prepares reserveBatch for the job's batch with the expected deadline", async () => {
+    const before = Math.floor(Date.now() / 1000) * 1000;
+    const { reservedUntil, ...prepared } = await prepareReserve(user, "7");
+    const after = Date.now();
+    assert.deepEqual(prepared, {
       id: 7,
       batchId: "B1",
       transaction: { to: CUSTODY, data: "0xdata", value: "0x0" },
     });
+    const deadline = Date.parse(reservedUntil) - 172_800_000;
+    assert.ok(deadline >= before && deadline <= after);
     assert.deepEqual(encoded, [["reserveBatch", "B1"]]);
   });
 
@@ -411,6 +434,67 @@ describe("confirmReserve", () => {
         reserveTxHash: TX.toLowerCase(),
       },
     );
+  });
+
+  describe("takeover of an expired reservation", () => {
+    const expiredJob = () => ({
+      ...JOB,
+      status: "reserved",
+      transporter: OTHER.toLowerCase(),
+    });
+    const takeover = (previous = OTHER) =>
+      mined(
+        event("ReservationReleased", {
+          transporter: previous,
+          releasedBy: TRANSPORTER,
+        }),
+        event("BatchReserved", { transporter: TRANSPORTER }),
+      );
+
+    test("frees the old reservation and records the new one in one transaction", async () => {
+      jobs.findById = async () => expiredJob();
+      reader.decodeCustodyTx = async () => takeover();
+      reader.getBatch = async () => reservedByCaller;
+
+      assert.deepEqual(await confirmReserve(user, "7", { txHash: TX }), {
+        id: 7,
+        status: "view",
+      });
+      const [released, reserved] = calls;
+      assert.deepEqual(released, [
+        "releaseReservation",
+        7,
+        OTHER.toLowerCase(),
+        EXEC,
+      ]);
+      assert.equal(reserved[0], "transition");
+      assert.equal(reserved[2], "available");
+      assert.equal(reserved[3].transporter, TRANSPORTER.toLowerCase());
+      assert.equal(reserved[4], EXEC);
+    });
+
+    test("409 when the tx released someone else's reservation", async () => {
+      jobs.findById = async () => expiredJob();
+      reader.decodeCustodyTx = async () => takeover(MILL);
+      reader.getBatch = async () => reservedByCaller;
+      await assert.rejects(confirmReserve(user, "7", { txHash: TX }), {
+        status: 409,
+        message: "job is not available",
+      });
+      assert.deepEqual(calls, []);
+    });
+
+    test("409 when the old reservation was already freed meanwhile", async () => {
+      jobs.findById = async () => expiredJob();
+      reader.decodeCustodyTx = async () => takeover();
+      reader.getBatch = async () => reservedByCaller;
+      jobs.releaseReservation = async () => [];
+      jobs.transition = async () => assert.fail("must not reserve");
+      await assert.rejects(confirmReserve(user, "7", { txHash: TX }), {
+        status: 409,
+        message: "job is not available",
+      });
+    });
   });
 
   test("409 when the job was taken meanwhile or the tx was already saved", async () => {

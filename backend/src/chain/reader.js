@@ -5,24 +5,31 @@ import { ROLES, Status, Stage } from "./enums.js";
 import { sameAddress } from "./addresses.js";
 import { eventArgsToObject } from "./eventArgs.js";
 import { readInPages } from "./logPages.js";
+import { applyReservationDeadline } from "./reservations.js";
 
 export { ROLES };
 
 export async function getBatch(batchId) {
-  const [batch, destination, reservedBy] = await Promise.all([
+  const [batch, destination, reservedBy, reservedUntil] = await Promise.all([
     batchCustody.batches(batchId),
     batchCustody.destinations(batchId),
     batchCustody.reservedBy(batchId),
+    batchCustody.reservedUntil(batchId),
   ]);
-  return {
-    status: Status[Number(batch.status)],
-    stage: Stage[Number(batch.stage)],
-    custodian: batch.custodian,
-    pendingTarget: batch.pendingTarget,
-    destination,
-    reservedBy,
-  };
+  return applyReservationDeadline(
+    {
+      status: Status[Number(batch.status)],
+      stage: Stage[Number(batch.stage)],
+      custodian: batch.custodian,
+      pendingTarget: batch.pendingTarget,
+      destination,
+      reservedBy,
+    },
+    reservedUntil,
+  );
 }
+
+export const getReservationTtl = () => batchCustody.RESERVATION_TTL();
 
 export function hasRole(roleName, address) {
   return registry.hasRole(ROLES[roleName], address);

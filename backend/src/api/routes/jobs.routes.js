@@ -11,6 +11,7 @@ import {
   jobResponseSchema,
   jobsResponseSchema,
   preparedReservationResponseSchema,
+  preparedReserveResponseSchema,
 } from "../../validation/response.schemas.js";
 import { handle } from "../response.js";
 
@@ -36,7 +37,7 @@ router.post(
       status: 200,
       body: await prepareReserve(req.user, req.params.id),
     }),
-    preparedReservationResponseSchema,
+    preparedReserveResponseSchema,
   ),
 );
 

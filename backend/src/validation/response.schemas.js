@@ -30,6 +30,7 @@ const chainBatchSchema = z.object({
   pendingTarget: z.string(),
   destination: z.string(),
   reservedBy: z.string(),
+  reservedUntil: z.string().nullable(),
 });
 
 export const participantRolesResponseSchema = z.object({
@@ -264,6 +265,9 @@ export const preparedReservationResponseSchema = z.object({
   batchId: z.string(),
   transaction: transactionSchema,
 });
+
+export const preparedReserveResponseSchema =
+  preparedReservationResponseSchema.extend({ reservedUntil: z.string() });
 
 export const roleChangePreparedResponseSchema = z.object({
   address: z.string(),
