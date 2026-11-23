@@ -19,7 +19,8 @@ const participantsRepo = stubModule(
 );
 const { countBatchesPerStage } =
   await import("../src/services/stats.service.js");
-const { listParticipants } = await import("../src/services/admin.service.js");
+const { listParticipants, listRoleChanges } =
+  await import("../src/services/admin.service.js");
 const { listBatchDestinations, listDestinationsForRole } =
   await import("../src/services/destination.service.js");
 const { getPublicProfile } =
@@ -172,4 +173,51 @@ test("getPublicProfile hides contact details", async () => {
   participantsRepo.findProfile = async () => undefined;
   await assert.rejects(getPublicProfile(MILL_A), { status: 404 });
   await assert.rejects(getPublicProfile("not-an-address"), { status: 400 });
+});
+
+test("listRoleChanges pages the chain's role changes for an admin", async () => {
+  reader.hasAdminRole = async (address) => address === ADMIN;
+  const asked = [];
+  const change = (n) => ({ action: "granted", role: "MILL", blockNumber: n });
+  reader.getRoleChanges = async (address) => {
+    asked.push(address);
+    return [change(3), change(2), change(1)];
+  };
+
+  assert.deepEqual(await listRoleChanges({ address: ADMIN }, {}), {
+    changes: [change(3), change(2), change(1)],
+  });
+  assert.deepEqual(
+    await listRoleChanges(
+      { address: ADMIN },
+      { limit: "1", offset: "1", address: MILL_A },
+    ),
+    { changes: [change(2)] },
+  );
+  assert.deepEqual(asked, [null, MILL_A]);
+});
+
+test("listRoleChanges refuses a non-admin, a bad query and a chain failure", async () => {
+  reader.hasAdminRole = async (address) => address === ADMIN;
+  reader.getRoleChanges = async () => [];
+  await assert.rejects(listRoleChanges({ address: FARMER }, {}), {
+    status: 403,
+  });
+  await assert.rejects(
+    listRoleChanges({ address: ADMIN }, { address: "0x1" }),
+    {
+      status: 400,
+      message: "invalid address",
+    },
+  );
+  await assert.rejects(listRoleChanges({ address: ADMIN }, { limit: "0" }), {
+    status: 400,
+  });
+  reader.getRoleChanges = async () => {
+    throw new Error("rpc down");
+  };
+  await assert.rejects(listRoleChanges({ address: ADMIN }, {}), {
+    status: 500,
+    message: "role change lookup failed",
+  });
 });

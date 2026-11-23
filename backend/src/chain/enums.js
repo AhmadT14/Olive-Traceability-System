@@ -1,4 +1,4 @@
-import { id } from "ethers";
+import { id, ZeroHash } from "ethers";
 
 export const Status = [
   "None",
@@ -42,3 +42,11 @@ export const batchExists = (batch) => batch.status !== Status[0];
 
 export const isListedForPickup = (batch) =>
   batch.status === "Listed" || batch.status === "Reserved";
+
+const ROLE_BY_HASH = new Map([
+  [ZeroHash, "ADMIN"],
+  ...Object.entries(ROLES).map(([name, hash]) => [hash, name]),
+]);
+
+export const roleName = (hash) =>
+  ROLE_BY_HASH.get(String(hash).toLowerCase()) ?? String(hash);

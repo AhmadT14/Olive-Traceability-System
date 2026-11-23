@@ -127,6 +127,7 @@ export async function signOutWallet(user, rawAddress) {
     throw internalError("admin check failed", err);
   }
   revokeWallet(address);
+  console.info(`admin ${user.address} signed out ${address}`);
 }
 
 export function createLoginNonce(body) {

@@ -35,6 +35,7 @@ export function stubReader() {
       "decodeRegistryTx",
       "getBatchHistory",
       "getReservationTtl",
+      "getRoleChanges",
     ],
     { ROLES: READER_ROLES },
   );

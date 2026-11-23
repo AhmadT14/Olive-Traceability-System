@@ -138,7 +138,15 @@ test("an admin sign-out ends every current session of the wallet only", async ()
   const second = tokenFor(OTHER, { now: past });
   const bystander = tokenFor(USER, { now: past });
 
-  await signOutWallet({ address: ADMIN }, OTHER);
+  const logged = [];
+  const info = console.info;
+  console.info = (line) => logged.push(line);
+  try {
+    await signOutWallet({ address: ADMIN }, OTHER);
+  } finally {
+    console.info = info;
+  }
+  assert.deepEqual(logged, [`admin ${ADMIN} signed out ${OTHER}`]);
 
   assert.equal(callAuth(first).status, 401);
   assert.equal(callAuth(second).status, 401);

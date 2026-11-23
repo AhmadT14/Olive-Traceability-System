@@ -3,6 +3,7 @@ import { requireAuth } from "../../auth/middleware.js";
 import {
   confirmRoleChange,
   listParticipants,
+  listRoleChanges,
   prepareRoleChange,
 } from "../../services/admin.service.js";
 import { signOutWallet } from "../../services/auth.service.js";
@@ -11,6 +12,7 @@ import {
   adminParticipantsResponseSchema,
   batchStageStatsResponseSchema,
   roleChangeConfirmedResponseSchema,
+  roleChangesResponseSchema,
   roleChangePreparedResponseSchema,
 } from "../../validation/response.schemas.js";
 import { handle } from "../response.js";
@@ -26,6 +28,18 @@ router.get(
       body: await listParticipants(req.user, req.query),
     }),
     adminParticipantsResponseSchema,
+  ),
+);
+
+router.get(
+  "/admin/role-changes",
+  requireAuth,
+  handle(
+    async (req) => ({
+      status: 200,
+      body: await listRoleChanges(req.user, req.query),
+    }),
+    roleChangesResponseSchema,
   ),
 );
 

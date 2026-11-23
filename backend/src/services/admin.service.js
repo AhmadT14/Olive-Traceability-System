@@ -2,6 +2,7 @@ import { getAddress } from "ethers";
 import { registry } from "../chain/contracts.js";
 import {
   decodeRegistryTx,
+  getRoleChanges,
   hasAdminRole,
   hasRole,
   ROLES,
@@ -21,7 +22,12 @@ import {
   prepareRoleChangeSchema,
   roleNames,
 } from "../validation/admin.schemas.js";
-import { pageOf, parseBody, parsePageQuery } from "../validation/parse.js";
+import {
+  pageOf,
+  parseBody,
+  parsePageQuery,
+  parseWalletAddress,
+} from "../validation/parse.js";
 import { readRoles } from "./participant.service.js";
 import { buildRoleProfile } from "./roleProfile.js";
 import { prepareTransaction } from "./transaction.js";
@@ -163,5 +169,21 @@ export async function listParticipants(user, query) {
   } catch (err) {
     if (err instanceof AppError) throw err;
     throw internalError("participant directory lookup failed", err);
+  }
+}
+
+export async function listRoleChanges(user, query) {
+  const page = parsePageQuery(query);
+  const address =
+    query?.address === undefined ? null : parseWalletAddress(query.address);
+
+  try {
+    if (!(await hasAdminRole(user.address))) {
+      throw forbidden("caller is not a registry admin");
+    }
+    return { changes: pageOf(await getRoleChanges(address), page) };
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    throw internalError("role change lookup failed", err);
   }
 }

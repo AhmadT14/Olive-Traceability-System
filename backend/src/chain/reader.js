@@ -1,7 +1,7 @@
-import { id, zeroPadValue, ZeroHash } from "ethers";
+import { getAddress, id, zeroPadValue, ZeroHash } from "ethers";
 import { config } from "../config.js";
 import { registry, batchCustody, provider } from "./contracts.js";
-import { ROLES, Status, Stage } from "./enums.js";
+import { roleName, ROLES, Status, Stage } from "./enums.js";
 import { sameAddress } from "./addresses.js";
 import { eventArgsToObject } from "./eventArgs.js";
 import { readInPages } from "./logPages.js";
@@ -73,12 +73,12 @@ export function decodeRegistryTx(txHash) {
   }));
 }
 
-async function readCustodyLogs(topics) {
+async function readContractLogs(contract, topics) {
   const toBlock = await provider.getBlockNumber();
   return readInPages(
     (fromBlock, to) =>
       provider.getLogs({
-        address: batchCustody.target,
+        address: contract.target,
         topics,
         fromBlock,
         toBlock: to,
@@ -90,6 +90,8 @@ async function readCustodyLogs(topics) {
     },
   );
 }
+
+const readCustodyLogs = (topics) => readContractLogs(batchCustody, topics);
 
 function parseBatchLog(log) {
   const parsed = batchCustody.interface.parseLog(log);
@@ -156,4 +158,39 @@ export async function getCustodyEvents() {
     eventName: name,
     blockTime: new Date(times.get(event.blockNumber) * 1000),
   }));
+}
+
+const ROLE_CHANGE_ACTIONS = { RoleGranted: "granted", RoleRevoked: "revoked" };
+
+export async function getRoleChanges(address) {
+  const eventTopics = Object.keys(ROLE_CHANGE_ACTIONS).map(
+    (name) => registry.interface.getEvent(name).topicHash,
+  );
+  const logs = await readContractLogs(
+    registry,
+    address ? [eventTopics, null, addressTopic(address)] : [eventTopics],
+  );
+  const changes = logs.flatMap((log) => {
+    const parsed = registry.interface.parseLog(log);
+    const action = parsed && ROLE_CHANGE_ACTIONS[parsed.name];
+    if (!action) return [];
+    return [
+      {
+        action,
+        role: roleName(parsed.args.role),
+        address: getAddress(parsed.args.account),
+        by: getAddress(parsed.args.sender),
+        txHash: log.transactionHash.toLowerCase(),
+        blockNumber: log.blockNumber,
+        logIndex: log.index,
+      },
+    ];
+  });
+  const times = await readBlockTimes(changes);
+  return changes
+    .sort((a, b) => b.blockNumber - a.blockNumber || b.logIndex - a.logIndex)
+    .map(({ logIndex: _logIndex, ...change }) => ({
+      ...change,
+      at: new Date(times.get(change.blockNumber) * 1000).toISOString(),
+    }));
 }

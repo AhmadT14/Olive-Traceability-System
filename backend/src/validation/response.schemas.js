@@ -38,6 +38,20 @@ export const healthResponseSchema = z.object({
   checks: z.record(z.string(), z.object({ ok: z.boolean() }).passthrough()),
 });
 
+export const roleChangesResponseSchema = z.object({
+  changes: z.array(
+    z.object({
+      action: z.enum(["granted", "revoked"]),
+      role: z.string(),
+      address: z.string(),
+      by: z.string(),
+      txHash: z.string(),
+      blockNumber: z.number(),
+      at: z.string(),
+    }),
+  ),
+});
+
 export const participantRolesResponseSchema = z.object({
   address: z.string(),
   roles,
