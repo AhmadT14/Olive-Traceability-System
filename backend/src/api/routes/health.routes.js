@@ -1,7 +1,9 @@
 import { Router } from "express";
 import { provider } from "../../chain/contracts.js";
 import { checkChainHealth } from "../../chain/health.js";
+import { withTimeout } from "../../chain/startup.js";
 import { registry } from "../../metrics.js";
+import { redisClient } from "../../redis.js";
 import { reconcilerStatus } from "../../services/reconcilerStatus.js";
 import { healthResponseSchema } from "../../validation/response.schemas.js";
 import { handle } from "../response.js";
@@ -11,7 +13,31 @@ const HEALTH_CHECKS = {
   reconciler: async () => reconcilerStatus.health(),
 };
 
-export async function runHealthChecks(checks = HEALTH_CHECKS) {
+const activeChecks = () => {
+  const client = redisClient();
+  return client
+    ? { ...HEALTH_CHECKS, redis: () => checkRedisHealth(client) }
+    : HEALTH_CHECKS;
+};
+
+export async function checkRedisHealth(
+  client,
+  { timeoutMs = 2_000, now = () => performance.now() } = {},
+) {
+  const started = now();
+  try {
+    await withTimeout(client.ping(), timeoutMs);
+    return { ok: true, latencyMs: Math.round(now() - started) };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err.message,
+      latencyMs: Math.round(now() - started),
+    };
+  }
+}
+
+export async function runHealthChecks(checks = activeChecks()) {
   const entries = await Promise.all(
     Object.entries(checks).map(async ([name, check]) => [name, await check()]),
   );

@@ -1,0 +1,26 @@
+import { createClient } from "redis";
+
+const CONNECT_TIMEOUT_MS = 5_000;
+const MAX_RECONNECT_DELAY_MS = 2_000;
+
+let client = null;
+
+export const redisClient = () => client;
+
+export async function connectRedis(url) {
+  const connecting = createClient({
+    url,
+    disableOfflineQueue: true,
+    socket: {
+      connectTimeout: CONNECT_TIMEOUT_MS,
+      reconnectStrategy: (retries) =>
+        Math.min(retries * 100, MAX_RECONNECT_DELAY_MS),
+    },
+  });
+  connecting.on("error", (err) => {
+    if (client) console.error(`redis error: ${err.message}`);
+  });
+  await connecting.connect();
+  client = connecting;
+  return client;
+}

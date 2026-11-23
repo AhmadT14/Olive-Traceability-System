@@ -78,7 +78,40 @@ export function createNonceStore({
   };
 }
 
-const store = createNonceStore();
+export function createRedisNonceStore(
+  client,
+  { ttlMs = TTL_MS, now = Date.now } = {},
+) {
+  const keyOf = (address) => `nonce:${address.toLowerCase()}`;
 
-export const createNonce = (address) => store.create(address);
-export const consumeNonce = (address) => store.consume(address);
+  return {
+    async create(address) {
+      const issuedAt = now();
+      const entry = {
+        nonce: randomBytes(16).toString("hex"),
+        issuedAt,
+        expiresAt: issuedAt + ttlMs,
+      };
+      await client.set(keyOf(address), JSON.stringify(entry), {
+        expiration: { type: "PX", value: ttlMs },
+      });
+      return entry;
+    },
+
+    async consume(address) {
+      const raw = await client.getDel(keyOf(address));
+      if (!raw) return null;
+      const entry = JSON.parse(raw);
+      return entry.expiresAt <= now() ? null : entry;
+    },
+  };
+}
+
+let store = createNonceStore();
+
+export function useRedisNonces(client) {
+  store = createRedisNonceStore(client);
+}
+
+export const createNonce = async (address) => store.create(address);
+export const consumeNonce = async (address) => store.consume(address);

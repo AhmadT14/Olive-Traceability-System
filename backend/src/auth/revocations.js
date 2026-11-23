@@ -37,9 +37,47 @@ export function createRevocationStore({ now = nowInSeconds } = {}) {
   };
 }
 
-const store = createRevocationStore();
+export function createRedisRevocationStore(
+  client,
+  { now = nowInSeconds } = {},
+) {
+  const sessionKey = (sid) => `revoked:${sid}`;
+  const walletKey = (address) => `signout:${address.toLowerCase()}`;
 
-export const revokeSession = (sid, authTime) =>
+  return {
+    async revokeSession(sid, authTime) {
+      const seconds = authTime + SESSION_MAX_SECONDS - now();
+      if (seconds <= 0) return;
+      await client.set(sessionKey(sid), "1", {
+        expiration: { type: "EX", value: seconds },
+      });
+    },
+
+    async revokeWallet(address) {
+      await client.set(walletKey(address), String(now()), {
+        expiration: { type: "EX", value: SESSION_MAX_SECONDS },
+      });
+    },
+
+    async isRevoked({ sid, address, authTime }) {
+      const [revoked, cutoff] = await client.mGet([
+        sessionKey(sid),
+        walletKey(address),
+      ]);
+      return (
+        revoked !== null || (cutoff !== null && authTime <= Number(cutoff))
+      );
+    },
+  };
+}
+
+let store = createRevocationStore();
+
+export function useRedisRevocations(client) {
+  store = createRedisRevocationStore(client);
+}
+
+export const revokeSession = async (sid, authTime) =>
   store.revokeSession(sid, authTime);
-export const revokeWallet = (address) => store.revokeWallet(address);
-export const isRevoked = (session) => store.isRevoked(session);
+export const revokeWallet = async (address) => store.revokeWallet(address);
+export const isRevoked = async (session) => store.isRevoked(session);

@@ -2,7 +2,7 @@ import { config } from "../config.js";
 import { isRevoked } from "./revocations.js";
 import { verifyToken } from "./tokens.js";
 
-export function requireAuth(req, res, next) {
+export async function requireAuth(req, res, next) {
   const header = req.headers.authorization ?? "";
   const [scheme, token] = header.split(" ");
 
@@ -20,12 +20,18 @@ export function requireAuth(req, res, next) {
     return res.status(401).json({ error: "invalid or expired token" });
   }
 
-  const session = {
-    sid: payload.sid,
-    address: payload.address,
-    authTime: payload.auth_time,
-  };
-  if (isRevoked(session)) {
+  let revoked;
+  try {
+    revoked = await isRevoked({
+      sid: payload.sid,
+      address: payload.address,
+      authTime: payload.auth_time,
+    });
+  } catch (err) {
+    console.error(`session store check failed: ${err.message}`);
+    return res.status(503).json({ error: "session store unavailable" });
+  }
+  if (revoked) {
     return res.status(401).json({ error: "session signed out" });
   }
 

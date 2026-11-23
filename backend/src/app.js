@@ -28,14 +28,31 @@ import healthRoutes from "./api/routes/health.routes.js";
 import { errorHandler, notFoundHandler } from "./api/errorHandler.js";
 import { allowOrigins } from "./api/cors.js";
 import { authRateLimit, requestId } from "./api/security.js";
+import { connectRedis } from "./redis.js";
+import { useRedisNonces } from "./auth/nonces.js";
+import { useRedisRevocations } from "./auth/revocations.js";
+
+let redis = null;
+if (config.REDIS_URL) {
+  try {
+    redis = await connectRedis(config.REDIS_URL);
+  } catch (err) {
+    console.error(
+      `Backend not started: cannot reach Redis at REDIS_URL (${err.message})`,
+    );
+    process.exit(1);
+  }
+  useRedisNonces(redis);
+  useRedisRevocations(redis);
+}
 
 const app = express();
 if (config.TRUST_PROXY > 0) app.set("trust proxy", config.TRUST_PROXY);
 app.use(requestId);
 if (config.CORS_ORIGIN.length > 0) app.use(allowOrigins(config.CORS_ORIGIN));
 app.use(helmet());
-app.use("/auth/nonce", authRateLimit());
-app.use("/auth/login", authRateLimit());
+app.use("/auth/nonce", authRateLimit({ name: "nonce", client: redis }));
+app.use("/auth/login", authRateLimit({ name: "login", client: redis }));
 app.use(express.json());
 
 app.use(healthRoutes);

@@ -104,6 +104,8 @@ Exposed ports:
 | Backend        | `localhost:3000`        |
 | Anvil JSON-RPC | `http://127.0.0.1:8545` |
 
+Redis runs inside the Docker network only (`redis://redis:6379`, no published port). The backend keeps login nonces, sign-outs and the sign-in rate limit there, so they survive a backend restart and are shared by every backend instance.
+
 Check that Anvil is up:
 
 ```sh
@@ -131,6 +133,8 @@ DEPLOY_BLOCK=0
 DATABASE_URL=postgres://olive_app:olive_pass@localhost:5432/olive_traceability
 PORT=3000
 JWT_SECRET=change-me-to-at-least-32-random-characters
+# Optional. Without it the backend keeps nonces, sign-outs and the rate limit in its own memory.
+REDIS_URL=redis://127.0.0.1:6379
 ```
 
 Rules for this file:

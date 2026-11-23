@@ -24,7 +24,7 @@ beforeEach(() => {
   participants.readRoles = async () => ["MILL"];
 });
 
-function callAuth(token) {
+async function callAuth(token) {
   const req = { headers: { authorization: `Bearer ${token}` } };
   let status = 200;
   let body;
@@ -38,7 +38,7 @@ function callAuth(token) {
       return this;
     },
   };
-  requireAuth(req, res, () => {});
+  await requireAuth(req, res, () => {});
   return { status, body, user: req.user };
 }
 
@@ -95,9 +95,9 @@ test("a wallet sign-out ends sessions that started before it, not later ones", (
   assert.equal(store.size, 1);
 });
 
-test("the middleware passes the session id and rejects a token without one", () => {
+test("the middleware passes the session id and rejects a token without one", async () => {
   const token = tokenFor(USER);
-  const { status, user } = callAuth(token);
+  const { status, user } = await callAuth(token);
   assert.equal(status, 200);
   assert.equal(user.sessionId, jwt.decode(token).sid);
 
@@ -111,7 +111,7 @@ test("the middleware passes the session id and rejects a token without one", () 
       expiresIn: 60,
     },
   );
-  assert.deepEqual(callAuth(legacy), {
+  assert.deepEqual(await callAuth(legacy), {
     status: 401,
     body: { error: "invalid or expired token" },
     user: undefined,
@@ -121,15 +121,17 @@ test("the middleware passes the session id and rejects a token without one", () 
 test("logout ends the session and its refreshed tokens, not other sessions", async () => {
   const token = tokenFor(USER);
   const other = tokenFor(USER);
-  const { user } = callAuth(token);
+  const { user } = await callAuth(token);
   const refreshed = await refreshSession(user);
 
-  logout(user);
+  await logout(user);
 
   for (const revoked of [token, refreshed.token]) {
-    assert.deepEqual(callAuth(revoked).body, { error: "session signed out" });
+    assert.deepEqual((await callAuth(revoked)).body, {
+      error: "session signed out",
+    });
   }
-  assert.equal(callAuth(other).status, 200);
+  assert.equal((await callAuth(other)).status, 200);
 });
 
 test("an admin sign-out ends every current session of the wallet only", async () => {
@@ -148,10 +150,13 @@ test("an admin sign-out ends every current session of the wallet only", async ()
   }
   assert.deepEqual(logged, [`admin ${ADMIN} signed out ${OTHER}`]);
 
-  assert.equal(callAuth(first).status, 401);
-  assert.equal(callAuth(second).status, 401);
-  assert.equal(callAuth(bystander).status, 200);
-  assert.equal(callAuth(tokenFor(OTHER, { now: past + 10 })).status, 200);
+  assert.equal((await callAuth(first)).status, 401);
+  assert.equal((await callAuth(second)).status, 401);
+  assert.equal((await callAuth(bystander)).status, 200);
+  assert.equal(
+    (await callAuth(tokenFor(OTHER, { now: past + 10 }))).status,
+    200,
+  );
 });
 
 test("only a registry admin can sign a wallet out", async () => {

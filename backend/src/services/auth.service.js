@@ -21,6 +21,12 @@ import { readRoles } from "./participant.service.js";
 import { sameAddress } from "../chain/addresses.js";
 import { parseWalletAddress } from "../validation/parse.js";
 
+function sessionStore(work) {
+  return work().catch((err) => {
+    throw serviceUnavailable("session store unavailable", err);
+  });
+}
+
 // JWT `exp` is in seconds since the epoch; the API reports ISO timestamps.
 const expiryOf = (exp) => new Date(exp * 1000).toISOString();
 
@@ -58,7 +64,7 @@ function parseNonceBody(body) {
 export async function login(body) {
   const { address, signature } = parseLoginBody(body);
 
-  const entry = consumeNonce(address);
+  const entry = await sessionStore(() => consumeNonce(address));
   if (!entry) throw unauthorized("nonce missing or expired");
 
   let signer;
@@ -112,8 +118,8 @@ export async function refreshSession(user) {
   );
 }
 
-export function logout(user) {
-  revokeSession(user.sessionId, user.authTime);
+export async function logout(user) {
+  await sessionStore(() => revokeSession(user.sessionId, user.authTime));
 }
 
 export async function signOutWallet(user, rawAddress) {
@@ -126,14 +132,14 @@ export async function signOutWallet(user, rawAddress) {
     if (err instanceof AppError) throw err;
     throw internalError("admin check failed", err);
   }
-  revokeWallet(address);
+  await sessionStore(() => revokeWallet(address));
   console.info(`admin ${user.address} signed out ${address}`);
 }
 
-export function createLoginNonce(body) {
+export async function createLoginNonce(body) {
   const { address } = parseNonceBody(body);
 
-  const entry = createNonce(address);
+  const entry = await sessionStore(() => createNonce(address));
   return {
     address,
     nonce: entry.nonce,
