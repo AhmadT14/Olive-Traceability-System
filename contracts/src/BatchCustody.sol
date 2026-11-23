@@ -35,6 +35,9 @@ contract BatchCustody {
     // corresponding listing and transport transactions for coordination.
     mapping(string => address) public destinations;
     mapping(string => address) public reservedBy;
+    mapping(string => uint256) public reservedUntil;
+
+    uint256 public constant RESERVATION_TTL = 48 hours;
 
     event BatchCreated(
         string indexed batchId, address indexed farmer, address indexed destinationAddress, bytes32 harvestDataHash
@@ -42,7 +45,7 @@ contract BatchCustody {
     event BatchListed(
         string indexed batchId, address indexed custodian, address indexed destinationAddress, bytes32 outgoingDataHash
     );
-    event BatchReserved(string indexed batchId, address indexed transporter);
+    event BatchReserved(string indexed batchId, address indexed transporter, uint256 reservedUntil);
     event ReservationReleased(string indexed batchId, address indexed transporter, address indexed releasedBy);
     event BatchClaimed(string indexed batchId, address indexed transporter, bytes32 intakeDataHash);
     event HandoverInitiated(
@@ -97,22 +100,30 @@ contract BatchCustody {
             participantRegistry.hasRole(participantRegistry.TRANSPORTER_ROLE(), msg.sender),
             "BatchCustody: caller is not a transporter"
         );
+        if (_reservationExpired(batchId)) {
+            address previous = reservedBy[batchId];
+            batches[batchId].status = Status.Listed;
+            emit ReservationReleased(batchId, previous, msg.sender);
+        }
         require(batches[batchId].status == Status.Listed, "BatchCustody: batch not listed for pickup");
+        uint256 deadline = block.timestamp + RESERVATION_TTL;
         batches[batchId].status = Status.Reserved;
         reservedBy[batchId] = msg.sender;
+        reservedUntil[batchId] = deadline;
 
-        emit BatchReserved(batchId, msg.sender);
+        emit BatchReserved(batchId, msg.sender, deadline);
     }
 
     function releaseBatch(string memory batchId) external {
         require(batches[batchId].status == Status.Reserved, "BatchCustody: batch not reserved");
         address transporter = reservedBy[batchId];
         require(
-            msg.sender == transporter || msg.sender == batches[batchId].custodian,
+            msg.sender == transporter || msg.sender == batches[batchId].custodian || _reservationExpired(batchId),
             "BatchCustody: caller cannot release this reservation"
         );
         batches[batchId].status = Status.Listed;
         reservedBy[batchId] = address(0);
+        reservedUntil[batchId] = 0;
 
         emit ReservationReleased(batchId, transporter, msg.sender);
     }
@@ -124,11 +135,17 @@ contract BatchCustody {
         );
         require(batches[batchId].status == Status.Reserved, "BatchCustody: batch not reserved for pickup");
         require(reservedBy[batchId] == msg.sender, "BatchCustody: batch reserved by another transporter");
+        require(!_reservationExpired(batchId), "BatchCustody: reservation expired");
         batches[batchId].status = Status.Created;
         batches[batchId].custodian = msg.sender;
         reservedBy[batchId] = address(0);
+        reservedUntil[batchId] = 0;
 
         emit BatchClaimed(batchId, msg.sender, intakeDataHash);
+    }
+
+    function _reservationExpired(string memory batchId) internal view returns (bool) {
+        return batches[batchId].status == Status.Reserved && block.timestamp >= reservedUntil[batchId];
     }
 
     function _stageRole(Stage current) internal view returns (bytes32) {

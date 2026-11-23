@@ -52,7 +52,7 @@ function log(name, values, blockNumber, index = 0) {
 const created = (batchId, block) =>
   log("BatchCreated", [batchId, FARMER, MILL, HASH], block);
 const reserved = (batchId, block) =>
-  log("BatchReserved", [batchId, TRANSPORTER], block);
+  log("BatchReserved", [batchId, TRANSPORTER, 1_700_172_800], block);
 const registryChanged = (block) =>
   log("RegistryChanged", [FARMER, MILL], block);
 

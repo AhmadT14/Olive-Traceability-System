@@ -340,7 +340,7 @@ contract BatchCustodyTest is Test {
         custody.createBatch("BATCH-001", mill, h);
 
         vm.expectEmit(true, true, false, true);
-        emit BatchCustody.BatchReserved("BATCH-001", transporter1);
+        emit BatchCustody.BatchReserved("BATCH-001", transporter1, block.timestamp + 48 hours);
 
         vm.prank(transporter1);
         custody.reserveBatch("BATCH-001");
@@ -351,6 +351,8 @@ contract BatchCustodyTest is Test {
         assertEq(custodianAddr, farmer);
         assertEq(custody.reservedBy("BATCH-001"), transporter1);
         assertEq(custody.destinations("BATCH-001"), mill);
+        assertEq(custody.reservedUntil("BATCH-001"), block.timestamp + 48 hours);
+        assertEq(custody.RESERVATION_TTL(), 48 hours);
     }
 
     function test_ReserveBatch_RevertsIfNotTransporter() public {
@@ -494,6 +496,105 @@ contract BatchCustodyTest is Test {
         vm.prank(storageFacility);
         vm.expectRevert("BatchCustody: batch not pending handover");
         custody.confirmReceipt("BATCH-001", h);
+    }
+
+    function _reserve(string memory batchId, address transporter) internal returns (uint256) {
+        vm.prank(farmer);
+        custody.createBatch(batchId, mill, keccak256("data"));
+        vm.prank(transporter);
+        custody.reserveBatch(batchId);
+        return custody.reservedUntil(batchId);
+    }
+
+    function test_ClaimBatch_WorksUntilTheDeadline() public {
+        uint256 deadline = _reserve("BATCH-001", transporter1);
+
+        vm.warp(deadline - 1);
+        vm.prank(transporter1);
+        custody.claimBatch("BATCH-001", keccak256("data"));
+
+        (BatchCustody.Status status,, address custodianAddr,) = custody.batches("BATCH-001");
+        assertEq(uint8(status), uint8(BatchCustody.Status.Created));
+        assertEq(custodianAddr, transporter1);
+        assertEq(custody.reservedUntil("BATCH-001"), 0);
+    }
+
+    function test_ClaimBatch_RevertsAfterTheDeadline() public {
+        uint256 deadline = _reserve("BATCH-001", transporter1);
+
+        vm.warp(deadline);
+        vm.prank(transporter1);
+        vm.expectRevert("BatchCustody: reservation expired");
+        custody.claimBatch("BATCH-001", keccak256("data"));
+    }
+
+    function test_ReleaseBatch_AnyoneAfterTheDeadline() public {
+        uint256 deadline = _reserve("BATCH-001", transporter1);
+
+        vm.warp(deadline - 1);
+        vm.prank(transporter2);
+        vm.expectRevert("BatchCustody: caller cannot release this reservation");
+        custody.releaseBatch("BATCH-001");
+
+        vm.warp(deadline);
+        vm.expectEmit(true, true, true, true);
+        emit BatchCustody.ReservationReleased("BATCH-001", transporter1, transporter2);
+        vm.prank(transporter2);
+        custody.releaseBatch("BATCH-001");
+
+        (BatchCustody.Status status,,,) = custody.batches("BATCH-001");
+        assertEq(uint8(status), uint8(BatchCustody.Status.Listed));
+        assertEq(custody.reservedBy("BATCH-001"), address(0));
+        assertEq(custody.reservedUntil("BATCH-001"), 0);
+    }
+
+    function test_ReleaseBatch_ClearsTheDeadline() public {
+        _reserve("BATCH-001", transporter1);
+
+        vm.prank(transporter1);
+        custody.releaseBatch("BATCH-001");
+
+        assertEq(custody.reservedUntil("BATCH-001"), 0);
+    }
+
+    function test_ReserveBatch_TakesOverAnExpiredReservation() public {
+        uint256 deadline = _reserve("BATCH-001", transporter1);
+
+        vm.warp(deadline - 1);
+        vm.prank(transporter2);
+        vm.expectRevert("BatchCustody: batch not listed for pickup");
+        custody.reserveBatch("BATCH-001");
+
+        vm.warp(deadline);
+        vm.expectEmit(true, true, true, true);
+        emit BatchCustody.ReservationReleased("BATCH-001", transporter1, transporter2);
+        vm.expectEmit(true, true, false, true);
+        emit BatchCustody.BatchReserved("BATCH-001", transporter2, deadline + 48 hours);
+        vm.prank(transporter2);
+        custody.reserveBatch("BATCH-001");
+
+        assertEq(custody.reservedBy("BATCH-001"), transporter2);
+        assertEq(custody.reservedUntil("BATCH-001"), deadline + 48 hours);
+
+        vm.prank(transporter1);
+        vm.expectRevert("BatchCustody: batch reserved by another transporter");
+        custody.claimBatch("BATCH-001", keccak256("data"));
+
+        vm.prank(transporter2);
+        custody.claimBatch("BATCH-001", keccak256("data"));
+    }
+
+    function test_ExpiredReservation_StillBlocksListingAndHandover() public {
+        uint256 deadline = _reserve("BATCH-001", transporter1);
+        vm.warp(deadline);
+
+        vm.prank(farmer);
+        vm.expectRevert("BatchCustody: batch not in a listable state");
+        custody.postForPickup("BATCH-001", mill, keccak256("data"));
+
+        vm.prank(mill);
+        vm.expectRevert("BatchCustody: batch not pending handover");
+        custody.confirmReceipt("BATCH-001", keccak256("data"));
     }
 
     function _claim(string memory batchId, address transporter, bytes32 h) internal {
