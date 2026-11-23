@@ -57,7 +57,8 @@ Each MetaMask sign-in starts a session with its own id (the `sid` claim), which 
 
 | Method and path | Auth | Purpose |
 | --- | --- | --- |
-| `GET /health` | No | Liveness check: `{ "ok": true }`. |
+| `GET /health` | No | Health check: `{ ok, checks }`, with `200` when every check is up and `503` (same body) when one is down. `checks.chain` reads the latest block within 2 seconds: `{ ok, blockNumber, blockTime, latencyMs }`, or `{ ok: false, error, latencyMs }`. A chain with no recent block is not counted as down (Anvil mines only when a transaction arrives). `checks.reconciler` is `{ ok, enabled, lastRunAt, lastSuccessAt, lastError }`; it is down when its last successful run (or its start, before the first run) is older than three run intervals, and always up when `RECONCILE_INTERVAL_MS=0` turns it off (`enabled: false`). |
+| `GET /metrics` | No | Prometheus metrics in the text format: `chain_rpc_duration_seconds` (histogram) and `chain_rpc_errors_total` by JSON-RPC `method`, `reconciler_runs_total` by `result` (`ok` or `failed`), `reconciler_last_success_timestamp_seconds`, and `reconciler_drafts_total` by `outcome` (`confirmed`, `failed` or `pending`). It holds no user data; in a real deployment, let only the metrics collector reach it. |
 | `GET /participants/:address/roles` | No | Reads the participant's active registry roles. |
 | `GET /participants/:address/profile` | No | Public profile for the consumer page: `{ address, name, location, roles }`. Contact details (phone, email, postal address) are never included. `404` if the backend has no profile for the wallet. |
 | `GET /batches/:id/chain` | No | Reads current batch state from the custody contract. |
@@ -221,6 +222,14 @@ Transaction hashes are accepted in any letter case and are stored and returned i
 - `unverifiable`: no hash definition exists for that event type, or its payload version is unsupported.
 
 The overall status is `verified` only when every stored event verifies; it is `mismatch` when a hash or metadata mismatch exists, and otherwise `incomplete` (including when there are no stored details).
+
+The response also has `warnings`, a list of quantity differences along the journey. They never change `integrityStatus` and never block a save. The stored records are put in chain order and split into legs (`Farm → Mill`, `Mill → Storage`, `Storage → Exporter`, `Exporter → Importer`, `Importer → Retailer`). Each leg starts at the sender's listing (`quantity`, `output_quantity`, `quantity_released` or `quantity_shipped`), followed by the transporter's `quantity_picked_up` and `quantity_delivered` and the receiver's `quantity_received`. Each leg is checked three ways:
+
+- `picked_up_vs_listed`: more was picked up than was listed.
+- `delivered_vs_picked_up`: delivered differs from picked up by more than 1% of the picked up quantity.
+- `received_vs_delivered`: received differs from delivered by more than 1% of the delivered quantity.
+
+A check is skipped when either quantity is missing or not a number. Quantities are never compared across the mill's pressing (olives in, oil out) or inside a facility. Each warning is `{ type: "quantity_mismatch", leg, check, earlier, later }`, where `earlier` and `later` are `{ detailsType, field, value, txHash }` and `value` has two decimal places.
 
 ## Example
 

@@ -11,6 +11,7 @@ import {
 } from "./batch.service.js";
 import { writeReceipt } from "./receipt.service.js";
 import { writeClaim, writeHandover } from "./transporter.service.js";
+import { reconcilerStatus } from "./reconcilerStatus.js";
 
 const BATCH_LIMIT = 50;
 
@@ -168,12 +169,14 @@ export async function reconcilePendingSaves({ maxAgeMs, now = Date.now() }) {
 
 export function startReconciler({ intervalMs, maxAgeMs }) {
   let running = false;
+  reconcilerStatus.start(intervalMs);
   return setInterval(async () => {
     if (running) return;
     running = true;
     try {
-      await reconcilePendingSaves({ maxAgeMs });
+      reconcilerStatus.succeeded(await reconcilePendingSaves({ maxAgeMs }));
     } catch (err) {
+      reconcilerStatus.failed(err);
       console.error("reconciler run failed:", err);
     } finally {
       running = false;

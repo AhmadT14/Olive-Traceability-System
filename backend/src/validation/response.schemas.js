@@ -33,6 +33,11 @@ const chainBatchSchema = z.object({
   reservedUntil: z.string().nullable(),
 });
 
+export const healthResponseSchema = z.object({
+  ok: z.boolean(),
+  checks: z.record(z.string(), z.object({ ok: z.boolean() }).passthrough()),
+});
+
 export const participantRolesResponseSchema = z.object({
   address: z.string(),
   roles,
@@ -102,6 +107,13 @@ const integritySchema = z.discriminatedUnion("status", [
   }),
 ]);
 
+const quantityReferenceSchema = z.object({
+  detailsType: z.string(),
+  field: z.string(),
+  value: z.string(),
+  txHash: z.string(),
+});
+
 export const verificationResponseSchema = z.object({
   batch: chainBatchSchema,
   integrityStatus: z.enum(["verified", "mismatch", "incomplete"]),
@@ -114,6 +126,19 @@ export const verificationResponseSchema = z.object({
       recordedAt: timestamp,
       details: jsonObject,
       integrity: integritySchema,
+    }),
+  ),
+  warnings: z.array(
+    z.object({
+      type: z.literal("quantity_mismatch"),
+      leg: z.string(),
+      check: z.enum([
+        "picked_up_vs_listed",
+        "delivered_vs_picked_up",
+        "received_vs_delivered",
+      ]),
+      earlier: quantityReferenceSchema,
+      later: quantityReferenceSchema,
     }),
   ),
 });

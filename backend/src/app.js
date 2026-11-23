@@ -24,6 +24,7 @@ import adminRoutes from "./api/routes/admin.routes.js";
 import meRoutes from "./api/routes/me.routes.js";
 import applicationsRoutes from "./api/routes/applications.routes.js";
 import signupRoutes from "./api/routes/signup.routes.js";
+import healthRoutes from "./api/routes/health.routes.js";
 import { errorHandler, notFoundHandler } from "./api/errorHandler.js";
 import { allowOrigins } from "./api/cors.js";
 import { authRateLimit, requestId } from "./api/security.js";
@@ -37,10 +38,7 @@ app.use("/auth/nonce", authRateLimit());
 app.use("/auth/login", authRateLimit());
 app.use(express.json());
 
-app.get("/health", (req, res) => {
-  res.json({ ok: true });
-});
-
+app.use(healthRoutes);
 app.use(chainRoutes);
 app.use(participantsRoutes);
 app.use(txRoutes);

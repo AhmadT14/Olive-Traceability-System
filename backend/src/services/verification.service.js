@@ -1,10 +1,11 @@
-import { getBatch } from "../chain/reader.js";
+import { getBatch, getBatchHistory } from "../chain/reader.js";
 import { internalError, notFound } from "../errors.js";
 import {
   EventNotFoundError,
   HashMismatchError,
   verifyRecordAgainstChain,
 } from "../hashing/verify.js";
+import { checkQuantities } from "../hashing/quantities.js";
 import * as batchEventRepository from "../db/repositories/batchEvent.repository.js";
 import { parseBatchId } from "../validation/parse.js";
 import { batchExists } from "../chain/enums.js";
@@ -125,6 +126,7 @@ export async function verifyBatch(rawBatchId) {
         integrity: await verifyEvent(batchId, event),
       })),
     );
+    const history = await getBatchHistory(batchId);
     const statuses = events.map((event) => event.integrity.status);
     const integrityStatus =
       statuses.length > 0 && statuses.every((status) => status === "verified")
@@ -139,6 +141,7 @@ export async function verifyBatch(rawBatchId) {
       batch: { batchId, ...batch },
       integrityStatus,
       events,
+      warnings: checkQuantities(events, history),
     };
   } catch (err) {
     throw internalError("chain verification failed", err);

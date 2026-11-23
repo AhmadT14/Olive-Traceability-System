@@ -2,7 +2,7 @@ const TIMEOUT_MS = 10_000;
 
 const errorMessage = (err) => err.shortMessage ?? err.message;
 
-function withTimeout(promise, ms) {
+export function withTimeout(promise, ms) {
   let timer;
   const timeout = new Promise((_, reject) => {
     timer = setTimeout(() => reject(new Error(`no answer after ${ms} ms`)), ms);

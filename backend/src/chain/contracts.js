@@ -1,13 +1,17 @@
 import { readFileSync } from "node:fs";
-import { JsonRpcProvider, Contract } from "ethers";
+import { Contract } from "ethers";
 import { config } from "../config.js";
+import { TimedJsonRpcProvider } from "./timedProvider.js";
 
 const loadAbi = (name) =>
   JSON.parse(
     readFileSync(new URL(`./abis/${name}.json`, import.meta.url), "utf8"),
   );
 
-export const provider = new JsonRpcProvider(config.RPC_URL, config.CHAIN_ID);
+export const provider = new TimedJsonRpcProvider(
+  config.RPC_URL,
+  config.CHAIN_ID,
+);
 
 export const registry = new Contract(
   config.REGISTRY_ADDRESS,
