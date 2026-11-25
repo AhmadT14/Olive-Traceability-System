@@ -1,6 +1,21 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
 import { db } from "../db.js";
-import { batchEvents } from "../schema.js";
+import {
+  batchEvents,
+  participantProfiles,
+  transporterJobs,
+} from "../schema.js";
 
 function findByTxHash(txHash, exec = db) {
   return exec
@@ -92,4 +107,54 @@ export function findFarmEventsByTxHashes(txHashes, exec = db) {
         ),
       ),
     );
+}
+
+const likePattern = (text) => `%${text.replace(/[\\%_]/g, "\\$&")}%`;
+
+export function searchFarmRecords(
+  { query, harvestFrom, harvestTo, limit, offset = 0 } = {},
+  exec = db,
+) {
+  const harvestDate = sql`${batchEvents.details}->>'harvest_date'`;
+  const oliveType = sql`${batchEvents.details}->>'olive_type'`;
+  const conditions = [eq(batchEvents.detailsType, "farm")];
+  if (query) {
+    const pattern = likePattern(query);
+    conditions.push(
+      or(
+        ilike(batchEvents.batchId, pattern),
+        ilike(oliveType, pattern),
+        ilike(participantProfiles.name, pattern),
+      ),
+    );
+  }
+  if (harvestFrom) conditions.push(gte(harvestDate, harvestFrom));
+  if (harvestTo) conditions.push(lte(harvestDate, harvestTo));
+
+  let search = exec
+    .select({
+      batchId: batchEvents.batchId,
+      details: batchEvents.details,
+      recordedAt: batchEvents.recordedAt,
+      farmer: transporterJobs.sourceParty,
+      farmName: participantProfiles.name,
+    })
+    .from(batchEvents)
+    .leftJoin(
+      transporterJobs,
+      and(
+        eq(transporterJobs.batchId, batchEvents.batchId),
+        eq(transporterJobs.listingTxHash, batchEvents.eventTxHash),
+      ),
+    )
+    .leftJoin(
+      participantProfiles,
+      eq(participantProfiles.walletAddress, transporterJobs.sourceParty),
+    )
+    .where(and(...conditions))
+    .orderBy(desc(batchEvents.recordedAt), asc(batchEvents.batchId))
+    .$dynamic();
+  if (limit !== undefined) search = search.limit(limit);
+  if (offset > 0) search = search.offset(offset);
+  return search;
 }

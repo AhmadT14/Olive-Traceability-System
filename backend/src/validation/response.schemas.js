@@ -227,6 +227,7 @@ export const jobResponseSchema = z.object({
   destination: jobPartySchema.extend({ address: z.string() }),
   outgoingDetails: z.union([z.null(), jsonObject]),
   reservedAt: nullableTimestamp,
+  reservedUntil: nullableTimestamp,
   createdAt: nullableTimestamp,
 });
 
@@ -262,6 +263,31 @@ export const pendingSavesResponseSchema = z.object({
       payload: jsonObject,
       createdAt: timestamp,
       resolvedAt: nullableTimestamp,
+    }),
+  ),
+});
+
+export const attachmentResponseSchema = z.object({
+  sha256: z.string().regex(/^[0-9a-f]{64}$/),
+  contentType: z.string(),
+  size: z.number().int().positive(),
+  fileName: z.string().nullable(),
+});
+
+export const batchSearchResponseSchema = z.object({
+  batches: z.array(
+    z.object({
+      batchId: z.string(),
+      farmer: z.object({
+        address: z.string().nullable(),
+        name: z.string().nullable(),
+      }),
+      oliveType: z.string().nullable(),
+      harvestDate: z.string().nullable(),
+      quantity: z.union([z.string(), z.number()]).nullable(),
+      stage: z.string(),
+      status: z.string(),
+      recordedAt: timestamp,
     }),
   ),
 });

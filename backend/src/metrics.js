@@ -42,3 +42,18 @@ export const reconcilerFreedReservations = new Counter({
   help: "Reserved jobs the reconciler put back on the job board.",
   registers: [registry],
 });
+
+export const httpRequests = new Counter({
+  name: "http_requests_total",
+  help: "HTTP requests answered, by method, route pattern and status.",
+  labelNames: ["method", "route", "status"],
+  registers: [registry],
+});
+
+export const httpRequestDuration = new Histogram({
+  name: "http_request_duration_seconds",
+  help: "Time to answer an HTTP request, by method, route pattern and status.",
+  labelNames: ["method", "route", "status"],
+  buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10],
+  registers: [registry],
+});

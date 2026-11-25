@@ -114,3 +114,31 @@ test("the job lists select reservedAt and mine=true includes reserved jobs", () 
   assert.deepEqual(params, [CALLER, "reserved", "claimed", "handover_pending"]);
   assert.match(repository.listAvailable(offline).toSQL().sql, /"reserved_at"/);
 });
+
+test("findReservedByBatchId returns the batch's reserved job or null", async () => {
+  const found = fakeExec([{ id: 4, status: "reserved", batchId: "B1" }]);
+  const chain = found.exec;
+  chain.where = () => chain;
+  chain.orderBy = () => chain;
+  assert.deepEqual(await repository.findReservedByBatchId("B1", chain), {
+    id: 4,
+    status: "reserved",
+    batchId: "B1",
+  });
+  assert.equal(found.seen.limit, 1);
+  assert.equal(
+    await repository.findReservedByBatchId("B1", fakeExec([]).exec),
+    null,
+  );
+});
+
+test("listReserved selects every reserved job with its batch and transporter", () => {
+  const { sql, params } = repository.listReserved(offline).toSQL();
+  assert.ok(
+    sql.startsWith(
+      `select "id", "batch_id", "transporter" from "transporter_jobs"`,
+    ),
+    sql,
+  );
+  assert.deepEqual(params, ["reserved"]);
+});

@@ -2,12 +2,14 @@ import { badRequest, internalError, unprocessable } from "../errors.js";
 import {
   applicationStatusQuerySchema,
   batchIdParamSchema,
+  batchSearchQuerySchema,
   destinationRoleQuerySchema,
   jobIdParamSchema,
   jobStatusQuerySchema,
   limitQuerySchema,
   mineQuerySchema,
   offsetQuerySchema,
+  sha256ParamSchema,
   txHashParamSchema,
   walletAddressParamSchema,
 } from "./request.schemas.js";
@@ -93,6 +95,26 @@ export function parseJobStatusQuery(raw, mine) {
   if (!parsed.success) throw badRequest("status must be completed");
   if (parsed.data && !mine) throw badRequest("status requires mine=true");
   return parsed.data;
+}
+
+export function parseSha256(raw) {
+  const parsed = sha256ParamSchema.safeParse(raw);
+  if (!parsed.success) throw badRequest("invalid file hash");
+  return parsed.data;
+}
+
+export function parseBatchSearchQuery(query) {
+  const parsed = batchSearchQuerySchema.safeParse({
+    query: query?.query,
+    stage: query?.stage,
+    harvestFrom: query?.harvestFrom,
+    harvestTo: query?.harvestTo,
+  });
+  if (!parsed.success) {
+    throw badRequest("invalid search", parsed.error.flatten());
+  }
+  const { query: text, ...filters } = parsed.data;
+  return { ...filters, query: text || undefined };
 }
 
 export function parsePageQuery(query) {

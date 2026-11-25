@@ -2,6 +2,7 @@ import { Router } from "express";
 import { provider } from "../../chain/contracts.js";
 import { checkChainHealth } from "../../chain/health.js";
 import { withTimeout } from "../../chain/startup.js";
+import { checkDatabaseHealth } from "../../db/health.js";
 import { registry } from "../../metrics.js";
 import { redisClient } from "../../redis.js";
 import { reconcilerStatus } from "../../services/reconcilerStatus.js";
@@ -10,6 +11,7 @@ import { handle } from "../response.js";
 
 const HEALTH_CHECKS = {
   chain: () => checkChainHealth(provider),
+  database: () => checkDatabaseHealth(),
   reconciler: async () => reconcilerStatus.health(),
 };
 

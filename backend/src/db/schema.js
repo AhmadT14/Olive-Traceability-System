@@ -224,45 +224,34 @@ export const pendingSaves = p.pgTable(
   ],
 );
 
-export const chainEvents = p.pgTable(
-  "chain_events",
+export const ATTACHMENT_TYPES = [
+  "application/pdf",
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+];
+
+export const attachments = p.pgTable(
+  "attachments",
   {
-    id: p
-      .bigint("id", { mode: "number" })
-      .primaryKey()
-      .generatedAlwaysAsIdentity(),
-    contractAddress: wallet("contract_address").notNull(),
-    eventName: p.varchar("event_name", { length: 40 }).notNull(),
-    txHash: txHash("tx_hash").notNull(),
-    logIndex: p.integer("log_index").notNull(),
-    blockNumber: p.bigint("block_number", { mode: "number" }).notNull(),
-    blockTime: p.timestamp("block_time", { withTimezone: true }),
-    batchTopic: txHash("batch_topic"),
-    addresses: p
-      .varchar("addresses", { length: 42 })
-      .array()
+    sha256: p.varchar("sha256", { length: 64 }).primaryKey(),
+    contentType: p.varchar("content_type", { length: 100 }).notNull(),
+    sizeBytes: p.integer("size_bytes").notNull(),
+    fileName: p.varchar("file_name", { length: 255 }),
+    bytes: p.bytea("bytes").notNull(),
+    uploadedBy: wallet("uploaded_by").notNull(),
+    createdAt: p
+      .timestamp("created_at", { withTimezone: true })
       .notNull()
-      .default(sql`'{}'`),
-    args: p.jsonb("args").notNull(),
+      .defaultNow(),
   },
   (t) => [
-    p.unique("chain_events_tx_log_unique").on(t.txHash, t.logIndex),
     p.check(
-      "chain_events_args_object_check",
-      sql`jsonb_typeof(${t.args}) = 'object'`,
+      "attachments_content_type_check",
+      oneOf(t.contentType, ATTACHMENT_TYPES),
     ),
-    p.index("chain_events_batch_topic_idx").on(t.batchTopic),
-    p.index("chain_events_event_name_idx").on(t.eventName),
-    p.index("chain_events_block_idx").on(t.blockNumber, t.logIndex),
-    p.index("chain_events_addresses_idx").using("gin", t.addresses),
+    p.check("attachments_size_check", sql`${t.sizeBytes} > 0`),
+    p.check("attachments_sha256_check", sql`${t.sha256} ~ '^[0-9a-f]{64}$'`),
+    p.index("attachments_uploaded_by_idx").on(t.uploadedBy),
   ],
 );
-
-export const chainSyncState = p.pgTable("chain_sync_state", {
-  name: p.varchar("name", { length: 32 }).primaryKey(),
-  lastBlock: p.bigint("last_block", { mode: "number" }).notNull(),
-  updatedAt: p
-    .timestamp("updated_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});

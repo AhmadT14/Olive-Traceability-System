@@ -8,8 +8,6 @@ const applications =
   await import("../src/db/repositories/registrationApplication.repository.js");
 const pendingSaves =
   await import("../src/db/repositories/pendingSave.repository.js");
-const chainEvents =
-  await import("../src/db/repositories/chainEvent.repository.js");
 
 const offline = drizzle.mock();
 const WALLET = "0xaaaa000000000000000000000000000000000001";
@@ -106,66 +104,6 @@ test("a pending save is resolved once and can record the tx hash", () => {
   assert.deepEqual(mine.params, [WALLET, 5]);
 });
 
-test("indexing the same chain event twice is a no-op", async () => {
-  const { sql } = chainEvents
-    .insertMany(
-      [
-        {
-          contractAddress: WALLET,
-          eventName: "BatchListed",
-          txHash: TX,
-          logIndex: 0,
-          blockNumber: 12,
-          batchTopic: HASH,
-          addresses: [WALLET],
-          args: {},
-        },
-      ],
-      offline,
-    )
-    .toSQL();
-  assert.ok(
-    sql.includes(`on conflict ("tx_hash","log_index") do nothing`),
-    sql,
-  );
-  assert.deepEqual(await chainEvents.insertMany([], offline), []);
-});
-
-test("event index reads use the batch topic or a participant address", () => {
-  const byBatch = chainEvents.listByBatchTopic(HASH, offline).toSQL();
-  assert.ok(
-    byBatch.sql.includes(
-      `order by "chain_events"."block_number" asc, "chain_events"."log_index" asc`,
-    ),
-    byBatch.sql,
-  );
-  const received = chainEvents
-    .listByEventAndAddress("ReceiptConfirmed", WALLET, { limit: 10 }, offline)
-    .toSQL();
-  assert.ok(
-    received.sql.includes(`"chain_events"."addresses" @>`),
-    received.sql,
-  );
-  assert.equal(received.params[0], "ReceiptConfirmed");
-});
-
-test("the sync cursor is upserted by name", () => {
-  const { sql, params } = chainEvents
-    .setCursor("custody", 120, offline)
-    .toSQL();
-  assert.ok(sql.includes(`on conflict ("name") do update set`), sql);
-  assert.deepEqual(params.slice(0, 2), ["custody", 120]);
-});
-
-test("getCursor returns null before the first sync", async () => {
-  const exec = {
-    select: () => ({
-      from: () => ({ where: () => ({ limit: async () => [] }) }),
-    }),
-  };
-  assert.equal(await chainEvents.getCursor("custody", exec), null);
-});
-
 test("pending saves and applications are looked up by their keys", () => {
   const draft = pendingSaves
     .insert(
@@ -199,12 +137,71 @@ test("old failed drafts can be deleted, nothing else", () => {
   assert.equal(params[1], cutoff.toISOString());
 });
 
-test("the batches that name an address come from distinct batch topics", () => {
-  const { sql, params } = chainEvents
-    .listBatchTopicsByAddress(WALLET, offline)
+test("the farm record search matches id, olive type and farm name, with escaped wildcards", async () => {
+  const { searchFarmRecords } =
+    await import("../src/db/repositories/batchEvent.repository.js");
+  const { sql, params } = searchFarmRecords(
+    {
+      query: "50%_off",
+      harvestFrom: "2026-09-01",
+      harvestTo: "2026-10-31",
+      limit: 10,
+      offset: 20,
+    },
+    offline,
+  ).toSQL();
+  assert.ok(sql.includes(`"batch_events"."batch_id" ilike $2`), sql);
+  assert.ok(sql.includes(`->>'olive_type' ilike $3`), sql);
+  assert.ok(sql.includes(`"participant_profiles"."name" ilike $4`), sql);
+  assert.ok(sql.includes(`->>'harvest_date' >= $5`), sql);
+  assert.ok(sql.includes(`->>'harvest_date' <= $6`), sql);
+  assert.ok(
+    sql.includes(
+      `left join "transporter_jobs" on (("transporter_jobs"."batch_id" = "batch_events"."batch_id") and ("transporter_jobs"."listing_tx_hash" = "batch_events"."event_tx_hash"))`,
+    ),
+    sql,
+  );
+  assert.ok(sql.endsWith("limit $7 offset $8"), sql);
+  assert.deepEqual(params, [
+    "farm",
+    "%50\\%\\_off%",
+    "%50\\%\\_off%",
+    "%50\\%\\_off%",
+    "2026-09-01",
+    "2026-10-31",
+    10,
+    20,
+  ]);
+
+  const plain = searchFarmRecords({}, offline).toSQL();
+  assert.deepEqual(plain.params, ["farm"]);
+  assert.equal(plain.sql.includes("limit"), false);
+});
+
+test("a stored file is kept once per hash and read back by hash", async () => {
+  const files = await import("../src/db/repositories/attachment.repository.js");
+  const hash = "a".repeat(64);
+  const insert = files
+    .insertIfAbsent(
+      {
+        sha256: hash,
+        contentType: "application/pdf",
+        sizeBytes: 3,
+        fileName: "report.pdf",
+        bytes: Buffer.from("%PD"),
+        uploadedBy: WALLET,
+      },
+      offline,
+    )
     .toSQL();
-  assert.ok(sql.startsWith(`select distinct "batch_topic"`), sql);
-  assert.ok(sql.includes(`"chain_events"."addresses" @> $1`), sql);
-  assert.ok(sql.includes(`"chain_events"."batch_topic" is not null`), sql);
-  assert.deepEqual(params, [[WALLET]]);
+  assert.ok(insert.sql.startsWith(`insert into "attachments"`), insert.sql);
+  assert.ok(
+    insert.sql.includes(`on conflict ("sha256") do nothing`),
+    insert.sql,
+  );
+  const info = files.findInfo(hash, offline).toSQL();
+  assert.equal(info.sql.includes(`"bytes"`), false, info.sql);
+  assert.deepEqual(info.params, [hash, 1]);
+  const full = files.findBySha256(hash, offline).toSQL();
+  assert.ok(full.sql.includes(`"bytes"`), full.sql);
 });

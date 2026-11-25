@@ -226,6 +226,20 @@ test("getJobView returns one job in the board shape, whatever its chain state", 
   assert.equal(await getJobView(99), null);
 });
 
+test("a reserved job shows its on-chain deadline, other jobs show null", async () => {
+  const deadline = "2026-11-27T12:00:00.000Z";
+  reader.getBatch = async (batchId) => ({
+    ...CHAIN[batchId],
+    reservedUntil: batchId === "B" ? deadline : null,
+  });
+  jobsRepo.findById = async (id) =>
+    id === 2 ? { ...JOBS[1], status: "reserved" } : { ...JOBS[0] };
+  assert.equal((await getJobView(2)).reservedUntil, deadline);
+  assert.equal((await getJobView(1)).reservedUntil, null);
+  const { jobs } = await listJobs(user, {});
+  assert.ok(jobs.every((job) => job.reservedUntil === null));
+});
+
 test("parseJobId accepts positive integer ids only", () => {
   assert.equal(parseJobId("7"), 7);
   for (const bad of ["0", "-1", "1.5", "abc", "", undefined, ["1"]]) {

@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../db.js";
 import { batchEvents, transporterJobs } from "../schema.js";
 
@@ -120,6 +120,33 @@ export async function findClaimableForTransporter(
     )
     .limit(1);
   return rows[0] ?? null;
+}
+
+export async function findReservedByBatchId(batchId, exec = db) {
+  const rows = await exec
+    .select(jobColumns)
+    .from(transporterJobs)
+    .where(
+      and(
+        eq(transporterJobs.batchId, batchId),
+        eq(transporterJobs.status, "reserved"),
+      ),
+    )
+    .orderBy(desc(transporterJobs.createdAt), desc(transporterJobs.id))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+export function listReserved(exec = db) {
+  return exec
+    .select({
+      id: transporterJobs.id,
+      batchId: transporterJobs.batchId,
+      transporter: transporterJobs.transporter,
+    })
+    .from(transporterJobs)
+    .where(eq(transporterJobs.status, "reserved"))
+    .orderBy(asc(transporterJobs.id));
 }
 
 export function releaseReservation(id, transporter, exec = db) {

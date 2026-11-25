@@ -1,6 +1,8 @@
 import { z } from "zod";
+import { Stage } from "../chain/enums.js";
 import {
   batchIdSchema,
+  dateSchema,
   txHashSchema,
   walletAddressSchema,
 } from "./common.schemas.js";
@@ -31,6 +33,18 @@ export const limitQuerySchema = integerQuery
   .optional();
 
 export const offsetQuerySchema = integerQuery.optional();
+
+export const batchSearchQuerySchema = z.object({
+  query: z.string().trim().max(100).optional(),
+  stage: z.enum(Stage).optional(),
+  harvestFrom: dateSchema.optional(),
+  harvestTo: dateSchema.optional(),
+});
+
+export const sha256ParamSchema = z
+  .string()
+  .regex(/^[0-9a-fA-F]{64}$/)
+  .transform((value) => value.toLowerCase());
 
 export const jobIdParamSchema = integerQuery.pipe(z.number().int().min(1));
 

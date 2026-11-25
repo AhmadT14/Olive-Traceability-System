@@ -134,6 +134,8 @@ async function buildJobViews(jobs, { listedOnly }) {
         },
         outgoingDetails: outgoingByTxHash.get(job.listingTxHash) ?? null,
         reservedAt: job.reservedAt ?? null,
+        reservedUntil:
+          job.status === "reserved" ? (batch.reservedUntil ?? null) : null,
         createdAt: job.createdAt,
       },
     ];
