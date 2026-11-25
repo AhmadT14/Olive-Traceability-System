@@ -5,10 +5,7 @@
 
 ## Chain track
 
-- **Reservation deadline on chain.** Partly done. The contract part is done: a reservation lasts `RESERVATION_TTL` (48 hours, so olives reach the mill within two days of pickup). `reservedUntil` is public and in `BatchReserved`. Once the deadline has passed, `claimBatch` refuses, anyone may call `releaseBatch`, and another transporter may reserve the batch straight away (`reserveBatch` then emits `ReservationReleased` before `BatchReserved`). No transaction is needed to free an expired batch. Needs a redeploy (`docker compose down -v`). The backend deadline is done too: `getBatch` reports an expired reservation as `Listed`, every batch state carries `reservedUntil`, `prepare-reserve` returns the expected deadline, and reserving a job whose reservation expired frees the old one and saves the new one together. Still to do:
-  - Reconciler sweep: on each run, free every job the database calls `reserved` whose batch the chain shows as `Listed` (expired, or a release that was never confirmed), so it is back on the job board. Needs the reserved job list from the DB track.
-  - Release by batch id: `POST /batches/:id/prepare-release` and `DELETE /batches/:id/reservation`, because the farmer or facility that listed a batch has no way to find its job id (frontend request, Phase 10.5a). Needs the job lookup from the DB track.
-- **Attachment hashes.** Not started. The record gains `attachments: [{ name, sha256 }]` inside the hashed fields, so the file hashes go on chain with the record. `/verify` recomputes the hash of each stored file and reports a mismatch. Needs the attachment storage from the DB track.
+- **Attachment hashes.** Partly done. Every record accepts `attachments: [{ name, sha256 }]` (up to 10, `sha256` as 64 hex characters), and the list is part of the hashed record, so the file hashes go on chain with it. Still to do: `/verify` recomputes the hash of each stored file and reports a mismatch. Suggested, not decided: the prepare routes refuse a hash whose file is not stored. Both need the attachment storage from the DB track, with a lookup of the file bytes by `sha256`.
 
 ## DB track
 
