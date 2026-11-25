@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { dateSchema, quantitySchema } from "./common.schemas.js";
+import {
+  attachmentsSchema,
+  dateSchema,
+  quantitySchema,
+} from "./common.schemas.js";
 
 export const millReceiptSchema = z.object({
   arrival_condition: z.string().optional(),
@@ -7,6 +11,7 @@ export const millReceiptSchema = z.object({
   olive_quality: z.string().optional(),
   storage_condition: z.string().optional(),
   notes: z.string().optional(),
+  attachments: attachmentsSchema,
 });
 
 const storageReceiptSchema = z.object({
@@ -16,6 +21,7 @@ const storageReceiptSchema = z.object({
   conditions: z.string().optional(),
   product_condition: z.string().optional(),
   notes: z.string().optional(),
+  attachments: attachmentsSchema,
 });
 
 const exporterReceiptSchema = z.object({
@@ -24,6 +30,7 @@ const exporterReceiptSchema = z.object({
   received_product_details: z.string().optional(),
   product_condition: z.string().optional(),
   notes: z.string().optional(),
+  attachments: attachmentsSchema,
 });
 
 const importerReceiptSchema = exporterReceiptSchema;
@@ -33,6 +40,7 @@ const retailerReceiptSchema = z.object({
   final_receipt_details: z.string().optional(),
   product_condition: z.string().optional(),
   notes: z.string().optional(),
+  attachments: attachmentsSchema,
 });
 
 // Keyed by the stage the batch is in once the receipt is confirmed, which is the

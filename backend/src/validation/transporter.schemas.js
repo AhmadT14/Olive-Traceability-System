@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   addressSchema,
+  attachmentsSchema,
   batchIdSchema,
   quantitySchema,
   txHashSchema,
@@ -12,6 +13,7 @@ const pickupFields = {
   loading_details: z.string().optional(),
   transport_conditions: z.string().optional(),
   notes: z.string().optional(),
+  attachments: attachmentsSchema,
 };
 
 export const olivePickupSchema = z.object({
@@ -34,6 +36,7 @@ const deliveryFields = {
   unloading_details: z.string().optional(),
   transport_conditions: z.string().optional(),
   notes: z.string().optional(),
+  attachments: attachmentsSchema,
 };
 
 export const oliveDeliverySchema = z.object({

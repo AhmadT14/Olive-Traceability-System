@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   addressSchema,
+  attachmentsSchema,
   batchIdSchema,
   dateSchema,
   quantitySchema,
@@ -25,6 +26,7 @@ export const createBatchSchema = z.object({
   harvesting_method: z.string().optional(),
   quality_details: z.string().optional(),
   farm_notes: z.string().optional(),
+  attachments: attachmentsSchema,
 });
 
 export const farmPreparationSchema = z.object({
@@ -39,4 +41,5 @@ export const farmPreparationSchema = z.object({
   harvesting_method: z.string().optional(),
   quality_details: z.string().optional(),
   farm_notes: z.string().optional(),
+  attachments: attachmentsSchema,
 });

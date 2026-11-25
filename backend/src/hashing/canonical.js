@@ -26,12 +26,29 @@ export function normalizeValue(field, value) {
   return String(value).trim();
 }
 
+function canonicalAttachments(attachments) {
+  if (attachments === null || attachments === undefined) return [];
+  if (!Array.isArray(attachments)) return [["", String(attachments)]];
+  return attachments
+    .map((item) => [
+      String(item?.sha256 ?? "").toLowerCase(),
+      String(item?.name ?? "").trim(),
+    ])
+    .sort((a, b) => {
+      if (a[0] !== b[0]) return a[0] < b[0] ? -1 : 1;
+      if (a[1] !== b[1]) return a[1] < b[1] ? -1 : 1;
+      return 0;
+    });
+}
+
 export function canonicalValues(stageKey, record) {
   const fields = HASH_FIELDS[stageKey];
   if (!fields) {
     throw new Error(`hashing: no field list defined for stage "${stageKey}"`);
   }
-  return fields.map((field) => normalizeValue(field, record[field]));
+  const values = fields.map((field) => normalizeValue(field, record[field]));
+  const attachments = canonicalAttachments(record.attachments);
+  return attachments.length === 0 ? values : [...values, attachments];
 }
 
 export function computeRecordHash(stageKey, record) {

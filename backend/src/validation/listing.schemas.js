@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   addressSchema,
+  attachmentsSchema,
   batchIdSchema,
   dateSchema,
   quantitySchema,
@@ -15,6 +16,7 @@ const oilFields = {
   product_condition: z.string().optional(),
   packaging_condition: z.string().optional(),
   notes: z.string().optional(),
+  attachments: attachmentsSchema,
 };
 
 export const millListingSchema = z.object({
@@ -26,6 +28,7 @@ export const millListingSchema = z.object({
   packaging_details: z.string().optional(),
   qr_code_reference: z.string().optional(),
   notes: z.string().optional(),
+  attachments: attachmentsSchema,
 });
 
 export const storageListingSchema = z.object({
