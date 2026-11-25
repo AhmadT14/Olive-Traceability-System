@@ -23,6 +23,7 @@ const transporterWrites = stubModule("services/transporter.service.js", [
   "writeHandover",
 ]);
 stubModule("services/receipt.service.js", ["writeReceipt"]);
+stubModule("services/reservationSweep.service.js", ["sweepReservations"]);
 
 const { reconcilePendingSaves } =
   await import("../src/services/reconcile.service.js");

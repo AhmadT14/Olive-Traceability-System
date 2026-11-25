@@ -19,14 +19,14 @@ export const chainRpcErrors = new Counter({
 
 export const reconcilerRuns = new Counter({
   name: "reconciler_runs_total",
-  help: "Draft reconciler runs, by result.",
+  help: "Reconciler runs, by result.",
   labelNames: ["result"],
   registers: [registry],
 });
 
 export const reconcilerLastSuccess = new Gauge({
   name: "reconciler_last_success_timestamp_seconds",
-  help: "Time of the draft reconciler's last successful run.",
+  help: "Time of the reconciler's last successful run.",
   registers: [registry],
 });
 
@@ -34,5 +34,11 @@ export const reconcilerDrafts = new Counter({
   name: "reconciler_drafts_total",
   help: "Drafts handled by the reconciler, by outcome.",
   labelNames: ["outcome"],
+  registers: [registry],
+});
+
+export const reconcilerFreedReservations = new Counter({
+  name: "reconciler_freed_reservations_total",
+  help: "Reserved jobs the reconciler put back on the job board.",
   registers: [registry],
 });

@@ -1,10 +1,17 @@
 import {
   reconcilerDrafts,
+  reconcilerFreedReservations,
   reconcilerLastSuccess,
   reconcilerRuns,
 } from "../metrics.js";
 
 const STALE_AFTER_INTERVALS = 3;
+
+function countDrafts(counts) {
+  for (const [outcome, count] of Object.entries(counts ?? {})) {
+    if (count > 0) reconcilerDrafts.inc({ outcome }, count);
+  }
+}
 
 export function createReconcilerStatus(now = Date.now) {
   const state = {
@@ -30,15 +37,18 @@ export function createReconcilerStatus(now = Date.now) {
       state.lastError = null;
       reconcilerRuns.inc({ result: "ok" });
       reconcilerLastSuccess.set(at / 1000);
-      for (const [outcome, count] of Object.entries(counts ?? {})) {
-        if (count > 0) reconcilerDrafts.inc({ outcome }, count);
-      }
+      countDrafts(counts);
     },
 
-    failed(err) {
+    freed(count) {
+      reconcilerFreedReservations.inc(count);
+    },
+
+    failed(err, counts) {
       state.lastRunAt = now();
       state.lastError = err?.message ?? String(err);
       reconcilerRuns.inc({ result: "failed" });
+      countDrafts(counts);
     },
 
     health() {

@@ -205,6 +205,7 @@ test("the metrics text lists the chain and reconciler metrics", async () => {
     "reconciler_runs_total",
     "reconciler_last_success_timestamp_seconds",
     "reconciler_drafts_total",
+    "reconciler_freed_reservations_total",
   ]) {
     assert.match(text, new RegExp(`# TYPE ${name} `));
   }

@@ -12,6 +12,7 @@ import {
 import { writeReceipt } from "./receipt.service.js";
 import { writeClaim, writeHandover } from "./transporter.service.js";
 import { reconcilerStatus } from "./reconcilerStatus.js";
+import { sweepReservations } from "./reservationSweep.service.js";
 
 const BATCH_LIMIT = 50;
 
@@ -167,6 +168,30 @@ export async function reconcilePendingSaves({ maxAgeMs, now = Date.now() }) {
   return counts;
 }
 
+export async function runReconciler({ maxAgeMs }) {
+  const errors = [];
+  let counts;
+  try {
+    counts = await reconcilePendingSaves({ maxAgeMs });
+  } catch (err) {
+    errors.push(err);
+  }
+  try {
+    const { freed, error } = await sweepReservations();
+    if (freed > 0) reconcilerStatus.freed(freed);
+    if (error) errors.push(error);
+  } catch (err) {
+    errors.push(err);
+  }
+
+  if (errors.length === 0) {
+    reconcilerStatus.succeeded(counts);
+    return;
+  }
+  reconcilerStatus.failed(errors[0], counts);
+  for (const err of errors) console.error("reconciler run failed:", err);
+}
+
 export function startReconciler({ intervalMs, maxAgeMs }) {
   let running = false;
   reconcilerStatus.start(intervalMs);
@@ -174,10 +199,7 @@ export function startReconciler({ intervalMs, maxAgeMs }) {
     if (running) return;
     running = true;
     try {
-      reconcilerStatus.succeeded(await reconcilePendingSaves({ maxAgeMs }));
-    } catch (err) {
-      reconcilerStatus.failed(err);
-      console.error("reconciler run failed:", err);
+      await runReconciler({ maxAgeMs });
     } finally {
       running = false;
     }
