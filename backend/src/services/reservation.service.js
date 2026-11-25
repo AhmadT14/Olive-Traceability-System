@@ -26,7 +26,7 @@ import * as participantRepository from "../db/repositories/participant.repositor
 import * as transporterJobRepository from "../db/repositories/transporterJob.repository.js";
 import { runInTransaction } from "../db/repositories/unitOfWork.js";
 import { reservationConfirmSchema } from "../validation/jobs.schemas.js";
-import { parseBody, parseJobId } from "../validation/parse.js";
+import { parseBatchId, parseBody, parseJobId } from "../validation/parse.js";
 import { getJobView } from "./jobs.service.js";
 import { prepareTransaction } from "./transaction.js";
 
@@ -146,22 +146,47 @@ export async function prepareReserve(user, rawId) {
   });
 }
 
+async function findJobOfBatch(batchId, transporter) {
+  const job = await transporterJobRepository.findClaimableForTransporter(
+    batchId,
+    transporter.toLowerCase(),
+  );
+  if (!job) throw notFound("no open transporter job for this batch");
+  return job;
+}
+
+function requireReleasable(batch, user) {
+  const check = checkCanReleaseBatch({ batch, actor: user.address });
+  if (check.allowed) return;
+  throw batch.status === "Reserved"
+    ? forbidden(check.reason)
+    : conflict(check.reason);
+}
+
 export async function prepareRelease(user, rawId) {
   const jobId = parseJobId(rawId);
 
   return withErrors("job release failed", async () => {
     const job = await findJob(jobId, "reserved");
-
-    const batch = await getBatch(job.batchId);
-    const check = checkCanReleaseBatch({ batch, actor: user.address });
-    if (!check.allowed) {
-      throw batch.status === "Reserved"
-        ? forbidden(check.reason)
-        : conflict(check.reason);
-    }
+    requireReleasable(await getBatch(job.batchId), user);
 
     const transaction = await prepareCall(user, "releaseBatch", job.batchId);
     return { id: jobId, batchId: job.batchId, transaction };
+  });
+}
+
+export async function prepareReleaseByBatch(user, rawBatchId) {
+  const batchId = parseBatchId(rawBatchId);
+
+  return withErrors("job release failed", async () => {
+    const batch = await getBatch(batchId);
+    requireReleasable(batch, user);
+
+    const job = await findJobOfBatch(batchId, batch.reservedBy);
+    if (job.status !== "reserved") throw conflict("job is not reserved");
+
+    const transaction = await prepareCall(user, "releaseBatch", batchId);
+    return { id: job.id, batchId, transaction };
   });
 }
 
@@ -208,30 +233,59 @@ export async function confirmReserve(user, rawId, body) {
   });
 }
 
+async function findCallerRelease(user, txHash, batchId) {
+  const event = await findMinedEvent(txHash, "ReservationReleased", batchId);
+  if (!sameAddress(event.args.releasedBy, user.address)) {
+    throw forbidden("release event was not submitted by caller");
+  }
+  return String(event.args.transporter).toLowerCase();
+}
+
+async function recordRelease(jobId, batchId, transporter) {
+  const batch = await getBatch(batchId);
+  if (
+    batch.status === "Reserved" &&
+    sameAddress(batch.reservedBy, transporter)
+  ) {
+    throw conflict("batch was reserved again by that transporter");
+  }
+
+  const updated = await transporterJobRepository.releaseReservation(
+    jobId,
+    transporter,
+  );
+  if (updated.length === 0) {
+    const job = await transporterJobRepository.findById(jobId);
+    if (job?.status !== "available") {
+      throw conflict("job is not reserved by that transporter");
+    }
+  }
+  return getJobView(jobId);
+}
+
 export async function confirmRelease(user, rawId, body) {
   const jobId = parseJobId(rawId);
   const { txHash } = parseBody(reservationConfirmSchema, body);
 
   return withErrors("job release failed", async () => {
-    const job = await findJob(jobId, "reserved");
-
-    const event = await findMinedEvent(
-      txHash,
-      "ReservationReleased",
-      job.batchId,
-    );
-    if (!sameAddress(event.args.releasedBy, user.address)) {
-      throw forbidden("release event was not submitted by caller");
+    const job = await transporterJobRepository.findById(jobId);
+    if (!job) throw notFound("job not found");
+    if (job.status !== "reserved" && job.status !== "available") {
+      throw conflict("job is not reserved");
     }
 
-    const updated = await transporterJobRepository.releaseReservation(
-      jobId,
-      String(event.args.transporter).toLowerCase(),
-    );
-    if (updated.length === 0) {
-      throw conflict("job is not reserved by that transporter");
-    }
+    const transporter = await findCallerRelease(user, txHash, job.batchId);
+    return recordRelease(jobId, job.batchId, transporter);
+  });
+}
 
-    return getJobView(jobId);
+export async function confirmReleaseByBatch(user, rawBatchId, body) {
+  const batchId = parseBatchId(rawBatchId);
+  const { txHash } = parseBody(reservationConfirmSchema, body);
+
+  return withErrors("job release failed", async () => {
+    const transporter = await findCallerRelease(user, txHash, batchId);
+    const job = await findJobOfBatch(batchId, transporter);
+    return recordRelease(job.id, batchId, transporter);
   });
 }

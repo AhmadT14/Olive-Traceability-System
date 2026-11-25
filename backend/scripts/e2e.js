@@ -163,6 +163,15 @@ const reserve = (role, jobId) =>
   reservationCall("reserve", role, jobId, "POST");
 const release = (role, jobId) =>
   reservationCall("release", role, jobId, "DELETE");
+async function releaseByBatch(role, batchId) {
+  const { txHash } = await sendPrepared(
+    "release by batch",
+    role,
+    `/batches/${batchId}/prepare-release`,
+  );
+  reservationEvents[batchId] = (reservationEvents[batchId] ?? 0) + 1;
+  return call(role, "DELETE", `/batches/${batchId}/reservation`, { txHash });
+}
 
 const ids = (response, key) => (response.body[key] ?? []).map((b) => b.batchId);
 const openJobs = async () =>
@@ -581,6 +590,16 @@ async function reservationRules(batchId, jobId, pickup) {
     "the facility that listed the batch can release it too",
     byFarmer.status === 200 && byFarmer.body.status === "available",
     JSON.stringify(byFarmer.body),
+  );
+
+  await reserve("TRANSPORTER", jobId);
+  const byBatch = await releaseByBatch("FARMER", byFarmer.body.batchId);
+  check(
+    "the facility can release it by batch id",
+    byBatch.status === 200 &&
+      byBatch.body.id === jobId &&
+      byBatch.body.status === "available",
+    JSON.stringify(byBatch.body),
   );
 
   await reserve("TRANSPORTER", jobId);

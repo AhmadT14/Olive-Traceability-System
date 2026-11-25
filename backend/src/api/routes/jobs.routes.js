@@ -3,8 +3,10 @@ import { requireAuth } from "../../auth/middleware.js";
 import { listJobs } from "../../services/jobs.service.js";
 import {
   confirmRelease,
+  confirmReleaseByBatch,
   confirmReserve,
   prepareRelease,
+  prepareReleaseByBatch,
   prepareReserve,
 } from "../../services/reservation.service.js";
 import {
@@ -72,6 +74,30 @@ router.delete(
     async (req) => ({
       status: 200,
       body: await confirmRelease(req.user, req.params.id, req.body),
+    }),
+    jobResponseSchema,
+  ),
+);
+
+router.post(
+  "/batches/:id/prepare-release",
+  requireAuth,
+  handle(
+    async (req) => ({
+      status: 200,
+      body: await prepareReleaseByBatch(req.user, req.params.id),
+    }),
+    preparedReservationResponseSchema,
+  ),
+);
+
+router.delete(
+  "/batches/:id/reservation",
+  requireAuth,
+  handle(
+    async (req) => ({
+      status: 200,
+      body: await confirmReleaseByBatch(req.user, req.params.id, req.body),
     }),
     jobResponseSchema,
   ),
