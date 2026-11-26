@@ -7,6 +7,8 @@ import {
   txHashSchema,
 } from "./common.schemas.js";
 
+const DELAY_REASONS = ["checkpoint", "road_closure", "other"];
+
 const pickupFields = {
   truck_details: z.string().optional(),
   quantity_picked_up: quantitySchema.optional(),
@@ -36,6 +38,9 @@ const deliveryFields = {
   unloading_details: z.string().optional(),
   transport_conditions: z.string().optional(),
   notes: z.string().optional(),
+  delay_minutes: z.number().int().min(0).optional(),
+  delay_reason: z.enum(DELAY_REASONS).optional(),
+  delay_location: z.string().optional(),
   attachments: attachmentsSchema,
 };
 

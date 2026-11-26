@@ -194,7 +194,7 @@ Record fields are optional except where stated. Quantity fields (`quantity`, `qu
 - Mill outgoing: `pressing_date`, `extraction_method`, `output_quantity`, `oil_quality`, `packaging_details`, `qr_code_reference`, `notes`.
 - Storage outgoing: `quantity_released`, `storage_end_date`, `product_condition`, `packaging_condition`, `loading_details`, `notes`.
 - Transport pickup: `truck_details`, `quantity_picked_up`, `loading_details`, `transport_conditions`, `notes`, and `pickup_condition` plus `olive_condition` for olives, or `oil_condition` plus `packaging_condition` for oil.
-- Transport delivery: `quantity_delivered`, `unloading_details`, `transport_conditions`, `notes`, plus `olive_condition` for olives, or `oil_condition` and `packaging_condition` for oil.
+- Transport delivery: `quantity_delivered`, `unloading_details`, `transport_conditions`, `notes`, `delay_minutes`, `delay_reason`, `delay_location`, plus `olive_condition` for olives, or `oil_condition` and `packaging_condition` for oil. `delay_minutes` is a whole number of 0 or more, and `delay_reason` is one of `checkpoint`, `road_closure` or `other`.
 - Mill receipt (olive intake): `arrival_condition`, `quantity_received`, `olive_quality`, `storage_condition`, `notes`.
 - Storage receipt: `quantity_received`, `storage_start_date`, integer `expected_duration` (in days), `conditions`, `product_condition`, `notes`.
 - Exporter receipt: `quantity_received`, `shipment_arrival_details`, `received_product_details`, `product_condition`, `notes`.
