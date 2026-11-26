@@ -182,8 +182,11 @@ export async function prepareReleaseByBatch(user, rawBatchId) {
     const batch = await getBatch(batchId);
     requireReleasable(batch, user);
 
-    const job = await findJobOfBatch(batchId, batch.reservedBy);
-    if (job.status !== "reserved") throw conflict("job is not reserved");
+    const job = await transporterJobRepository.findReservedByBatchId(batchId);
+    if (!job) await findJobOfBatch(batchId, batch.reservedBy);
+    if (!job || !sameAddress(job.transporter, batch.reservedBy)) {
+      throw conflict("job is not reserved");
+    }
 
     const transaction = await prepareCall(user, "releaseBatch", batchId);
     return { id: job.id, batchId, transaction };

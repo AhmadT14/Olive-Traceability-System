@@ -3,11 +3,9 @@ import assert from "node:assert/strict";
 import { stubModule, stubReader } from "./support/stubModule.js";
 
 const reader = stubReader();
-const participants = stubModule("db/repositories/participant.repository.js", [
-  "listWithNames",
-]);
 const jobs = stubModule("db/repositories/transporterJob.repository.js", [
-  "listActiveForTransporter",
+  "listReserved",
+  "findById",
   "releaseReservation",
 ]);
 const drafts = stubModule("db/repositories/pendingSave.repository.js", [
@@ -52,19 +50,20 @@ const job = (id, overrides = {}) => ({
 
 let statusCalls;
 let released;
-let active;
+let reserved;
 let batches;
 beforeEach(() => {
   statusCalls = [];
   released = [];
-  active = { [T1]: [job(1)] };
+  reserved = [job(1)];
   batches = { B1: { status: "Listed", custodian: FARM } };
-  participants.listWithNames = async () => [
-    { address: FARM },
-    { address: T1 },
-    { address: T2 },
-  ];
-  jobs.listActiveForTransporter = async (wallet) => active[wallet] ?? [];
+  jobs.listReserved = async () =>
+    reserved.map((row) => ({
+      id: row.id,
+      batchId: row.batchId,
+      transporter: row.transporter,
+    }));
+  jobs.findById = async (id) => reserved.find((row) => row.id === id) ?? null;
   jobs.releaseReservation = async (...args) => {
     released.push(args);
     return [{ id: args[0] }];
@@ -96,14 +95,17 @@ test("leaves an old job whose batch is now listed by another facility", async ()
   assert.deepEqual(released, []);
 });
 
-test("only looks at reserved jobs", async () => {
-  active = {
-    [T1]: [
-      job(1, { status: "claimed" }),
-      job(2, { status: "handover_pending" }),
-    ],
+test("leaves a job that no longer exists", async () => {
+  jobs.findById = async () => null;
+  assert.deepEqual(await sweepReservations(), { freed: 0, error: null });
+  assert.deepEqual(released, []);
+});
+
+test("reads the job row only when its batch is listed", async () => {
+  batches.B1 = { status: "Reserved", custodian: FARM };
+  jobs.findById = async () => {
+    throw new Error("not expected");
   };
-  batches = {};
   assert.deepEqual(await sweepReservations(), { freed: 0, error: null });
 });
 
@@ -113,7 +115,7 @@ test("does not count a job that changed meanwhile", async () => {
 });
 
 test("one job that cannot be read does not stop the others", async () => {
-  active = { [T1]: [job(2), job(1)], [T2]: [job(3, { transporter: T2 })] };
+  reserved = [job(2), job(1), job(3, { transporter: T2 })];
   batches.B3 = { status: "Listed", custodian: FARM };
   const { freed, error } = await sweepReservations();
   assert.equal(freed, 2);
@@ -134,7 +136,7 @@ test("a reconciler run settles drafts and sweeps reservations", async () => {
 
 test("a failed sweep is reported and keeps the draft counts", async () => {
   mock.method(console, "error", () => {});
-  participants.listWithNames = async () => {
+  jobs.listReserved = async () => {
     throw new Error("db down");
   };
   await runReconciler({ maxAgeMs: 1 });

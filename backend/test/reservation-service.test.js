@@ -32,6 +32,7 @@ const participants = stubModule("db/repositories/participant.repository.js", [
 const jobs = stubModule("db/repositories/transporterJob.repository.js", [
   "findById",
   "findClaimableForTransporter",
+  "findReservedByBatchId",
   "transition",
   "releaseReservation",
 ]);
@@ -44,6 +45,7 @@ const drafts = stubModule("db/repositories/pendingSave.repository.js", [
 const events = stubModule("db/repositories/batchEvent.repository.js", [
   "insert",
 ]);
+stubModule("db/repositories/attachment.repository.js", ["findInfo"]);
 const unitOfWork = stubModule("db/repositories/unitOfWork.js", [
   "runInTransaction",
 ]);
@@ -644,6 +646,27 @@ describe("confirmRelease", () => {
 describe("prepareReleaseByBatch", () => {
   beforeEach(() => {
     reader.getBatch = async () => reservedByCaller;
+    jobs.findReservedByBatchId = async (...args) => {
+      calls.push(["findReservedByBatchId", ...args]);
+      return {
+        ...JOB,
+        status: "reserved",
+        transporter: TRANSPORTER.toLowerCase(),
+      };
+    };
+  });
+
+  test("409 when the reserved job belongs to another transporter", async () => {
+    jobs.findReservedByBatchId = async () => ({
+      ...JOB,
+      status: "reserved",
+      transporter: OTHER,
+    });
+    await assert.rejects(prepareReleaseByBatch(user, "B1"), {
+      status: 409,
+      message: "job is not reserved",
+    });
+    assert.deepEqual(encoded, []);
   });
 
   test("400 for a bad batch id", async () => {
@@ -668,6 +691,7 @@ describe("prepareReleaseByBatch", () => {
   });
 
   test("404 without an open job, 409 when the job is not reserved", async () => {
+    jobs.findReservedByBatchId = async () => null;
     jobs.findClaimableForTransporter = async () => null;
     await assert.rejects(prepareReleaseByBatch(user, "B1"), {
       status: 404,
@@ -690,11 +714,7 @@ describe("prepareReleaseByBatch", () => {
         transaction: { to: CUSTODY, data: "0xdata", value: "0x0" },
       });
     }
-    const lookup = [
-      "findClaimableForTransporter",
-      "B1",
-      TRANSPORTER.toLowerCase(),
-    ];
+    const lookup = ["findReservedByBatchId", "B1"];
     assert.deepEqual(calls, [lookup, lookup]);
     assert.deepEqual(encoded, [
       ["releaseBatch", "B1"],

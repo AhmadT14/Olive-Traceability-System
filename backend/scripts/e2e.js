@@ -570,7 +570,7 @@ async function reservationRules(batchId, jobId, pickup) {
   );
   check(
     "a reserved job cannot be reserved again (409)",
-    again.status === 409 && again.body.error === "job is not available",
+    again.status === 409 && again.body.error === "batch not listed for pickup",
     JSON.stringify(again.body),
   );
 
