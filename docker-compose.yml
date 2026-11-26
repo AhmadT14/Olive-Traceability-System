@@ -54,7 +54,7 @@ services:
         set -a
         . /runtime/deployment.env
         set +a
-        npm run dev
+        exec node src/server.js
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:

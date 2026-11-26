@@ -273,7 +273,7 @@ curl http://localhost:3000/batches/B1/destinations \
 
 ## Implementation notes
 
-- Route paths are registered in `src/app.js` and defined in `src/api/routes/`; request validation lives in `src/validation/`.
+- Route paths are registered in `src/app.js` (the server starts from `src/server.js`) and defined in `src/api/routes/`; request validation lives in `src/validation/`.
 - Contract reads and transaction event decoding use the configured RPC connection and generated ABIs.
 - Contract events are read straight from the chain on every request, from `DEPLOY_BLOCK` to the latest block, in pages of `LOG_BLOCK_RANGE` blocks. `GET /batches/:id/history`, `GET /me/batches`, `GET /me/batches/created` and the draft reconciler read events this way, so a just-mined transaction is always included. The time of these reads grows with the number of blocks since `DEPLOY_BLOCK`, so set it to the block the contracts were deployed in.
 - Off chain details are inserted into PostgreSQL only after the API validates the matching on chain transaction and hash.

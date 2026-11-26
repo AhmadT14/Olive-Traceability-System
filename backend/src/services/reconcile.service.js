@@ -193,15 +193,16 @@ export async function runReconciler({ maxAgeMs }) {
 }
 
 export function startReconciler({ intervalMs, maxAgeMs }) {
-  let running = false;
+  let current = null;
   reconcilerStatus.start(intervalMs);
-  return setInterval(async () => {
-    if (running) return;
-    running = true;
-    try {
-      await runReconciler({ maxAgeMs });
-    } finally {
-      running = false;
-    }
+  const timer = setInterval(() => {
+    if (current) return;
+    current = runReconciler({ maxAgeMs }).finally(() => {
+      current = null;
+    });
   }, intervalMs);
+  return async () => {
+    clearInterval(timer);
+    await current;
+  };
 }

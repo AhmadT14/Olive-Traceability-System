@@ -24,3 +24,10 @@ export async function connectRedis(url) {
   client = connecting;
   return client;
 }
+
+export async function closeRedis() {
+  if (!client) return;
+  const closing = client;
+  client = null;
+  await closing.close();
+}

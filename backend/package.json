@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "dev": "node src/app.js",
+    "dev": "node src/server.js",
     "sync:abis": "node scripts/sync-abis.js ../contracts/out",
     "test": "node --test --experimental-test-module-mocks",
     "format:write": "prettier --write \"src/**/*.js\" \"test/**/*.js\"",
