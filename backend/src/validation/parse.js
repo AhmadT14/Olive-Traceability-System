@@ -3,6 +3,7 @@ import {
   applicationStatusQuerySchema,
   batchIdParamSchema,
   batchSearchQuerySchema,
+  delaysQuerySchema,
   destinationRoleQuerySchema,
   jobIdParamSchema,
   jobStatusQuerySchema,
@@ -101,6 +102,18 @@ export function parseSha256(raw) {
   const parsed = sha256ParamSchema.safeParse(raw);
   if (!parsed.success) throw badRequest("invalid file hash");
   return parsed.data;
+}
+
+export function parseDelaysQuery(query) {
+  const parsed = delaysQuerySchema.safeParse({
+    reason: query?.reason,
+    minMinutes: query?.minMinutes,
+    transporter: query?.transporter,
+  });
+  if (!parsed.success) {
+    throw badRequest("invalid delay filter", parsed.error.flatten());
+  }
+  return { ...parsed.data, reason: parsed.data.reason || undefined };
 }
 
 export function parseBatchSearchQuery(query) {

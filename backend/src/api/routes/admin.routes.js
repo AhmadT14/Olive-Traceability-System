@@ -7,10 +7,16 @@ import {
   prepareRoleChange,
 } from "../../services/admin.service.js";
 import { signOutWallet } from "../../services/auth.service.js";
-import { countBatchesPerStage } from "../../services/stats.service.js";
+import {
+  countBatchesPerStage,
+  getDelayStatistics,
+  listDelays,
+} from "../../services/stats.service.js";
 import {
   adminParticipantsResponseSchema,
   batchStageStatsResponseSchema,
+  delayStatsResponseSchema,
+  delaysResponseSchema,
   roleChangeConfirmedResponseSchema,
   roleChangesResponseSchema,
   roleChangePreparedResponseSchema,
@@ -86,6 +92,30 @@ router.post(
     await signOutWallet(req.user, req.params.address);
     res.status(204).end();
   }),
+);
+
+router.get(
+  "/admin/stats/delays",
+  requireAuth,
+  handle(
+    async (req) => ({
+      status: 200,
+      body: await getDelayStatistics(req.user),
+    }),
+    delayStatsResponseSchema,
+  ),
+);
+
+router.get(
+  "/admin/delays",
+  requireAuth,
+  handle(
+    async (req) => ({
+      status: 200,
+      body: await listDelays(req.user, req.query),
+    }),
+    delaysResponseSchema,
+  ),
 );
 
 export default router;

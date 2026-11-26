@@ -34,6 +34,14 @@ export const limitQuerySchema = integerQuery
 
 export const offsetQuerySchema = integerQuery.optional();
 
+export const delaysQuerySchema = z.object({
+  reason: z.string().trim().max(100).optional(),
+  minMinutes: integerQuery.optional(),
+  transporter: walletAddressSchema
+    .transform((value) => value.toLowerCase())
+    .optional(),
+});
+
 export const batchSearchQuerySchema = z.object({
   query: z.string().trim().max(100).optional(),
   stage: z.enum(Stage).optional(),

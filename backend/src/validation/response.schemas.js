@@ -281,6 +281,43 @@ export const attachmentResponseSchema = z.object({
   fileName: z.string().nullable(),
 });
 
+export const delayStatsResponseSchema = z.object({
+  deliveries: z.number(),
+  delayed: z.number(),
+  totalMinutes: z.number(),
+  averageMinutes: z.number(),
+  maxMinutes: z.number(),
+  byReason: z.array(
+    z.object({
+      reason: z.string(),
+      count: z.number(),
+      totalMinutes: z.number(),
+    }),
+  ),
+  byTransporter: z.array(
+    z.object({
+      address: z.string().nullable(),
+      name: z.string().nullable(),
+      count: z.number(),
+      totalMinutes: z.number(),
+    }),
+  ),
+});
+
+export const delaysResponseSchema = z.object({
+  delays: z.array(
+    z.object({
+      batchId: z.string(),
+      txHash: z.string(),
+      transporter: z.string().nullable(),
+      delayMinutes: z.number(),
+      delayReason: z.string().nullable(),
+      delayLocation: z.string().nullable(),
+      recordedAt: timestamp,
+    }),
+  ),
+});
+
 export const batchSearchResponseSchema = z.object({
   batches: z.array(
     z.object({
