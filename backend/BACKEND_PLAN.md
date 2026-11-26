@@ -5,8 +5,8 @@
 
 ## Chain track
 
-No item in progress.
+- **Transport delays.** Not started. Add optional `delay_minutes`, `delay_reason` and `delay_location` fields to the delivery records.
 
 ## DB track
 
-No item in progress.
+- **Transport delays in statistics.** Not started. Store the delay fields so they can be searched and shown in statistics.

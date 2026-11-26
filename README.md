@@ -1,23 +1,172 @@
-# Olive Traceability
+# Olive Traceability System
 
-An early-stage olive batch traceability project. The Solidity contracts provide an on-chain participant registry and custody workflow for batches moving from farms through mills, storage, exporters, importers, and retailers. Batch events accept hashes for harvest, outgoing, and intake records so documents can be tied to an on-chain history without storing their contents in the contract.
+A blockchain-based system that follows Palestinian olive products from the farm to the retailer, so that anyone can check where a batch came from and whether its records were changed.
 
-> **Project status:** the backend API and contract workflows are implemented through the complete Farm → Mill → Storage → Exporter → Importer → Retailer chain. The frontend has wallet login, a dashboard for each role, and the public batch trace page (see `frontend/README.md`).
+This is the **graduation project** "Blockchain-Based Traceability System for the Palestinian Olive Oil Supply Chain".
+
+|               |                                                                                                                                                 |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| University    | Palestine Technical University – Kadoorie                                                                                                       |
+| Department    | Computer Systems Engineering, College of Engineering and Technology                                                                             |
+| Supervisor    | Dr. Anas Melhem                                                                                                                                 |
+| Team          | Ahmad Tayeh (smart contracts and the chain side of the backend), Basil Droubi (database and the rest of the backend), Bayan Safarini (frontend) |
+| Academic year | _TODO_                                                                                                                                          |
+
+> **Project status: in progress.** The [Progress](#progress) section lists what is finished and what remains. This README will be updated when the project is complete.
+
+## Contents
+
+- [The problem](#the-problem)
+- [Our solution](#our-solution)
+- [Who uses the system](#who-uses-the-system)
+- [The journey of a batch](#the-journey-of-a-batch)
+- [How records are verified](#how-records-are-verified)
+- [Architecture](#architecture)
+- [Technologies](#technologies)
+- [Progress](#progress)
+- [Limitations](#limitations)
+- [Repository layout](#repository-layout)
+- [Requirements](#requirements)
+- [Local development setup](#local-development-setup)
+- [Daily workflow](#daily-workflow)
+- [Run the applications directly](#run-the-applications-directly)
+- [Troubleshooting](#troubleshooting)
+- [License](#license)
+
+## The problem
+
+Olive oil passes through many hands before it reaches the buyer. When each party keeps its own records, it is hard to:
+
+- know the origin of a product and everyone who handled it,
+- notice that a record was changed afterwards,
+- find which step is responsible when something goes wrong.
+
+In Palestine, checkpoints, movement barriers and damaged roads also delay transport, and these delays are usually not recorded anywhere that the other parties or the buyer can see. Together, these problems make it easier to sell oil under a false origin and harder to protect the reputation of good Palestinian oil.
+
+## Our solution
+
+The important steps of a batch are recorded on a blockchain through smart contracts. Each participant signs these steps with their own wallet. The full record details stay in a normal database, and the blockchain keeps a **hash** (a digital fingerprint) of each record. If a stored record changes, its fingerprint no longer matches the one on the chain.
+
+This combines the two: the database is practical for storing and reading details, and the blockchain gives a shared history that the database owner cannot quietly rewrite.
+
+A matching hash shows that a record did not change after it was submitted. It cannot prove that what the participant entered was true in the first place.
+
+## Who uses the system
+
+| Role        | What they do                                                                                                |
+| ----------- | ----------------------------------------------------------------------------------------------------------- |
+| Farmer      | Creates a batch with its harvest details and chooses the mill                                               |
+| Mill        | Receives the olives, records pressing and bottling, prints the QR code label, then lists the oil for pickup |
+| Transporter | Reserves, picks up and delivers batches between the other parties                                           |
+| Storage     | Receives the batch, stores it and sends it on                                                               |
+| Exporter    | Receives the batch and sends it to the importer                                                             |
+| Importer    | Receives the batch and sends it to the retailer                                                             |
+| Retailer    | Checks the history, then receives the batch (the last stage)                                                |
+| Admin       | Registers participants, reviews role applications and revokes roles                                         |
+| Consumer    | Scans the QR code or enters the batch code to see the history, without signing in                           |
+
+## The journey of a batch
+
+```mermaid
+flowchart LR
+    Farm --> Mill --> Storage --> Exporter --> Importer --> Retailer
+```
+
+A transporter moves the batch between each two stages:
+
+1. **List:** the current holder lists the batch for pickup, with its next destination.
+2. **Reserve:** a transporter reserves it. A reservation lasts 48 hours and can be released.
+3. **Claim:** the transporter picks the batch up and takes custody.
+4. **Hand over:** the transporter hands it to the named receiver.
+5. **Confirm:** the receiver confirms receipt. The contract checks that the receiver's role matches the next stage.
+
+A new batch is listed for its first pickup when the farmer creates it.
+
+## How records are verified
+
+1. The user fills in the details. The backend checks them, calculates the hash (Keccak-256), simulates the transaction and saves a draft.
+2. The user signs the transaction with their own wallet. Private keys never reach the backend.
+3. After the transaction is mined, the backend checks it on the chain and stores the details.
+4. To verify a batch later, the backend recalculates the hash of each stored record and compares it with the hash on the chain. Attached files are checked the same way, by their SHA-256 hash.
+
+| Result       | Meaning                                                                                   |
+| ------------ | ----------------------------------------------------------------------------------------- |
+| `verified`   | Every stored record and attached file matches                                             |
+| `mismatch`   | A record or an attached file was changed                                                  |
+| `incomplete` | A check could not be completed, for example when a file is missing or no record was saved |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    User[User and wallet] --> Frontend[React frontend]
+    Frontend --> API[Backend API]
+    User -->|signed transactions| Chain[Smart contracts]
+    API -->|reads and checks| Chain
+    API --> DB[(PostgreSQL)]
+    API --> Redis[(Redis)]
+```
+
+- **Smart contracts:** `ParticipantRegistry` holds the roles. `BatchCustody` holds each batch's stage, holder and destination, and emits events with the record hashes.
+- **Backend:** prepares transactions, checks mined ones, verifies records and serves the API. The chain decides who holds a batch and its stage.
+- **PostgreSQL:** record details, attached files, profiles and transporter jobs.
+- **Redis:** login nonces, sign-outs and the sign-in rate limit.
+- **Frontend:** a dashboard for each role and the public trace page in English and Arabic.
+
+## Technologies
+
+| Part               | Tools                                                              |
+| ------------------ | ------------------------------------------------------------------ |
+| Smart contracts    | Solidity, OpenZeppelin AccessControl, Foundry (Forge, Cast, Anvil) |
+| Backend            | Node.js, Express, ethers, Zod, Drizzle ORM                         |
+| Data               | PostgreSQL, Redis                                                  |
+| Frontend           | React, Vite, React Router, ethers, Recharts, qrcode.react          |
+| Wallet             | MetaMask, with Sign-In with Ethereum messages                      |
+| Running and checks | Docker Compose, GitHub Actions                                     |
+
+## Progress
+
+### Finished
+
+- [x] Smart contracts for roles and the full Farm → Retailer custody workflow
+- [x] Reservations that expire after 48 hours and can be released
+- [x] Wallet login, sign-out, and sign-out of every session
+- [x] Backend API for the whole batch workflow
+- [x] Applying for a role, and admin approval or rejection (backend)
+- [x] Record hashing and integrity verification
+- [x] File attachments: upload, storage and verification (backend)
+- [x] Batch search and filters (backend)
+- [x] Saved drafts, so details are not lost if the save call never arrives
+- [x] Batch history, transporter job board, profiles, availability and statistics
+- [x] Rebuilding batches and transporter jobs from the chain
+- [x] Chain, database, Redis and reconciler health checks, and a metrics endpoint with request metrics
+- [x] Dashboards for each role, the public trace page in English and Arabic, and printable QR labels
+- [x] Local demo with Docker, unit tests and an end-to-end test
+
+## Limitations
+
+- The system has run on a local blockchain only, not on a public network.
+- It detects changes to recorded data, but cannot prove that the data was true when it was entered.
+- The admin controls the roles and can replace the registry contract, so the admin must be trusted.
+- Participants need a wallet and an internet connection.
+- A hash cannot restore lost details, so the database still needs backups.
 
 ## Repository layout
 
-- `API.md`: API reference for the project team, including backend routes and integration workflow.
-- `contracts/`: Foundry contracts, deployment script, and Solidity tests.
-- `backend/`: Node.js API, PostgreSQL/Drizzle schema, and contract ABI support.
-- `backend/src/validation/`: centralized Zod schemas for request payloads and role-specific profile details.
-- `frontend/`: React and Vite application (role dashboards and the public trace page).
-- `scripts/`: local Anvil deployment and sample data scripts.
-- `docker-compose.yml`: PostgreSQL, backend, and local Anvil services.
+- `API.md`: API reference, including the integration workflow.
+- `contracts/`: smart contracts, deployment script and Solidity tests.
+- `backend/`: API, database schema and migrations, ABIs and tests.
+- `frontend/`: React application (see `frontend/README.md`).
+- `scripts/`: local deployment and sample data scripts.
+- `screenshots/`: the images in this file.
+- `docker-compose.yml`: the full local stack.
 
 ## Requirements
 
 - Docker and Docker Compose
-- Node.js 24 or newer and npm (only needed for running the backend or frontend outside Docker)
+- A browser wallet such as MetaMask, to sign in
+- Node.js 24 or newer and npm (only to run the backend, the frontend or their checks outside Docker)
+- Foundry (only to build or test the contracts outside Docker), with the submodules: `git submodule update --init --recursive`
 
 ## Local development setup
 
@@ -45,7 +194,8 @@ or `frontend/`. Foundry (`forge`, `cast`, and `anvil`) runs inside
 Docker; it does not need to be installed on the host.
 
 Startup order is `anvil` → `deploy` → `seed` (chain roles and batch `B1`) →
-`migrate` (tables and demo participant rows) → `backend`. To re-run just the
+`migrate` (tables and demo participant rows) → `backend` → `frontend`.
+PostgreSQL starts before `migrate`, and Redis before `backend`. To re-run just the
 database step, for example after wiping the `postgres-data` volume:
 
 ```sh
@@ -100,6 +250,7 @@ Exposed ports:
 
 | Service        | Address                 |
 | -------------- | ----------------------- |
+| Frontend       | `http://localhost:5173` |
 | PostgreSQL     | `localhost:5432`        |
 | Backend        | `localhost:3000`        |
 | Anvil JSON-RPC | `http://127.0.0.1:8545` |
@@ -119,29 +270,28 @@ Expected result: `0x7a69` (chain id 31337).
 
 Docker Compose writes the deployed contract addresses into its shared runtime
 volume before starting the backend. No manual address copying is required.
-Keep the other application settings in the root `.env` file (`.env.example` is
-a template; copy it to `.env`). `JWT_SECRET` is required and must be at least 32
-characters, otherwise the backend refuses to start:
+Keep the other Docker settings in the root `.env` file (copied from
+`.env.example`). To run the backend outside Docker, put the settings in
+`backend/.env` instead, starting from the same template, and set the contract
+addresses there.
 
-```dotenv
-RPC_URL=http://127.0.0.1:8545
-CHAIN_ID=31337
-# These addresses are generated automatically by Docker Compose during startup.
-REGISTRY_ADDRESS=0x...
-BATCH_CUSTODY_ADDRESS=0x...
-DEPLOY_BLOCK=0
-DATABASE_URL=postgres://olive_app:olive_pass@localhost:5432/olive_traceability
-PORT=3000
-JWT_SECRET=change-me-to-at-least-32-random-characters
-# Optional. Without it the backend keeps nonces, sign-outs and the rate limit in its own memory.
-REDIS_URL=redis://127.0.0.1:6379
-```
+| Setting                                     | Meaning                                                                                  |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `DATABASE_URL`, `RPC_URL`, `CHAIN_ID`       | Required. The database and the chain.                                                    |
+| `REGISTRY_ADDRESS`, `BATCH_CUSTODY_ADDRESS` | Required. Written automatically in Docker.                                               |
+| `JWT_SECRET`                                | Required, at least 32 characters.                                                        |
+| `DEPLOY_BLOCK`                              | First block to read events from. Default `0`.                                            |
+| `LOG_BLOCK_RANGE`                           | Blocks per event query. Default `10000`; lower it for public RPCs that limit the range.  |
+| `PORT`                                      | API port. Default `3000`.                                                                |
+| `AUTH_DOMAIN`, `AUTH_URI`                   | Frontend address shown in the sign-in message.                                           |
+| `CORS_ORIGIN`                               | Comma-separated origins allowed to call the API. Empty adds no CORS headers.             |
+| `TRUST_PROXY`                               | Number of trusted proxies in front of the backend. Default `0`; Docker Compose sets `1`. |
+| `REDIS_URL`                                 | Optional. Without it, nonces, sign-outs and the rate limit stay in the backend's memory. |
+| `RECONCILE_INTERVAL_MS`                     | How often the reconciler runs. Default `30000`; `0` turns it off.                        |
+| `PENDING_SAVE_MAX_AGE_HOURS`                | Age after which a saved draft counts as expired. Default `24`.                           |
 
-Rules for this file:
-
-- Write `KEY=value` with no spaces around `=`. The shell scripts read this file with `source`, and a space breaks them.
-- No trailing backslashes and no quotes.
-- Never commit `backend/.env`.
+Write `KEY=value` with no spaces around `=`, no quotes and no trailing
+backslashes. Never commit either `.env` file.
 
 On a fresh Anvil chain the deploy addresses are normally identical every time, so you usually change nothing.
 
@@ -166,6 +316,9 @@ Run `npm install` in `backend/` only the first time, and again when `package.jso
 Docker Compose runs this for you. To run it by hand against a chain outside Docker:
 
 ```sh
+export RPC_URL=http://127.0.0.1:8545
+export REGISTRY_ADDRESS=0x...
+export BATCH_CUSTODY_ADDRESS=0x...
 bash scripts/seed.sh
 ```
 
@@ -186,12 +339,12 @@ The demo uses publicly known Anvil development keys and is strictly for a local 
 
 ## Daily workflow
 
-| Situation                    | What to run                                                                                     |
-| ---------------------------- | ----------------------------------------------------------------------------------------------- |
-| Stack stopped or restarted   | `docker compose up --build`. The chain and the database are both kept.                          |
-| You changed a contract       | `forge build`, then `npm run sync:abis` in `backend/`, then the reset routine below.           |
-| You want a clean demo        | The reset routine below.                                                                        |
-| The database lost its batch or job rows, or they no longer match the chain | `npm run db:rebuild` in `backend/` (see below). |
+| Situation                                                                  | What to run                                                                          |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Stack stopped or restarted                                                 | `docker compose up --build`. The chain and the database are both kept.               |
+| You changed a contract                                                     | `forge build`, then `npm run sync:abis` in `backend/`, then the reset routine below. |
+| You want a clean demo                                                      | The reset routine below.                                                             |
+| The database lost its batch or job rows, or they no longer match the chain | `npm run db:rebuild` in `backend/` (see below).                                      |
 
 ### Reset routine
 
@@ -205,9 +358,9 @@ docker compose up --build
 Resetting only one of them leaves the database pointing at transactions that
 no longer exist on the chain (or the other way round), so always reset both.
 
-Without Docker, start Anvil yourself, then run `bash scripts/deploy.sh` and
-`bash scripts/seed.sh` from the repo root, copy the printed addresses into
-`backend/.env`, and clear the old database rows.
+Without Docker, start Anvil yourself, run `bash scripts/deploy.sh` from the
+repo root, copy the printed addresses into `backend/.env`, seed the chain as in
+[step 4](#4-seed-sample-data), and clear the old database rows.
 
 ### Rebuilding batches and jobs from the chain
 
@@ -233,15 +386,27 @@ no `outgoingDetails` for it.
 
 ### Checking that everything still works
 
-Two checks, both run from `backend/`:
+From `backend/`:
 
 ```sh
-npm test          # fast unit tests, no services needed
-npm run test:e2e  # end-to-end, needs the Docker stack running
+npm test              # fast unit tests, no services needed
+npm run lint
+npm run format:check
+npm run test:e2e      # end-to-end, needs the Docker stack running
 ```
 
+From `contracts/`:
+
+```sh
+forge test
+```
+
+CI runs the contract tests and formatting, and the backend tests, lint and
+formatting, on pull requests and on pushes to `main`. It does not run the
+end-to-end test.
+
 `npm run test:e2e` signs real transactions with Anvil's dev wallets and takes one
-batch through all seven stages, checking after each step what every role sees,
+batch through all six stages, checking after each step what every role sees,
 then confirms every event verifies against the chain. It also exercises login,
 the public profile, profile editing, availability, the transporter job board,
 and the admin directory. It finishes in under a minute, creates its own batch on
@@ -286,7 +451,7 @@ npm install
 npm run dev
 ```
 
-The backend config validates `RPC_URL`, `CHAIN_ID`, both contract addresses, `JWT_SECRET`, and optionally `DEPLOY_BLOCK`, `PORT`, `AUTH_DOMAIN` and `AUTH_URI` (the frontend address shown in the sign-in message), and `LOG_BLOCK_RANGE` (blocks per event query, default 10,000; lower it for public RPCs that limit the range). At startup the backend checks that the chain id matches `CHAIN_ID` and that both contracts are deployed, and exits with a message if not. The database tables come from the migrations, which are not run by `npm run dev`:
+The settings are read from `backend/.env` (see [step 2](#2-configure-the-backend)). At startup the backend checks that the chain id matches `CHAIN_ID` and that both contracts are deployed, and exits with a message if not. The database tables come from the migrations, which are not run by `npm run dev`:
 
 ```sh
 npm run db:migrate   # create or update the tables
@@ -307,32 +472,18 @@ Vite prints the local URL, typically `http://localhost:5173`.
 
 ## Troubleshooting
 
-| Symptom                                    | Likely cause and fix                                                                                                                  |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `Connection refused` on port 8545          | Anvil is not running. Run `docker compose up -d anvil`.                                                                               |
-| `No such file or directory` for a script   | Wrong folder. Run `pwd`. Scripts in `scripts/` run from the repo root, and `npm` and `node scripts/...` commands run from `backend/`. |
-| `command not found` when running `seed.sh` | A space or backslash in `backend/.env`. Check with `cat -A backend/.env`.                                                             |
-| `Cannot find package 'dotenv'`             | Dependencies not installed. Run `npm install` in `backend/`.                                                                          |
-| `relation "participants" does not exist`   | The migrations have not run. Run `docker compose run --rm migrate`, or `npm run db:migrate` in `backend/`.                            |
-| `ENOENT ... abis/*.json`                   | ABIs not generated. Run `npm run sync:abis` in `backend/`.                                                                            |
-| `Missing script: "sync:abis"`              | Add the script to `backend/package.json`.                                                                                             |
-| `deploy` fails: `The contracts changed`    | A contract changed since the saved chain was deployed. Run `docker compose down -v`, then `docker compose up --build`.               |
-| Backend exits: `Backend not started: …`    | The startup check failed: the chain is unreachable, `CHAIN_ID` is wrong, or no contract is at an address. The message says which.  |
+| Symptom                                  | Likely cause and fix                                                                                                                  |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `Connection refused` on port 8545        | Anvil is not running. Run `docker compose up -d anvil`.                                                                               |
+| `No such file or directory` for a script | Wrong folder. Run `pwd`. Scripts in `scripts/` run from the repo root, and `npm` and `node scripts/...` commands run from `backend/`. |
+| `Cannot find package 'dotenv'`           | Dependencies not installed. Run `npm install` in `backend/`.                                                                          |
+| `relation "participants" does not exist` | The migrations have not run. Run `docker compose run --rm migrate`, or `npm run db:migrate` in `backend/`.                            |
+| `ENOENT ... abis/*.json`                 | ABIs not generated. Run `npm run sync:abis` in `backend/`.                                                                            |
+| `Missing script: "sync:abis"`            | Add the script to `backend/package.json`.                                                                                             |
+| `deploy` fails: `The contracts changed`  | A contract changed since the saved chain was deployed. Run `docker compose down -v`, then `docker compose up --build`.                |
+| Backend exits: `Backend not started: …`  | The startup check failed: the chain is unreachable, `CHAIN_ID` is wrong, or no contract is at an address. The message says which.     |
+| Backend exits: `cannot reach Redis`      | `REDIS_URL` is set but Redis is not reachable. Start Redis, or remove the setting to run without it.                                  |
 
-## Contracts
+## License
 
-From `contracts/`:
-
-```sh
-forge test
-```
-
-`ParticipantRegistry` lets the admin grant and revoke participant roles. `BatchCustody` records batch creation, pickup listing and claims, and named handovers with receipt confirmation. The receiver role must match the next supply-chain stage. Contract events include the supplied record hashes; the underlying records must be stored elsewhere.
-
-## Current limitations
-
-- The backend requires PostgreSQL, a deployed local chain, and wallet-signature authentication for end-to-end use.
-- Variable event and role-specific profile details are stored in validated PostgreSQL JSONB fields; shared participant fields such as name, contact information, location, and availability remain relational.
-- `docker-compose.yml` deploys and seeds contracts, runs the database migrations, and stores the demo participants automatically before starting the backend.
-- The local chain is kept in a Docker volume; after a contract change it must be reset together with the database (`docker compose down -v`).
-- No production network, deployment, or key-management configuration is included.
+_TODO_
