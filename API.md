@@ -201,7 +201,7 @@ Record fields are optional except where stated. Quantity fields (`quantity`, `qu
 - Importer outgoing: `quantity_shipped`, `shipment_details`, `product_condition`, `packaging_condition`, `notes`.
 - Retailer receipt: `quantity_received`, `final_receipt_details`, `product_condition`, `notes`.
 
-Every record above also accepts an optional `attachments` list: up to 10 items `{ name, sha256 }`, where `name` is 1 to 255 characters and `sha256` is the SHA-256 hash of the file's bytes as 64 hex characters without `0x`. A file may not appear twice, and anything else is a `422`. The list is part of the hashed record, so send the same list to the prepare route and to the save route (the order and the letter case of `sha256` do not matter). A record without attachments, or with an empty list, hashes as it did before. `/batches/:id/verify` detects a changed list as a `hash_mismatch`. Upload each file first with `POST /attachments` (see [File storage](#file-storage)), which returns its `sha256`, and put that hash in the list. `/verify` does not yet recompute the hashes of the stored files.
+Every record above also accepts an optional `attachments` list: up to 10 items `{ name, sha256 }`, where `name` is 1 to 255 characters and `sha256` is the SHA-256 hash of the file's bytes as 64 hex characters without `0x`. A file may not appear twice, and anything else is a `422`. The list is part of the hashed record, so send the same list to the prepare route and to the save route (the order and the letter case of `sha256` do not matter). A record without attachments, or with an empty list, hashes as it did before. `/batches/:id/verify` detects a changed list as a `hash_mismatch`. Upload each file first with `POST /attachments` (see [File storage](#file-storage)), which returns its `sha256`, and put that hash in the list. Every prepare route for a record answers `409` (`attachment file is not stored: <sha256>`) when a listed file was not uploaded. `/verify` also recomputes the hash of each stored file (see [Integrity results](#integrity-results)).
 
 The admin role preparation body is `{ "address": "0x…", "role": "FARMER|MILL|TRANSPORTER|STORAGE|EXPORTER|IMPORTER|RETAILER", "action": "register|revoke" }`. Exact supported role names are defined by the contract registry.
 
@@ -238,7 +238,13 @@ Transaction hashes are accepted in any letter case and are stored and returned i
 - `event_not_found_on_chain`: transaction or expected event could not be found.
 - `unverifiable`: no hash definition exists for that event type, or its payload version is unsupported.
 
-The overall status is `verified` only when every stored event verifies; it is `mismatch` when a hash or metadata mismatch exists, and otherwise `incomplete` (including when there are no stored details).
+Each event also has `attachments`, one `{ name, sha256, status }` per file in its record (an empty list when it has none). `status` is:
+
+- `verified`: the stored file's bytes still have this SHA-256 hash.
+- `mismatch`: the stored file's bytes were changed.
+- `missing`: no file with this hash is stored.
+
+The overall status is `verified` only when every stored event and every attachment verifies; it is `mismatch` when a hash or metadata mismatch exists or a stored file was changed, and otherwise `incomplete` (including when there are no stored details or a file is missing).
 
 The response also has `warnings`, a list of quantity differences along the journey. They never change `integrityStatus` and never block a save. The stored records are put in chain order and split into legs (`Farm → Mill`, `Mill → Storage`, `Storage → Exporter`, `Exporter → Importer`, `Importer → Retailer`). Each leg starts at the sender's listing (`quantity`, `output_quantity`, `quantity_released` or `quantity_shipped`), followed by the transporter's `quantity_picked_up` and `quantity_delivered` and the receiver's `quantity_received`. Each leg is checked three ways:
 

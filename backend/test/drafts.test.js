@@ -42,6 +42,9 @@ const jobs = stubModule("db/repositories/transporterJob.repository.js", [
   "insert",
   "transition",
 ]);
+const files = stubModule("db/repositories/attachment.repository.js", [
+  "findInfo",
+]);
 const unitOfWork = stubModule("db/repositories/unitOfWork.js", [
   "runInTransaction",
 ]);
@@ -168,6 +171,47 @@ describe("prepare routes save a draft", () => {
       ),
     );
     assert.deepEqual(calls, []);
+  });
+});
+
+describe("prepare routes check attachment files", () => {
+  const A = "a".repeat(64);
+  const B = "b".repeat(64);
+  const prepare = () =>
+    prepareBatch(
+      { address: FARMER },
+      {
+        batchId: "B9",
+        destinationAddress: MILL,
+        ...farmRecord,
+        attachments: [
+          { name: "a.pdf", sha256: A.toUpperCase() },
+          { name: "b.pdf", sha256: B },
+        ],
+      },
+    );
+
+  test("409 and no draft when a file is not stored", async () => {
+    files.findInfo = async (sha256) => (sha256 === A ? [{ sha256 }] : []);
+    await assert.rejects(prepare(), {
+      status: 409,
+      message: `attachment file is not stored: ${B}`,
+    });
+    assert.deepEqual(calls, []);
+  });
+
+  test("prepares when every file is stored", async () => {
+    files.findInfo = async (sha256) => [{ sha256 }];
+    const { dataHash } = await prepare();
+    assert.notEqual(dataHash, farmHash);
+    assert.deepEqual(names(), ["draft.insert"]);
+  });
+
+  test("500 when the file lookup fails", async () => {
+    files.findInfo = async () => {
+      throw new Error("db down");
+    };
+    await assert.rejects(prepare(), { status: 500 });
   });
 });
 

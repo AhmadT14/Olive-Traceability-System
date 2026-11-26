@@ -8,6 +8,7 @@ import {
 import { checkQuantities } from "../hashing/quantities.js";
 import * as batchEventRepository from "../db/repositories/batchEvent.repository.js";
 import { parseBatchId } from "../validation/parse.js";
+import { createAttachmentChecker } from "./attachmentCheck.service.js";
 import { batchExists } from "../chain/enums.js";
 
 const VERIFIABLE_EVENT_TYPES = {
@@ -126,13 +127,22 @@ export async function verifyBatch(rawBatchId) {
         integrity: await verifyEvent(batchId, event),
       })),
     );
+    const checkAttachments = createAttachmentChecker();
+    for (const event of events) {
+      event.attachments = await checkAttachments(event.details);
+    }
     const history = await getBatchHistory(batchId);
-    const statuses = events.map((event) => event.integrity.status);
+    const statuses = events.flatMap((event) => [
+      event.integrity.status,
+      ...event.attachments.map((file) => file.status),
+    ]);
     const integrityStatus =
       statuses.length > 0 && statuses.every((status) => status === "verified")
         ? "verified"
         : statuses.some((status) =>
-              ["hash_mismatch", "metadata_mismatch"].includes(status),
+              ["hash_mismatch", "metadata_mismatch", "mismatch"].includes(
+                status,
+              ),
             )
           ? "mismatch"
           : "incomplete";

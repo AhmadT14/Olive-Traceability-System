@@ -140,6 +140,13 @@ export const verificationResponseSchema = z.object({
       recordedAt: timestamp,
       details: jsonObject,
       integrity: integritySchema,
+      attachments: z.array(
+        z.object({
+          name: z.string(),
+          sha256: z.string(),
+          status: z.enum(["verified", "missing", "mismatch"]),
+        }),
+      ),
     }),
   ),
   warnings: z.array(
