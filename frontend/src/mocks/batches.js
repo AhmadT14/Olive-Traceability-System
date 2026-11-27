@@ -935,7 +935,9 @@ function saveEventRecord(batchId, body, eventName, type) {
   if (canonicalByTx.get(txHash) !== canonical(record)) {
     throw new ApiError(409, "record does not match the on-chain hash");
   }
-  if (event.details) throw new ApiError(409, "record already saved");
+  if (event.details) {
+    throw new ApiError(409, "record already recorded off-chain");
+  }
   event.details = {
     type: typeof type === "function" ? type(batch) : type,
     payloadVersion: 1,

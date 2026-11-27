@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { readableError, USE_MOCKS } from "../api";
+import { ApiError, readableError, USE_MOCKS } from "../api";
 import { useWallet } from "./useWallet";
 import { sendPreparedTransaction } from "./sendTransaction";
 
@@ -11,6 +11,22 @@ export const TX_STEPS = [
 ];
 
 const PENDING_PREFIX = "olive_pending_save:";
+
+// 409s that mean this transaction's details are already saved: by the
+// backend's draft reconciler (it saves a pending draft itself within about
+// 30 s once the transaction is mined), or by an earlier save whose answer was
+// lost. The record hash is on chain, so what is saved is this payload.
+const ALREADY_SAVED = [
+  "batch already recorded off-chain",
+  "record already recorded off-chain",
+  "event details already recorded",
+  "reservation already recorded off-chain",
+];
+
+const alreadySaved = (err) =>
+  err instanceof ApiError &&
+  err.status === 409 &&
+  ALREADY_SAVED.includes(err.message);
 const IDLE = {
   step: "idle",
   failedStep: null,
@@ -80,6 +96,13 @@ export function useTxFlow({ key, prepare, save }) {
         setState({ ...IDLE, step: "done", txHash, result });
         return result;
       } catch (err) {
+        if (alreadySaved(err)) {
+          // No answer body: the payload stands in for it (batchId, target).
+          const result = { ...payload, txHash, alreadySaved: true };
+          writePending(key, null);
+          setState({ ...IDLE, step: "done", txHash, result });
+          return result;
+        }
         const pending = { payload, txHash };
         writePending(key, pending);
         setState({
