@@ -39,8 +39,13 @@ async function loadJob(batchId, address) {
   const reserved = mine.jobs.find(
     (j) => j.batchId === batchId && j.status === "reserved",
   );
-  if (reserved) return { job: reserved, chain };
-  if (chain.status === "Reserved" && same(chain.reservedBy, address)) {
+  const mineOnChain =
+    chain.status === "Reserved" && same(chain.reservedBy, address);
+  if (reserved && mineOnChain) return { job: reserved, chain };
+  // The chain reports an expired reservation as Listed, while the job list
+  // may still say reserved until the backend sweep frees it.
+  if (reserved) return { job: null, chain, expired: true };
+  if (mineOnChain) {
     const board = await getTransporterJobs();
     return { job: board.jobs.find((j) => j.batchId === batchId), chain };
   }
@@ -125,7 +130,7 @@ export default function ClaimJob() {
   if (!job && !pendingHere && !flow.busy) {
     return (
       <Card page title={T.title(batchId)}>
-        <p>{T.gone}</p>
+        <p>{load.data.expired ? T.expired : T.gone}</p>
         <div className="form-page__links">
           <Link to="/transporter/jobs">{T.backToBoard}</Link>
           <Link to="/transporter/active">{T.toMyJobs}</Link>

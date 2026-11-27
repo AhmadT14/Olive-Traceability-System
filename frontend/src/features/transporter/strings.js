@@ -50,7 +50,7 @@ export const TEXT = {
   reserve: {
     title: (batchId) => `Reserve batch ${batchId}`,
     intro:
-      "Reserving keeps this job for you, so no other transporter takes it. Sign the reservation in your wallet, then drive to the pickup. You record the pickup when you are there.",
+      "Reserving keeps this job for you for 48 hours, so no other transporter takes it. Sign the reservation in your wallet, then drive to the pickup. You record the pickup when you are there. After 48 hours the job goes back on the board.",
     loading: "Loading the job",
     gone: "This job is not on the board any more. Another transporter may have reserved it.",
     backToBoard: "Back to the job board",
@@ -63,6 +63,7 @@ export const TEXT = {
     intro: (batchId) =>
       `Batch ${batchId} is reserved for you. Record the pickup when you collect it.`,
     pickUpFrom: "Pick it up from",
+    pickUpBefore: "Pick it up before",
     pickUpNow: "Record the pickup",
     myJobs: "My active jobs",
     board: "Back to the job board",
@@ -74,6 +75,8 @@ export const TEXT = {
       "Record the pickup, then sign the claim in your wallet. Quantities are in kilograms for olives and litres for oil.",
     loading: "Loading the job",
     gone: "This batch is not reserved for you. Reserve it on the job board first, or check My jobs if you already picked it up.",
+    expired:
+      "Your reservation ran out after 48 hours, so you cannot pick this batch up with it. If the job is still on the board, reserve it again.",
     backToBoard: "Back to the job board",
     toMyJobs: "My active jobs",
     submit: "Claim and pick up",
@@ -124,6 +127,9 @@ export const TEXT = {
     deliver: "Deliver",
     pickUp: "Record pickup",
     release: "Release",
+    until: (time) => `Pick up before ${time}`,
+    expired: "Reservation ran out",
+    reserveAgain: "Reserve again on the job board",
     backToMyJobs: "Back to my jobs",
     waitingReceiver: "The receiver confirms next",
     columns: {

@@ -71,6 +71,18 @@ export const TEXT = {
     another: "Register another",
   },
 
+  signOut: {
+    button: "Sign out this wallet",
+    confirm: (name) =>
+      `Sign ${name} out on every device? They can sign in again with MetaMask.`,
+    yes: "Yes, sign out",
+    cancel: "Cancel",
+    working: "Signing out",
+    done: (name) => `${name} was signed out on every device.`,
+    afterRevoke:
+      "If they are signed in now, sign them out so the change takes effect at once.",
+  },
+
   revoke: {
     title: "Revoke a role",
     intro:

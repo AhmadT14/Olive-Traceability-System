@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   getNonce,
   getMe,
+  logoutSession,
   login as loginRequest,
   getToken,
   setToken,
@@ -116,10 +117,22 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  // The sign out button: ends the session on the server too. The request
+  // reads the token before logout() clears it, and its answer is not awaited.
+  const signOut = useCallback(() => {
+    logoutSession().catch(() => {});
+    logout();
+  }, [logout]);
+
   // Any 401 from the API ends the session (only if one exists).
   useEffect(() => {
-    setUnauthorizedHandler(() => {
-      if (sessionRef.current) logout("Your session expired. Sign in again.");
+    setUnauthorizedHandler((reason) => {
+      if (!sessionRef.current) return;
+      logout(
+        reason === "session signed out"
+          ? "You were signed out. Sign in again."
+          : "Your session expired. Sign in again.",
+      );
     });
   }, [logout]);
 
@@ -223,8 +236,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ session, loggingIn, error, login, logout, switchRole }),
-    [session, loggingIn, error, login, logout, switchRole],
+    () => ({ session, loggingIn, error, login, logout, signOut, switchRole }),
+    [session, loggingIn, error, login, logout, signOut, switchRole],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

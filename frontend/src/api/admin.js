@@ -3,6 +3,7 @@ import { USE_MOCKS } from "./config";
 import {
   adminParticipantsMock,
   batchStatsMock,
+  signOutParticipantMock,
   prepareRoleChangeMock,
   confirmRoleChangeMock,
 } from "../mocks/admin";
@@ -23,6 +24,12 @@ export async function getAdminParticipants() {
 export async function getBatchStats() {
   if (USE_MOCKS) return batchStatsMock();
   return request("/admin/stats/batches", { auth: true });
+}
+
+// Ends every session of this wallet that started before the call. 204.
+export async function signOutParticipant(address) {
+  if (USE_MOCKS) return signOutParticipantMock(address);
+  return post(`/admin/participants/${encodeURIComponent(address)}/sign-out`);
 }
 
 // Takes the role change payload and sends only address, role and action.

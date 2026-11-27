@@ -6,6 +6,7 @@ import Card from "../../../components/Card";
 import Button from "../../../components/Button";
 import TxProgress from "../../../components/TxProgress";
 import { Loading, ErrorMessage } from "../../../components/State";
+import { formatDeadline } from "../../../utils/format";
 import JobSummary from "../JobSummary";
 import PendingNotice from "../../../components/PendingNotice";
 import { claimPath, partyName, PENDING_KINDS, RESERVE_KEY } from "../jobs";
@@ -19,7 +20,7 @@ const T = TEXT.reserve;
 const prepare = (payload) => prepareReserve(payload.jobId);
 const save = (payload, txHash) => saveReserve(payload.jobId, txHash);
 
-function Reserved({ batchId, source }) {
+function Reserved({ batchId, source, until }) {
   const D = TEXT.reserved;
   return (
     <Card page title={D.title}>
@@ -27,6 +28,12 @@ function Reserved({ batchId, source }) {
       <dl className="form-page__facts">
         <dt>{D.pickUpFrom}</dt>
         <dd>{partyName(source)}</dd>
+        {until && (
+          <>
+            <dt>{D.pickUpBefore}</dt>
+            <dd>{formatDeadline(until)}</dd>
+          </>
+        )}
       </dl>
       <div className="form-page__links">
         <Link to={claimPath(batchId)} className="button button--primary">
@@ -49,7 +56,13 @@ export default function ReserveJob() {
   const job = jobs.data && jobs.data.jobs.find((j) => j.batchId === batchId);
 
   if (flow.step === "done" && flow.result) {
-    return <Reserved batchId={batchId} source={flow.result.source} />;
+    return (
+      <Reserved
+        batchId={batchId}
+        source={flow.result.source}
+        until={flow.result.reservedUntil}
+      />
+    );
   }
 
   // Another reservation still needs saving; that comes first.

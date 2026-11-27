@@ -9,7 +9,7 @@ import Badge from "../../../components/Badge";
 import RefreshButton from "../../../components/RefreshButton";
 import Table from "../../../components/Table";
 import { Loading, ErrorMessage } from "../../../components/State";
-import { formatDay } from "../../../utils/format";
+import { formatDay, formatDeadline, isPast } from "../../../utils/format";
 import PendingNotice from "../../../components/PendingNotice";
 import {
   claimPath,
@@ -46,11 +46,23 @@ const routeColumns = [
 const statusColumn = {
   key: "status",
   label: C.status,
-  render: (j) => (
-    <Badge tone={STATUS_TONE[j.status] || "neutral"}>
-      {TEXT.status[j.status] || j.status}
-    </Badge>
-  ),
+  render: (j) => {
+    if (j.status === "reserved" && isPast(j.reservedUntil)) {
+      return <Badge tone="warning">{T.expired}</Badge>;
+    }
+    return (
+      <span className="my-jobs__status">
+        <Badge tone={STATUS_TONE[j.status] || "neutral"}>
+          {TEXT.status[j.status] || j.status}
+        </Badge>
+        {j.status === "reserved" && j.reservedUntil && (
+          <span className="my-jobs__until">
+            {T.until(formatDeadline(j.reservedUntil))}
+          </span>
+        )}
+      </span>
+    );
+  },
 };
 
 const ACTIVE_COLUMNS = [
@@ -61,6 +73,10 @@ const ACTIVE_COLUMNS = [
     key: "action",
     label: C.action,
     render: (j) => {
+      // Until the backend puts it back on the board (within a minute).
+      if (j.status === "reserved" && isPast(j.reservedUntil)) {
+        return <Link to="/transporter/jobs">{T.reserveAgain}</Link>;
+      }
       if (j.status === "reserved") {
         return (
           <span className="my-jobs__actions">

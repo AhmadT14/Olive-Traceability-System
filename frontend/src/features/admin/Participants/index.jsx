@@ -11,6 +11,7 @@ import Table from "../../../components/Table";
 import { Loading, ErrorMessage } from "../../../components/State";
 import { shortAddress } from "../../../utils/format";
 import { TEXT } from "../strings";
+import SignOutWallet from "../SignOutWallet";
 import "../../../components/Button/style.css";
 import "./style.css";
 
@@ -71,6 +72,11 @@ const COLUMNS = [
             {T.revoke}
           </Link>
         )}
+        <SignOutWallet
+          address={p.address}
+          name={p.name || T.noName}
+          compact
+        />
       </span>
     ),
   },

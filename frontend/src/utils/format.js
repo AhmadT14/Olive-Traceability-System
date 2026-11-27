@@ -22,6 +22,24 @@ export function formatDay(value, locale) {
   });
 }
 
+// Day and time without seconds, for deadlines, for example "Nov 29, 14:05".
+export function formatDeadline(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return date.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+// True once an ISO deadline has passed.
+export function isPast(value) {
+  return Boolean(value) && new Date(value).getTime() <= Date.now();
+}
+
 export function formatDate(value) {
   if (!value) return "";
   const date = new Date(value);

@@ -56,7 +56,7 @@ export async function request(
     /* empty or non JSON body */
   }
 
-  if (res.status === 401) onUnauthorized();
+  if (res.status === 401) onUnauthorized(data && data.error);
   if (!res.ok) {
     throw new ApiError(
       res.status,

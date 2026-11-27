@@ -43,3 +43,11 @@
   justify-content: flex-end;
   margin-block-start: var(--space-4);
 }
+.farmer-overview__release {
+  display: inline-flex;
+  flex-direction: column;
+}
+.farmer-overview__until {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}

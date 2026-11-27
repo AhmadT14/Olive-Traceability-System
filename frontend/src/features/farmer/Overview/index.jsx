@@ -16,7 +16,7 @@ import ChartGrid from "../../overview/ChartGrid";
 import { TEXT as OVERVIEW } from "../../overview/strings";
 import { perKey, perMonth } from "../../../utils/stats";
 import { Loading, ErrorMessage } from "../../../components/State";
-import { formatDay } from "../../../utils/format";
+import { formatDay, formatDeadline } from "../../../utils/format";
 import { TEXT } from "../strings";
 import { listerReleasePath } from "../../reservation/paths";
 import { TEXT as RESERVATION } from "../../reservation/strings";
@@ -65,9 +65,16 @@ const RELEASE_COLUMN = {
   label: T.columns.action,
   render: (b) =>
     reservedAtFarm(b) ? (
-      <Link to={listerReleasePath("farmer", b.batchId)}>
-        {RESERVATION.link}
-      </Link>
+      <span className="farmer-overview__release">
+        <Link to={listerReleasePath("farmer", b.batchId)}>
+          {RESERVATION.link}
+        </Link>
+        {b.reservedUntil && (
+          <span className="farmer-overview__until">
+            {RESERVATION.until(formatDeadline(b.reservedUntil))}
+          </span>
+        )}
+      </span>
     ) : null,
 };
 

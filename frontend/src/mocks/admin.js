@@ -62,6 +62,15 @@ export async function batchStatsMock() {
   };
 }
 
+// POST /admin/participants/:address/sign-out. The mock keeps no sessions, so
+// it only checks the caller and the address.
+export async function signOutParticipantMock(address) {
+  await wait();
+  requireAdmin();
+  if (!ADDRESS.test(address || "")) throw new ApiError(400, "invalid address");
+  return null;
+}
+
 // Shape of GET /admin/participants.
 export async function adminParticipantsMock() {
   await wait();

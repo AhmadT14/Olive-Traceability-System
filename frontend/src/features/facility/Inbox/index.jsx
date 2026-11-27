@@ -9,6 +9,7 @@ import StatusBadge from "../../../components/StatusBadge";
 import ParticipantName from "../../../components/ParticipantName";
 import PendingNotice from "../../../components/PendingNotice";
 import { Loading, ErrorMessage } from "../../../components/State";
+import { formatDeadline } from "../../../utils/format";
 import { FACILITIES } from "../config";
 import {
   batchPath,
@@ -80,7 +81,14 @@ function columns(role) {
         <span className="facility-inbox__status">
           <StatusBadge status={b.status} />
           {b.status === "Reserved" && (
-            <ParticipantName address={b.reservedBy} />
+            <>
+              <ParticipantName address={b.reservedBy} />
+              {b.reservedUntil && (
+                <span className="facility-inbox__until">
+                  {RESERVATION.until(formatDeadline(b.reservedUntil))}
+                </span>
+              )}
+            </>
           )}
         </span>
       ),

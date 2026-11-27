@@ -33,7 +33,7 @@ function linkClass({ isActive }) {
 }
 
 export default function AppShell() {
-  const { session, switchRole, logout } = useAuth();
+  const { session, switchRole, signOut } = useAuth();
   const wallet = useWallet();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -114,7 +114,7 @@ export default function AppShell() {
               Reset mock data
             </Button>
           )}
-          <Button variant="secondary" onClick={() => logout()}>
+          <Button variant="secondary" onClick={signOut}>
             Sign out
           </Button>
         </header>

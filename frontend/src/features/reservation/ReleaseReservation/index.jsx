@@ -15,6 +15,7 @@ import TxProgress from "../../../components/TxProgress";
 import PendingNotice from "../../../components/PendingNotice";
 import { Loading, ErrorMessage } from "../../../components/State";
 import { TEXT as T } from "../strings";
+import { formatDeadline } from "../../../utils/format";
 import "../../../forms/form-page.css";
 
 // The transporter releases by job id, the lister by batch id (it cannot see
@@ -108,6 +109,12 @@ export default function ReleaseReservation({
           <dd>
             <ParticipantName address={chain.reservedBy} />
           </dd>
+          {chain.reservedUntil && (
+            <>
+              <dt>{T.reservedUntil}</dt>
+              <dd>{formatDeadline(chain.reservedUntil)}</dd>
+            </>
+          )}
         </dl>
       )}
       <p className="form-page__intro">{T.intro[mode]}</p>

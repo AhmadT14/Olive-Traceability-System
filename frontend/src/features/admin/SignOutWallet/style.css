@@ -1,0 +1,21 @@
+.sign-out-wallet {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.sign-out-wallet--compact .button {
+  padding-block: 0.25rem;
+  font-size: var(--text-sm);
+}
+.sign-out-wallet__buttons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.sign-out-wallet__done {
+  color: var(--color-success);
+}
+.sign-out-wallet__error {
+  color: var(--color-danger);
+}

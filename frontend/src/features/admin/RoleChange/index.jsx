@@ -16,6 +16,7 @@ import TxProgress from "../../../components/TxProgress";
 import { Loading, ErrorMessage } from "../../../components/State";
 import { shortAddress } from "../../../utils/format";
 import { TEXT } from "../strings";
+import SignOutWallet from "../SignOutWallet";
 import "../../../forms/form-page.css";
 import "./style.css";
 
@@ -45,12 +46,18 @@ function buildProfile(values) {
   return profile;
 }
 
-function Done({ mode, name, role, onAnother }) {
+function Done({ mode, name, role, address, onAnother }) {
   const T = TEXT[mode];
   return (
     <Card page title={T.doneTitle}>
       <p>{T.done(name, roleLabel(role))}</p>
       {mode === "register" && <p>{R.signIn}</p>}
+      {mode === "revoke" && (
+        <>
+          <p>{TEXT.signOut.afterRevoke}</p>
+          <SignOutWallet address={address} name={name} />
+        </>
+      )}
       <div className="form-page__links">
         <Link to="/admin/participants">{F.toParticipants}</Link>
         <Button variant="secondary" onClick={onAnother}>
@@ -164,6 +171,7 @@ export default function RoleChange({ mode }) {
         mode={mode}
         name={doneName || shortAddress(flow.result.address)}
         role={flow.result.role}
+        address={flow.result.address}
         onAnother={startAnother}
       />
     );

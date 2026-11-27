@@ -5,6 +5,8 @@ export const TEXT = {
   title: (batchId) => `Release the reservation of batch ${batchId}`,
   loading: "Loading the reservation",
   reservedBy: "Reserved by",
+  reservedUntil: "Reserved until",
+  until: (time) => `until ${time}`,
   intro: {
     transporter:
       "Release the job if you will not pick it up. It goes back on the job board, and any transporter can reserve it. Sign the release in your wallet.",

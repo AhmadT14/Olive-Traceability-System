@@ -28,3 +28,14 @@
   align-items: center;
   gap: var(--space-3);
 }
+.my-jobs__status {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1, 0.25rem);
+}
+.my-jobs__until {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}

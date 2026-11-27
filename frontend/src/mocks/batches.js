@@ -107,9 +107,20 @@ function persist() {
   }
 }
 
-// Chain state with reservedBy, which batches saved before the reservation
-// change do not have.
-const chainOf = (chain) => ({ reservedBy: ZERO, ...chain });
+// A reservation lasts 48 hours (the contract's RESERVATION_TTL).
+const RESERVATION_MS = 48 * 60 * 60 * 1000;
+const isPast = (iso) => Boolean(iso) && new Date(iso).getTime() <= Date.now();
+
+// Chain state with reservedBy and reservedUntil, which batches saved before
+// those changes do not have. Like the backend, an expired reservation is
+// reported as it acts on chain: Listed, with no reserver.
+function chainOf(chain) {
+  const state = { reservedBy: ZERO, reservedUntil: null, ...chain };
+  if (state.status === "Reserved" && isPast(state.reservedUntil)) {
+    return { ...state, status: "Listed", reservedBy: ZERO, reservedUntil: null };
+  }
+  return state;
+}
 
 function findBatch(batchId, message) {
   const batch = batches.get(batchId);
@@ -344,13 +355,26 @@ const APPLY = {
     return true;
   },
   reserve(action, event, batch) {
-    if (batch.chain.status !== "Listed") return false;
+    if (chainOf(batch.chain).status !== "Listed") return false;
+    // Reserving over an expired reservation releases the old one first.
+    if (batch.chain.status === "Reserved") {
+      batch.events.push(
+        event("ReservationReleased", {
+          transporter: batch.chain.reservedBy,
+          releasedBy: action.caller,
+        }),
+      );
+    }
+    const reservedUntil = new Date(Date.now() + RESERVATION_MS).toISOString();
     batch.chain = {
       ...batch.chain,
       status: "Reserved",
       reservedBy: action.caller,
+      reservedUntil,
     };
-    batch.events.push(event("BatchReserved", { transporter: action.caller }));
+    batch.events.push(
+      event("BatchReserved", { transporter: action.caller, reservedUntil }),
+    );
     return true;
   },
   release(action, event, batch) {
@@ -358,7 +382,12 @@ const APPLY = {
     if (status !== "Reserved") return false;
     if (!same(reservedBy, action.caller) && !same(custodian, action.caller))
       return false;
-    batch.chain = { ...batch.chain, status: "Listed", reservedBy: ZERO };
+    batch.chain = {
+      ...batch.chain,
+      status: "Listed",
+      reservedBy: ZERO,
+      reservedUntil: null,
+    };
     batch.events.push(
       event("ReservationReleased", {
         transporter: reservedBy,
@@ -375,6 +404,7 @@ const APPLY = {
       status: "Created",
       custodian: action.caller,
       reservedBy: ZERO,
+      reservedUntil: null,
     };
     batch.events.push(
       event("BatchClaimed", {
@@ -623,6 +653,7 @@ function jobsOf(batchId, { chain, events, createdAt }) {
         destination: e.args.destinationAddress,
         outgoingDetails: mapper ? mapper(e.details.values) : null,
         reservedAt: null,
+        reservedUntil: null,
         createdAt: (e.details && e.details.recordedAt) || createdAt || null,
         transporter: null,
       };
@@ -631,11 +662,14 @@ function jobsOf(batchId, { chain, events, createdAt }) {
       job.status = "reserved";
       job.transporter = e.args.transporter;
       job.reservedAt = e.savedAt;
+      job.reservedUntil = e.args.reservedUntil || null;
     } else if (job && e.name === "ReservationReleased" && e.savedAt) {
       job.status = "available";
       job.transporter = null;
       job.reservedAt = null;
+      job.reservedUntil = null;
     } else if (job && e.name === "BatchClaimed") {
+      job.reservedUntil = null;
       job.status = "claimed";
       job.transporter = e.args.transporter;
     } else if (job && e.name === "HandoverInitiated") {
@@ -644,6 +678,15 @@ function jobsOf(batchId, { chain, events, createdAt }) {
       job.status = "completed";
       job = null;
     }
+  }
+  // The backend sweep puts a job whose reservation ran out back on the board.
+  if (job && job.status === "reserved" && isPast(job.reservedUntil)) {
+    Object.assign(job, {
+      status: "available",
+      transporter: null,
+      reservedAt: null,
+      reservedUntil: null,
+    });
   }
   return jobs;
 }
@@ -778,10 +821,11 @@ export async function prepareReserveMock(jobId) {
     throw new ApiError(409, "transporter is marked unavailable");
   }
   const { job, batch } = findJob(jobId, "available");
-  if (batch.chain.status !== "Listed") {
+  const chain = chainOf(batch.chain);
+  if (chain.status !== "Listed") {
     throw new ApiError(409, "batch not listed for pickup");
   }
-  if (!same(batch.chain.custodian, job.source)) {
+  if (!same(chain.custodian, job.source)) {
     throw new ApiError(409, "batch is no longer listed by this job's source");
   }
   const { transaction } = preparedTx({
@@ -789,7 +833,8 @@ export async function prepareReserveMock(jobId) {
     batchId: job.batchId,
     caller,
   });
-  return { id: job.id, batchId: job.batchId, transaction };
+  const reservedUntil = new Date(Date.now() + RESERVATION_MS).toISOString();
+  return { id: job.id, batchId: job.batchId, transaction, reservedUntil };
 }
 
 // Body: { txHash }. Returns the job in the GET /transporter-jobs shape.

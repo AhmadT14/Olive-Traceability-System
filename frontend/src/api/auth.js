@@ -15,6 +15,13 @@ export async function login(address, signature) {
   });
 }
 
+// Ends this session on the server: its token, and every token refreshed from
+// the same sign-in, get 401 "session signed out" from now on. 204, no body.
+export async function logoutSession() {
+  if (USE_MOCKS) return null;
+  return request("/auth/logout", { method: "POST", auth: true });
+}
+
 export async function getMe() {
   if (USE_MOCKS) return meMock();
   return request("/auth/me", { auth: true });

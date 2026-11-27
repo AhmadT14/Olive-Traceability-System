@@ -41,7 +41,7 @@ function Facts({ application }) {
 }
 
 // A signed in wallet without a role: its latest application, or the form.
-function Signup({ address, logout }) {
+function Signup({ address, signOut }) {
   const load = useAsync(getMyApplication, `my-application:${address}`);
   const [applyAgain, setApplyAgain] = useState(false);
 
@@ -75,7 +75,7 @@ function Signup({ address, logout }) {
         <p>{S.approved(role)}</p>
         <Facts application={application} />
         <div className="form-page__links">
-          <Button onClick={() => logout()}>{S.signInAgain}</Button>
+          <Button onClick={signOut}>{S.signInAgain}</Button>
         </div>
         <p className="form-page__hint">{S.approvedButNoRole}</p>
         <Button variant="secondary" onClick={() => setApplyAgain(true)}>
@@ -99,7 +99,7 @@ function Signup({ address, logout }) {
 }
 
 export default function NoRole() {
-  const { session, logout } = useAuth();
+  const { session, signOut } = useAuth();
   if (!session) return <Navigate to="/login" replace />;
   if (session.activeRole) return <Navigate to="/app" replace />;
 
@@ -109,11 +109,11 @@ export default function NoRole() {
       <main className="no-role">
         <Card page title={N.title}>
           <p>{N.intro}</p>
-          <Button variant="secondary" onClick={() => logout()}>
+          <Button variant="secondary" onClick={signOut}>
             {N.signOut}
           </Button>
         </Card>
-        <Signup address={session.address} logout={logout} />
+        <Signup address={session.address} signOut={signOut} />
       </main>
     </>
   );
