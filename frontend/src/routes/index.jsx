@@ -37,6 +37,10 @@ const Label = lazy(() => import("../features/facility/Label"));
 const Inventory = lazy(() => import("../features/facility/Inventory"));
 const Participants = lazy(() => import("../features/admin/Participants"));
 const RoleChange = lazy(() => import("../features/admin/RoleChange"));
+const Applications = lazy(() => import("../features/admin/Applications"));
+const ApplicationReview = lazy(
+  () => import("../features/admin/ApplicationReview"),
+);
 const Settings = lazy(() => import("../features/settings/Settings"));
 const AdminOverview = lazy(() => import("../features/overview/AdminOverview"));
 const TransporterOverview = lazy(
@@ -62,6 +66,7 @@ const PAGES = {
   "/admin/participants": <Participants />,
   "/admin/participants/new": <RoleChange key="register" mode="register" />,
   "/admin/participants/revoke": <RoleChange key="revoke" mode="revoke" />,
+  "/admin/applications": <Applications />,
   ...Object.fromEntries(
     facilityRoles.map((role) => [
       `/${role}`,
@@ -81,6 +86,11 @@ const RELEASE_BACK = RESERVATION_TEXT.back;
 // Role pages that are not in the sidebar. The facility pages take the role,
 // so each role keeps its own form state.
 const ROLE_PAGES = [
+  {
+    role: "admin",
+    path: "/admin/applications/:id",
+    element: <ApplicationReview />,
+  },
   {
     role: "transporter",
     path: "/transporter/jobs/:batchId/reserve",

@@ -21,7 +21,7 @@ function plain(message) {
   return { message, fieldErrors: {} };
 }
 
-// 409s with their own text: admin role changes, availability and job
+// 409s with their own text: admin role changes, signup, availability and job
 // reservations. Others get the generic batch state text.
 const CONFLICTS = {
   "job is not available":
@@ -43,6 +43,13 @@ const CONFLICTS = {
   "job is not reserved by that transporter":
     "The reservation changed in the meantime. Reload the page.",
   "participant already has this role": "This wallet already has this role.",
+  "wallet already has this role": "This wallet already has this role.",
+  "an application is already pending for this wallet":
+    "You already sent an application. Wait for the ministry to review it.",
+  "application is already approved":
+    "This application was already approved. Reload the page.",
+  "application is already rejected":
+    "This application was already rejected. Reload the page.",
   "participant does not have this role":
     "This wallet does not have this role, so there is nothing to revoke.",
   "transporter is marked unavailable":

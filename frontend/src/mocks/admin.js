@@ -18,12 +18,12 @@ import {
 // "mock: fail save once" in the postal address to make the first confirm
 // fail (tests retry).
 
-const REGISTRY_CONTRACT = "0x5fbdb2315678afecb367f032d93f642f64180aa3";
+export const REGISTRY_CONTRACT = "0x5fbdb2315678afecb367f032d93f642f64180aa3";
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 
 const wait = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function requireAdmin() {
+export function requireAdmin() {
   if (mockCaller() !== MOCK_ACCOUNTS.admin) {
     throw new ApiError(403, "caller is not a registry admin");
   }
@@ -43,14 +43,13 @@ function checkIdentity({ address, role, action }) {
   if (Object.keys(fieldErrors).length) invalid(fieldErrors);
 }
 
-const changeText = ({ address, role, action }) =>
+export const changeText = ({ address, role, action }) =>
   `${action}:${role}:${address.toLowerCase()}`;
 
 const STAGES = ["Farm", "Mill", "Storage", "Exporter", "Importer", "Retailer"];
 
-// Needs from backend: no route counts batches by stage. Proposed
-// GET /admin/stats/batches: { stages: [{ stage, count }] } in chain order,
-// from live chain state, zeros included.
+// Shape of GET /admin/stats/batches: { stages: [{ stage, count }] } in chain
+// order, zeros included.
 export async function batchStatsMock() {
   await wait();
   requireAdmin();

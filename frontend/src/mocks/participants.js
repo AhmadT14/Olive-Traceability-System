@@ -50,7 +50,8 @@ const PROFILES = {
 };
 
 // Changes made on the admin pages, on top of PROFILES: `roles` stands for the
-// registry on chain, `profiles` for the database rows. Kept in localStorage
+// registry on chain, `profiles` for the database rows, `applications` for the
+// signup table. Kept in localStorage
 // like the mock chain, and cleared with it by "Reset mock data".
 const STORE_KEY = "olive_mock_participants";
 
@@ -70,6 +71,18 @@ function saveChanges(changes) {
   } catch {
     /* storage unavailable */
   }
+}
+
+// Signup applications, newest last. Kept in the same store, so "Reset mock
+// data" clears them too.
+export function mockApplications() {
+  return loadChanges().applications || [];
+}
+
+export function saveMockApplications(applications) {
+  const changes = loadChanges();
+  changes.applications = applications;
+  saveChanges(changes);
 }
 
 export function resetMockParticipants() {

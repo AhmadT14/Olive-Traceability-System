@@ -1,0 +1,13 @@
+.apply__group {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border: 0;
+}
+.apply__group legend {
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+}
+.apply__error {
+  margin: 0 0 var(--space-3);
+  color: var(--color-danger);
+}

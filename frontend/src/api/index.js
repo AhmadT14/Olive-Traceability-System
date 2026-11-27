@@ -8,6 +8,7 @@ export * from "./transporter";
 export * from "./mill";
 export * from "./facility";
 export * from "./admin";
+export * from "./registration";
 export { readableError } from "./errors";
 export {
   ApiError,

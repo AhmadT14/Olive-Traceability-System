@@ -1,4 +1,8 @@
-import { getAdminParticipants, getBatchStats } from "../../../api";
+import {
+  getAdminParticipants,
+  getApplications,
+  getBatchStats,
+} from "../../../api";
 import { useAsync } from "../../../hooks/useAsync";
 import { PARTICIPANT_ROLES, roleLabel } from "../../../auth/roles";
 import { perKey } from "../../../utils/stats";
@@ -8,11 +12,16 @@ import { TEXT } from "../strings";
 const T = TEXT.admin;
 
 async function loadAdmin() {
-  const [directory, batches] = await Promise.all([
+  const [directory, batches, waiting] = await Promise.all([
     getAdminParticipants(),
     getBatchStats(),
+    getApplications("pending"),
   ]);
-  return { participants: directory.participants, batches };
+  return {
+    participants: directory.participants,
+    batches,
+    waiting: waiting.applications.length,
+  };
 }
 
 export default function AdminOverview() {
@@ -29,6 +38,11 @@ export default function AdminOverview() {
     { label: T.available, value: active.length - unavailable, to },
     { label: T.unavailable, value: unavailable, to },
     { label: T.noRole, value: all.length - active.length, to },
+    {
+      label: T.applications,
+      value: load.data.waiting,
+      to: "/admin/applications",
+    },
   ];
 
   // A wallet with two roles counts under both.
