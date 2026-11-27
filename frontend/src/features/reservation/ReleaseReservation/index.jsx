@@ -1,5 +1,11 @@
 import { Link, useParams } from "react-router-dom";
-import { getBatchChain, prepareRelease, saveRelease } from "../../../api";
+import {
+  getBatchChain,
+  prepareBatchRelease,
+  prepareRelease,
+  saveBatchRelease,
+  saveRelease,
+} from "../../../api";
 import { useAsync } from "../../../hooks/useAsync";
 import { useTxFlow } from "../../../wallet/useTxFlow";
 import Card from "../../../components/Card";
@@ -11,14 +17,24 @@ import { Loading, ErrorMessage } from "../../../components/State";
 import { TEXT as T } from "../strings";
 import "../../../forms/form-page.css";
 
-// The payload keeps batchId so PendingNotice can point back to this page.
-const prepare = (payload) => prepareRelease(payload.jobId);
-const save = (payload, txHash) => saveRelease(payload.jobId, txHash);
+// The transporter releases by job id, the lister by batch id (it cannot see
+// the job). The payload keeps batchId so PendingNotice can point back here.
+const ROUTES = {
+  transporter: {
+    prepare: (payload) => prepareRelease(payload.jobId),
+    save: (payload, txHash) => saveRelease(payload.jobId, txHash),
+  },
+  lister: {
+    prepare: (payload) => prepareBatchRelease(payload.batchId),
+    save: (payload, txHash) => saveBatchRelease(payload.batchId, txHash),
+  },
+};
 
 // Release page for the transporter who reserved a batch (`mode`
 // "transporter") or the farmer or facility that listed it ("lister").
-// `findJobId(batchId)` gives { jobId, available }; `flowKey` and
-// `pendingKind` are this role's useTxFlow key and PendingNotice entry.
+// `findJobId(batchId)` (transporter only) gives the reserved job's id or
+// null; `flowKey` and `pendingKind` are this role's useTxFlow key and
+// PendingNotice entry.
 export default function ReleaseReservation({
   mode,
   flowKey,
@@ -28,13 +44,13 @@ export default function ReleaseReservation({
 }) {
   const { batchId } = useParams();
   const load = useAsync(async () => {
-    const [chain, job] = await Promise.all([
+    const [chain, jobId] = await Promise.all([
       getBatchChain(batchId),
-      findJobId(batchId),
+      findJobId ? findJobId(batchId) : null,
     ]);
-    return { chain, ...job };
+    return { chain, jobId };
   }, `release:${flowKey}:${batchId}`);
-  const flow = useTxFlow({ key: flowKey, prepare, save });
+  const flow = useTxFlow({ key: flowKey, ...ROUTES[mode] });
 
   const pending = flow.pending;
   const pendingHere = pending && pending.payload.batchId === batchId;
@@ -63,12 +79,11 @@ export default function ReleaseReservation({
     return <ErrorMessage error={load.error} onRetry={load.reload} />;
   }
 
-  const { chain, jobId, available } = load.data;
+  const { chain, jobId } = load.data;
   const idle = !pendingHere && !flow.busy;
   let blocker = null;
   if (idle && chain.status !== "Reserved") blocker = T.notReserved;
-  else if (idle && !available) blocker = T.missing;
-  else if (idle && !jobId) blocker = T.noJob;
+  else if (idle && findJobId && !jobId) blocker = T.noJob;
 
   if (blocker) {
     return (

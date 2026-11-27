@@ -120,8 +120,6 @@ export const TEXT = {
     activeEmpty: "You have no active jobs. Reserve one from the job board.",
     completed: "Completed jobs",
     completedEmpty: "No completed jobs yet.",
-    completedMissing:
-      "Completed jobs will appear here once the system supports it.",
     loading: "Loading your jobs",
     deliver: "Deliver",
     pickUp: "Record pickup",

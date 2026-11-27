@@ -1,7 +1,7 @@
 # Requests from the frontend
 
 What the frontend still needs from the backend, sorted by priority.
-Last updated: 2026-11-21.
+Last updated: 2026-11-27.
 
 Priority:
 - **High**: blocks a frontend phase. Nothing is blocked right now.
@@ -19,29 +19,6 @@ Who owns what:
 
 ## Database and API
 
-### Medium: the job id for the facility that listed a reserved batch
-
-- **Now:** `POST /transporter-jobs/:id/prepare-release` takes the job id,
-  and the farmer or facility that listed the batch may release it. But that
-  caller cannot find the id: `GET /transporter-jobs` is for transporters only,
-  and the `GET /me/batches` and `GET /me/batches/created` items have no job id.
-- **Ask:** add the open job's `jobId` to the items of `listedByMe` in
-  `GET /me/batches` and of `GET /me/batches/created` (`null` when there is no
-  open job), or let the release routes take a batch id. Your choice.
-- **Why:** a reservation does not expire, so if the transporter never comes,
-  the lister must release it. The farmer page and the facility inbox have a
-  "Release reservation" link (Phase 10.5a). On the real API the page says to
-  ask the transporter to release it.
-- **Needed by:** Phase 10.5a (built on a mock: `getReservedJobId` in
-  `src/api/transporter.js`).
-
-### Low: API.md says both "paging" and "no pagination"
-
-- **Now:** the top of API.md describes `limit` and `offset` paging, but the
-  notes at the end still say "The API currently has no pagination".
-- **Ask:** remove the old sentence at the end.
-- **Needed by:** no phase. Documentation only.
-
 ### Low (optional): more statistics
 
 - **Now:** the frontend computes the charts on the client from
@@ -53,17 +30,7 @@ Who owns what:
 
 ## Smart contract and chain
 
-### Low: the API port is open next to nginx while `TRUST_PROXY=1`
-
-- **Now:** `docker-compose.yml` sets `TRUST_PROXY: "1"` and also publishes the
-  backend on port 3000. A client that calls `localhost:3000` directly, not
-  through nginx, can send its own `X-Forwarded-For` and get a fresh sign-in
-  limit each time. API.md says to trust a proxy only when clients cannot
-  bypass it.
-- **Ask:** for a real deployment, do not publish port 3000 (or bind it to
-  `127.0.0.1`), so only nginx reaches the API.
-- **Why:** keeps the sign-in rate limit working.
-- **Needed by:** deployment, not a phase. It does not affect the demo.
+Nothing open.
 
 ## Done
 
@@ -71,14 +38,19 @@ Closed and already used by the frontend.
 
 Smart contract and chain:
 
+- the API port is bound to `127.0.0.1` in Docker, so only nginx reaches it
+  while `TRUST_PROXY=1`
 - `isAdmin` and `expiresAt` in login and `/auth/me`
 - `args.batchId` in `/history` is now the `0x...` topic hash (commit 7c965b3)
 - registering a second role keeps the saved profile `details`
 
 Database and API:
 
-- Closed by the backend update of 2026-11-14. The frontend still uses mocks
-  for the first four and switches in Phase 10.5b:
+- Closed by the backend update of 2026-11-25: release by batch id
+  (`POST /batches/:id/prepare-release`, `DELETE /batches/:id/reservation`),
+  used by the farmer and facility release page since Phase 10.5b; the old
+  "no pagination" sentence removed from API.md.
+- Closed by the backend update of 2026-11-14, all used since Phase 10.5b:
   - completed jobs: `GET /transporter-jobs?mine=true&status=completed`
   - `quantity` and `olive_type` in `GET /me/batches/created`
   - `GET /me/batches/received` (shape `{ batchId, txHash, receivedAt,
@@ -87,10 +59,10 @@ Database and API:
   - `outgoingDetails` for farm, exporter and importer listings
   - CORS (`CORS_ORIGIN`)
   - profile `details` keys listed in API.md, camelCase is final
-  - name keys in `details` (answered): optional, no route uses them, a client
-    may leave them out. The frontend can hide them in Settings.
-  - sign-in rate limit behind nginx: `TRUST_PROXY=1` in Docker. The frontend
-    nginx must now send `X-Forwarded-For` (frontend task).
+  - name keys in `details` (answered): optional, no route uses them. Hidden
+    in Settings.
+  - sign-in rate limit behind nginx: `TRUST_PROXY=1` in Docker; the frontend
+    nginx sends `X-Forwarded-For`.
 - `POST /batches/prepare-listing` refuses a mill listing until its intake
   record is saved
 - `GET /me/batches`, `GET /me/profile`, `PATCH /me/profile`,

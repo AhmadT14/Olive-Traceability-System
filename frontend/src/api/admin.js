@@ -19,12 +19,10 @@ export async function getAdminParticipants() {
   return request("/admin/participants", { auth: true });
 }
 
-// Batches per chain stage: { stages: [{ stage, count }] }.
-// Needs from backend: no route counts these yet, so only the mock has them.
-// `available` is false on the real API and the page says so.
+// Batches per chain stage, in chain order: { stages: [{ stage, count }] }.
 export async function getBatchStats() {
-  if (USE_MOCKS) return { ...(await batchStatsMock()), available: true };
-  return { stages: [], available: false };
+  if (USE_MOCKS) return batchStatsMock();
+  return request("/admin/stats/batches", { auth: true });
 }
 
 // Takes the role change payload and sends only address, role and action.

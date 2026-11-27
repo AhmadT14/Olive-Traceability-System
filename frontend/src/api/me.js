@@ -46,18 +46,16 @@ export async function getMyBatches() {
 }
 
 // GET /me/batches/created: every batch the caller created as a farmer, newest
-// first, with its current chain state plus harvestDate, createdBlock and
-// createdAt. Only batches saved through POST /batches are listed.
+// first, with its current chain state plus harvestDate, quantity, olive_type,
+// createdBlock and createdAt. Only batches saved through POST /batches are listed.
 export async function getFarmerBatches() {
   if (USE_MOCKS) return createdBatchesMock();
   return request("/me/batches/created", { auth: true });
 }
 
-// Every batch the caller confirmed receipt of, newest first:
-// { batches: [{ batchId, receivedBlock, receivedAt, quantityReceived }] }.
-// Needs from backend: no route lists these yet, so only the mock has them.
-// `available` is false on the real API and the page says so.
+// Every batch whose receipt the caller confirmed and saved, newest first:
+// { batches: [{ batchId, txHash, receivedAt, quantityReceived }] }.
 export async function getReceivedBatches() {
-  if (USE_MOCKS) return { ...(await receivedBatchesMock()), available: true };
-  return { batches: [], available: false };
+  if (USE_MOCKS) return receivedBatchesMock();
+  return request("/me/batches/received", { auth: true });
 }

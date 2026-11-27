@@ -41,8 +41,6 @@ export const TEXT = {
       Exporter: "Exporter to importer",
       Importer: "Importer to retailer",
     },
-    completedNote:
-      "Completed jobs will be counted once the system can list them.",
     links: [
       { to: "/transporter/jobs", label: "Job board" },
       { to: "/transporter/active", label: "My active jobs" },
@@ -61,8 +59,6 @@ export const TEXT = {
     },
     listed: "Listed, waiting for a transporter",
     received: "Batches received in total",
-    receivedNote:
-      "Batches received in total will be counted once the system can list them.",
     receivedPerMonth: "Batches received per month",
     quantityPerMonth: (unit) => `Quantity received per month (${unit})`,
     inbox: "Inbox",

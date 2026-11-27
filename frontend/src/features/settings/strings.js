@@ -44,7 +44,6 @@ export const TEXT = {
     postal: "Postal address",
     contactHint: "Only you and the admin can see these.",
     details: "Business details",
-    detailsFor: (role) => `Saved for your ${role} role.`,
     save: "Save changes",
     saving: "Saving",
     saved: "Your profile is saved.",

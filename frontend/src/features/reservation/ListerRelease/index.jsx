@@ -1,4 +1,3 @@
-import { getReservedJobId } from "../../../api";
 import ReleaseReservation from "../ReleaseReservation";
 import { listerPendingKind, listerReleaseKey } from "../paths";
 
@@ -9,7 +8,6 @@ export default function ListerRelease({ role, back }) {
       mode="lister"
       flowKey={listerReleaseKey(role)}
       pendingKind={listerPendingKind(role)}
-      findJobId={getReservedJobId}
       back={back}
     />
   );

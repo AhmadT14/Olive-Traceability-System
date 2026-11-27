@@ -7,7 +7,7 @@ const T = TEXT.job;
 
 // Product, route and the sender's outgoing record for one job.
 export default function JobSummary({ job }) {
-  const rows = outgoingRows(job.outgoingDetails);
+  const rows = outgoingRows(job.outgoingDetails, job.stage);
   return (
     <div className="job-summary">
       <dl className="job-summary__facts">

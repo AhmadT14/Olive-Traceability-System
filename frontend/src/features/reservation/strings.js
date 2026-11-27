@@ -14,8 +14,6 @@ export const TEXT = {
   notReserved: "This batch is not reserved, so there is nothing to release.",
   noJob:
     "The reservation is on the blockchain, but the job is not saved as reserved yet. Try again in a minute.",
-  missing:
-    "Releasing a reservation from here is not possible yet. Ask the transporter to release it from their job list.",
   submit: "Release reservation",
   link: "Release reservation",
   back: "Back to your batches",

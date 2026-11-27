@@ -129,16 +129,13 @@ export default function MyJobs() {
       <Card title={T.completed}>
         {done.loading && !done.data && <Loading text={T.loading} />}
         <ErrorMessage error={done.error} onRetry={done.reload} />
-        {done.data &&
-          (done.data.available ? (
-            <Table
-              columns={COMPLETED_COLUMNS}
-              rows={done.data.jobs}
-              emptyText={T.completedEmpty}
-            />
-          ) : (
-            <p className="my-jobs__note">{T.completedMissing}</p>
-          ))}
+        {done.data && (
+          <Table
+            columns={COMPLETED_COLUMNS}
+            rows={done.data.jobs}
+            emptyText={T.completedEmpty}
+          />
+        )}
       </Card>
     </div>
   );

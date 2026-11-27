@@ -47,15 +47,17 @@ export function partyName(party) {
 const snake = (key) => key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 
 // The job board's outgoingDetails (camelCase) as [{ key, label, value }],
-// without empty values. They are oil records, so quantities are in litres.
-export function outgoingRows(details) {
+// without empty values. Quantities are kilograms of olives at the farm and
+// litres of oil after it.
+export function outgoingRows(details, stage) {
   if (!details) return [];
+  const unit = productOf(stage) === "olive" ? "kg" : "L";
   return Object.entries(details)
     .filter(([, value]) => value !== null && value !== "")
     .map(([key, value]) => {
       const name = snake(key);
       let text = String(value);
-      if (name.includes("quantity")) text = `${value} L`;
+      if (name.includes("quantity")) text = `${value} ${unit}`;
       else if (name.endsWith("_date")) text = formatDay(value);
       return { key, label: fieldLabel(name), value: text };
     });

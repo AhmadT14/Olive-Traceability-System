@@ -9,7 +9,7 @@ import { TEXT } from "../strings";
 const T = TEXT.facility;
 
 // Overview for mill, storage, exporter, importer and retailer, counted from
-// GET /me/batches, plus the received total (mock only for now).
+// GET /me/batches, plus the received total from GET /me/batches/received.
 async function loadBatches() {
   const [mine, received] = await Promise.all([
     getMyBatches(),
@@ -33,7 +33,7 @@ export default function FacilityOverview({ role }) {
       : [{ label: T.listed, value: data.listedByMe.length, to: inbox }]),
     {
       label: T.received,
-      value: data.received.available ? data.received.batches.length : null,
+      value: data.received.batches.length,
     },
   ];
   const received = data && data.received;
@@ -43,7 +43,6 @@ export default function FacilityOverview({ role }) {
       title: T.receivedPerMonth,
       data: perMonth(received.batches, (b) => b.receivedAt),
       unit: TEXT.batchUnit,
-      available: received.available,
     },
     {
       title: T.quantityPerMonth(unit),
@@ -51,7 +50,6 @@ export default function FacilityOverview({ role }) {
         amountOf: (b) => b.quantityReceived,
       }),
       unit: { one: unitOne, other: unit },
-      available: received.available,
     },
   ];
   const links = [
@@ -65,7 +63,6 @@ export default function FacilityOverview({ role }) {
       load={load}
       stats={stats}
       charts={charts}
-      note={data && !data.received.available ? T.receivedNote : null}
       links={links}
     />
   );

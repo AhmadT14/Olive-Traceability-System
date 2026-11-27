@@ -8,7 +8,7 @@ import {
 import { useAuth } from "../../../auth/useAuth";
 import { useAsync } from "../../../hooks/useAsync";
 import { roleLabel } from "../../../auth/roles";
-import { PROFILE_DETAILS } from "../../../forms/profileFields";
+import { detailFields as fieldsFor } from "../../../forms/profileFields";
 import Card from "../../../components/Card";
 import Field from "../../../components/Field";
 import Button from "../../../components/Button";
@@ -104,8 +104,7 @@ function Availability({ me, onChanged }) {
 
 function ProfileForm({ me, onSaved }) {
   const stored = { ...me.profile, details: me.profile.details || {} };
-  const role = me.roles[0];
-  const detailFields = (role && PROFILE_DETAILS[role]) || [];
+  const detailFields = fieldsFor(me.roles);
   const [edits, setEdits] = useState({});
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -187,9 +186,6 @@ function ProfileForm({ me, onSaved }) {
         {detailFields.length > 0 && (
           <fieldset className="settings__details" disabled={saving}>
             <legend>{P.details}</legend>
-            {me.roles.length > 1 && (
-              <p className="form-page__hint">{P.detailsFor(roleLabel(role))}</p>
-            )}
             {detailFields.map(field)}
           </fieldset>
         )}

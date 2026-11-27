@@ -1,5 +1,5 @@
 import { ApiError } from "../api/client";
-import { PROFILE_DETAILS } from "../forms/profileFields";
+import { detailKeys } from "../forms/profileFields";
 import { mockCaller } from "./auth";
 import { mockRoles, saveMockProfile, storedProfile } from "./participants";
 
@@ -66,9 +66,9 @@ export async function updateMyProfileMock(body) {
 
   const updates = { ...fields };
   if (details !== undefined) {
-    const role = mockRoles(address)[0];
-    if (!role) throw new ApiError(403, "wallet has no registered role");
-    const keys = PROFILE_DETAILS[role].map((f) => f.name);
+    const roles = mockRoles(address);
+    if (!roles.length) throw new ApiError(403, "wallet has no registered role");
+    const keys = detailKeys(roles);
     const merged = { ...stored.details, ...details };
     updates.details = Object.fromEntries(
       Object.entries(merged).filter(([key]) => keys.includes(key)),

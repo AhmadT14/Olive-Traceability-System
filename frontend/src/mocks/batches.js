@@ -218,10 +218,8 @@ export async function myBatchesMock() {
   return result;
 }
 
-// Needs from backend: no route lists the batches a facility has received.
-// Proposed GET /me/batches/received: every batch whose receipt the caller
-// confirmed, newest first, with the saved quantity_received (null if the
-// receipt has no details).
+// Shape of GET /me/batches/received: every batch whose receipt the caller
+// confirmed and saved, newest first.
 export async function receivedBatchesMock() {
   await wait();
   refresh();
@@ -229,18 +227,21 @@ export async function receivedBatchesMock() {
   const list = [];
   for (const [batchId, { events }] of batches) {
     for (const e of events) {
-      if (e.name !== "ReceiptConfirmed" || !same(e.args.newCustodian, caller))
+      if (
+        e.name !== "ReceiptConfirmed" ||
+        !e.details ||
+        !same(e.args.newCustodian, caller)
+      )
         continue;
-      const values = (e.details && e.details.values) || {};
       list.push({
         batchId,
-        receivedBlock: e.blockNumber,
-        receivedAt: (e.details && e.details.recordedAt) || null,
-        quantityReceived: values.quantity_received ?? null,
+        txHash: e.txHash,
+        receivedAt: e.details.recordedAt,
+        quantityReceived: e.details.values.quantity_received ?? null,
       });
     }
   }
-  list.sort((a, b) => b.receivedBlock - a.receivedBlock);
+  list.sort((a, b) => String(b.receivedAt).localeCompare(a.receivedAt));
   return { batches: list };
 }
 
@@ -252,8 +253,7 @@ export function mockBatchStages() {
 
 // Shape of GET /me/batches/created. Like the backend, only batches whose farm
 // record was saved are listed, newest first. Demo batches have no block time,
-// so their createdAt is the time the farm record was saved. quantity and
-// olive_type are not in the real route yet (BACKEND_REQUESTS.md).
+// so their createdAt is the time the farm record was saved.
 export async function createdBatchesMock() {
   await wait();
   refresh();
@@ -556,7 +556,20 @@ const LISTING_STAGE = {
 };
 
 // Same mapping as backend services/jobs.service.js. Other types give null.
+const shipmentDetails = (d) => ({
+  quantityShipped: d.quantity_shipped ?? null,
+  shipmentDetails: d.shipment_details ?? null,
+  productCondition: d.product_condition ?? null,
+  packagingCondition: d.packaging_condition ?? null,
+  notes: d.notes ?? null,
+});
+
 const OUTGOING_DETAILS = {
+  farm: (d) => ({
+    quantity: d.quantity ?? null,
+    oliveType: d.olive_type ?? null,
+    harvestDate: d.harvest_date ?? null,
+  }),
   storage_outgoing: (d) => ({
     quantityReleased: d.quantity_released ?? null,
     storageEndDate: d.storage_end_date ?? null,
@@ -574,6 +587,8 @@ const OUTGOING_DETAILS = {
     qrCodeReference: d.qr_code_reference ?? null,
     notes: d.notes ?? null,
   }),
+  exporter_outgoing: shipmentDetails,
+  importer_outgoing: shipmentDetails,
 };
 
 function party(address) {
@@ -669,8 +684,8 @@ export async function transporterJobsMock({ mine = false } = {}) {
   return { jobs: list };
 }
 
-// Needs from backend: no route lists a transporter's completed jobs.
-// Same job shape with status "completed", newest first.
+// Shape of GET /transporter-jobs?mine=true&status=completed, newest first by
+// createdAt (when the job was listed).
 export async function completedJobsMock() {
   await wait();
   refresh();
@@ -838,15 +853,41 @@ export async function saveReleaseMock(jobId, { txHash }) {
   return shapeJob({ ...job, status: "available", reservedAt: null });
 }
 
-// Needs from backend: a facility cannot find the job id it must release
-// (GET /transporter-jobs is for transporters only and /me/batches has no job
-// id). Returns the id of the batch's reserved job, or null.
-export async function reservedJobIdMock(batchId) {
+// The batch's open job (available or reserved), for the release routes by
+// batch id. Like the backend, 404 when there is none.
+function openJobOf(batchId) {
+  const batch = findBatch(batchId, "batch not found");
+  const job = jobsOf(batchId, batch).find((j) =>
+    ["available", "reserved"].includes(j.status),
+  );
+  if (!job) throw new ApiError(404, "no open transporter job for this batch");
+  return { job, batch };
+}
+
+// POST /batches/:id/prepare-release: the same as prepareReleaseMock, by
+// batch id.
+export async function prepareBatchReleaseMock(batchId) {
   await wait();
   refresh();
+  const caller = mockCaller();
   const batch = findBatch(batchId, "batch not found");
-  const job = jobsOf(batchId, batch).find((j) => j.status === "reserved");
-  return job ? job.id : null;
+  const { status, reservedBy, custodian } = chainOf(batch.chain);
+  if (status !== "Reserved") throw new ApiError(409, "batch not reserved");
+  if (!same(reservedBy, caller) && !same(custodian, caller)) {
+    throw new ApiError(403, "caller cannot release this reservation");
+  }
+  const { job } = openJobOf(batchId);
+  return prepareReleaseMock(job.id);
+}
+
+// DELETE /batches/:id/reservation: the same as saveReleaseMock, by batch id.
+// Returns the job, also when it is already available.
+export async function saveBatchReleaseMock(batchId, { txHash }) {
+  await wait();
+  refresh();
+  const { job } = openJobOf(batchId);
+  if (job.status === "available") return shapeJob(job);
+  return saveReleaseMock(job.id, { txHash });
 }
 
 export async function prepareHandoverMock(body) {

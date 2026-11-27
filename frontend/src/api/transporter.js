@@ -11,7 +11,8 @@ import {
   saveReserveMock,
   prepareReleaseMock,
   saveReleaseMock,
-  reservedJobIdMock,
+  prepareBatchReleaseMock,
+  saveBatchReleaseMock,
 } from "../mocks/batches";
 
 const enc = encodeURIComponent;
@@ -31,12 +32,12 @@ export async function getMyTransporterJobs() {
   return request("/transporter-jobs?mine=true", { auth: true });
 }
 
-// The caller's completed jobs, newest first, same job shape.
-// Needs from backend: no route lists these yet, so only the mock has them.
-// `available` is false on the real API and the page says so.
+// The caller's completed jobs, same job shape, newest first by createdAt.
 export async function getCompletedTransporterJobs() {
-  if (USE_MOCKS) return { ...(await completedJobsMock()), available: true };
-  return { jobs: [], available: false };
+  if (USE_MOCKS) return completedJobsMock();
+  return request("/transporter-jobs?mine=true&status=completed", {
+    auth: true,
+  });
 }
 
 // Body: batchId and the pickup record fields.
@@ -117,12 +118,22 @@ export async function saveRelease(jobId, txHash) {
   });
 }
 
-// The id of a batch's reserved job, for the facility that listed it, or null.
-// Needs from backend: no route gives a facility this id, so the real API
-// returns { available: false } and the page says so.
-export async function getReservedJobId(batchId) {
-  if (USE_MOCKS) {
-    return { jobId: await reservedJobIdMock(batchId), available: true };
-  }
-  return { jobId: null, available: false };
+// The same release by batch id, for the farmer or facility that listed the
+// batch and does not know the job id. Prepare returns { id, batchId,
+// transaction }; the save returns the job.
+export async function prepareBatchRelease(batchId) {
+  if (USE_MOCKS) return prepareBatchReleaseMock(batchId);
+  return request(`/batches/${enc(batchId)}/prepare-release`, {
+    method: "POST",
+    auth: true,
+  });
+}
+
+export async function saveBatchRelease(batchId, txHash) {
+  if (USE_MOCKS) return saveBatchReleaseMock(batchId, { txHash });
+  return request(`/batches/${enc(batchId)}/reservation`, {
+    method: "DELETE",
+    body: { txHash },
+    auth: true,
+  });
 }

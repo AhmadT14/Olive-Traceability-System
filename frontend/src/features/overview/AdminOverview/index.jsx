@@ -47,7 +47,6 @@ export default function AdminOverview() {
       })),
       unit: TEXT.batchUnit,
       horizontal: true,
-      available: load.data.batches.available,
     },
   ];
 

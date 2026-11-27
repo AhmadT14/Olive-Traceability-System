@@ -8,7 +8,7 @@ async function findMyReservedJob(batchId) {
   const job = mine.jobs.find(
     (j) => j.batchId === batchId && j.status === "reserved",
   );
-  return { jobId: job ? job.id : null, available: true };
+  return job ? job.id : null;
 }
 
 const PENDING_KIND = PENDING_KINDS.find((k) => k.key === RELEASE_KEY);

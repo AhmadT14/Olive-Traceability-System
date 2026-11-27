@@ -24,7 +24,7 @@ async function loadJobs() {
     getMyTransporterJobs(),
     getCompletedTransporterJobs(),
   ]);
-  return { open: open.jobs, mine: mine.jobs, completed };
+  return { open: open.jobs, mine: mine.jobs, completed: completed.jobs };
 }
 
 export default function TransporterOverview() {
@@ -42,7 +42,7 @@ export default function TransporterOverview() {
     },
     {
       label: T.completed,
-      value: data.completed.available ? data.completed.jobs.length : null,
+      value: data.completed.length,
       to: "/transporter/active",
     },
   ];
@@ -56,10 +56,9 @@ export default function TransporterOverview() {
     },
     {
       title: T.completedByLeg,
-      data: byLeg(data.completed.jobs),
+      data: byLeg(data.completed),
       unit: TEXT.jobUnit,
       horizontal: true,
-      available: data.completed.available,
     },
   ];
 
@@ -69,7 +68,6 @@ export default function TransporterOverview() {
       load={load}
       stats={stats}
       charts={charts}
-      note={data && !data.completed.available ? T.completedNote : null}
       links={T.links}
     />
   );
