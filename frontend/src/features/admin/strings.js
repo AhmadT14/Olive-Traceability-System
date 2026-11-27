@@ -67,7 +67,7 @@ export const TEXT = {
     done: (name, role) =>
       `${name} now has the ${role} role on the blockchain, and the profile is saved.`,
     signIn:
-      "They can sign in with this wallet now. If they are already signed in, they need to sign out and in again to see the new role.",
+      "They can sign in with this wallet now. If they are already signed in, they see the new role the next time they open the app.",
     another: "Register another",
   },
 

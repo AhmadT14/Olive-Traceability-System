@@ -41,9 +41,18 @@ function Facts({ application }) {
 }
 
 // A signed in wallet without a role: its latest application, or the form.
-function Signup({ address, signOut }) {
+function Signup({ address, refreshSession, signOut }) {
   const load = useAsync(getMyApplication, `my-application:${address}`);
   const [applyAgain, setApplyAgain] = useState(false);
+  const [starting, setStarting] = useState(false);
+
+  // A new token carries the granted role, and the page then moves to the
+  // app. If that fails, a new MetaMask sign-in does the same.
+  async function start() {
+    setStarting(true);
+    if (!(await refreshSession())) signOut();
+    setStarting(false);
+  }
 
   if (load.loading && !load.data) return <Loading text={N.loading} />;
   if (load.error) return <ErrorMessage error={load.error} onRetry={load.reload} />;
@@ -75,7 +84,9 @@ function Signup({ address, signOut }) {
         <p>{S.approved(role)}</p>
         <Facts application={application} />
         <div className="form-page__links">
-          <Button onClick={signOut}>{S.signInAgain}</Button>
+          <Button onClick={start} disabled={starting}>
+            {starting ? S.starting : S.start}
+          </Button>
         </div>
         <p className="form-page__hint">{S.approvedButNoRole}</p>
         <Button variant="secondary" onClick={() => setApplyAgain(true)}>
@@ -99,7 +110,7 @@ function Signup({ address, signOut }) {
 }
 
 export default function NoRole() {
-  const { session, signOut } = useAuth();
+  const { session, signOut, refreshSession } = useAuth();
   if (!session) return <Navigate to="/login" replace />;
   if (session.activeRole) return <Navigate to="/app" replace />;
 
@@ -113,7 +124,11 @@ export default function NoRole() {
             {N.signOut}
           </Button>
         </Card>
-        <Signup address={session.address} signOut={signOut} />
+        <Signup
+          address={session.address}
+          refreshSession={refreshSession}
+          signOut={signOut}
+        />
       </main>
     </>
   );

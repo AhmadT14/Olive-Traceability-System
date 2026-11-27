@@ -82,6 +82,10 @@ export function readableError(err) {
         return plain(`You are not allowed to do this. ${text}`);
       case 404:
         return plain(`Not found. ${text}`);
+      case 429:
+        return plain(
+          "Too many attempts in a short time. Wait a minute and try again.",
+        );
       case 409:
         if (CONFLICTS[err.message]) {
           return plain(CONFLICTS[err.message]);

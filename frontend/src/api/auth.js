@@ -1,6 +1,6 @@
 import { request } from "./client";
 import { USE_MOCKS } from "./config";
-import { nonceMock, loginMock, meMock } from "../mocks/auth";
+import { nonceMock, loginMock, meMock, refreshMock } from "../mocks/auth";
 
 export async function getNonce(address) {
   if (USE_MOCKS) return nonceMock(address);
@@ -13,6 +13,13 @@ export async function login(address, signature) {
     method: "POST",
     body: { address, signature },
   });
+}
+
+// A new one-hour token with the roles read from the registry now, in the
+// /auth/login shape. 401 "session too old; sign in again" after 24 hours.
+export async function refreshToken() {
+  if (USE_MOCKS) return refreshMock();
+  return request("/auth/refresh", { method: "POST", auth: true });
 }
 
 // Ends this session on the server: its token, and every token refreshed from

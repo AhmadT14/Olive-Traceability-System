@@ -4,6 +4,8 @@ import {
   getMe,
   logoutSession,
   login as loginRequest,
+  readableError,
+  refreshToken,
   getToken,
   setToken,
   TOKEN_KEY,
@@ -14,6 +16,14 @@ import { useToast } from "../components/Toast/useToast";
 import { AuthContext } from "./context";
 
 const SESSION_KEY = "olive_session";
+
+// Tokens last one hour. A new one is asked for this long before expiry; the
+// backend gives new tokens until 24 hours after the MetaMask sign-in.
+const REFRESH_EARLY_MS = 2 * 60 * 1000;
+// Roles are checked again when the tab is shown, at most this often.
+const ROLE_CHECK_MS = 60 * 1000;
+
+const sameRoles = (a, b) => [...a].sort().join() === [...b].sort().join();
 
 function saveSession(session) {
   try {
@@ -117,6 +127,41 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  // Puts a /auth/refresh answer into the session. The active role stays when
+  // the wallet still holds it.
+  const applyRefresh = useCallback((res) => {
+    const prev = sessionRef.current;
+    if (!prev) return;
+    const roles = buildRoles(res.roles, res.isAdmin);
+    const expiresAt = expiryMs(res.expiresAt);
+    setToken(res.token);
+    const next = {
+      ...prev,
+      roles,
+      activeRole: roles.includes(prev.activeRole)
+        ? prev.activeRole
+        : roles[0] || null,
+      expiresAt,
+      // Near the 24 hour limit a new token no longer lasts longer.
+      atLimit: expiresAt <= prev.expiresAt,
+    };
+    saveSession(next);
+    sessionRef.current = next;
+    setSession(next);
+  }, []);
+
+  // A new token with today's roles. False if it failed; a 401 (session too
+  // old or signed out) ends the session through the 401 handler.
+  const refreshSession = useCallback(async () => {
+    if (!sessionRef.current) return false;
+    try {
+      applyRefresh(await refreshToken());
+      return true;
+    } catch {
+      return false;
+    }
+  }, [applyRefresh]);
+
   // The sign out button: ends the session on the server too. The request
   // reads the token before logout() clears it, and its answer is not awaited.
   const signOut = useCallback(() => {
@@ -136,44 +181,59 @@ export function AuthProvider({ children }) {
     });
   }, [logout]);
 
-  // On page load, check the stored token with /auth/me. A 401 ends the
-  // session through the handler above; otherwise refresh roles and expiry.
-  useEffect(() => {
-    if (!sessionRef.current) return undefined;
-    let active = true;
-    getMe()
-      .then((me) => {
-        const prev = sessionRef.current;
-        if (!active || !prev) return;
-        const roles = buildRoles(me.roles, me.isAdmin);
-        const next = {
-          ...prev,
-          roles,
-          expiresAt: expiryMs(me.expiresAt),
-          activeRole: roles.includes(prev.activeRole)
-            ? prev.activeRole
-            : roles[0] || null,
-        };
-        saveSession(next);
-        sessionRef.current = next;
-        setSession(next);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
+  // /auth/me reads the roles live from the registry. When they changed (the
+  // admin granted or revoked one), get a token that carries the new roles.
+  // A 401 ends the session through the handler above.
+  const lastRoleCheck = useRef(0);
+  const checkRoles = useCallback(async () => {
+    if (!sessionRef.current) return;
+    lastRoleCheck.current = Date.now();
+    let me;
+    try {
+      me = await getMe();
+    } catch {
+      return;
+    }
+    const prev = sessionRef.current;
+    if (!prev) return;
+    if (!sameRoles(buildRoles(me.roles, me.isAdmin), prev.roles)) {
+      await refreshSession();
+    }
+  }, [refreshSession]);
 
-  // Log out when the token expires.
+  // On page load, and when the tab is shown again.
+  useEffect(() => {
+    checkRoles();
+    function onVisible() {
+      if (
+        document.visibilityState === "visible" &&
+        Date.now() - lastRoleCheck.current > ROLE_CHECK_MS
+      )
+        checkRoles();
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [checkRoles]);
+
+  // Renew the token shortly before it expires; log out if that fails.
   useEffect(() => {
     if (!session) return undefined;
-    const ms = Math.max(session.expiresAt - Date.now(), 0);
-    const timer = setTimeout(
+    const left = session.expiresAt - Date.now();
+    const renew = session.atLimit
+      ? null
+      : setTimeout(
+          () => refreshSession(),
+          Math.max(left - REFRESH_EARLY_MS, 0),
+        );
+    const end = setTimeout(
       () => logout("Your session expired. Sign in again."),
-      ms,
+      Math.max(left, 0),
     );
-    return () => clearTimeout(timer);
-  }, [session, logout]);
+    return () => {
+      clearTimeout(renew);
+      clearTimeout(end);
+    };
+  }, [session, logout, refreshSession]);
 
   // Log out only when MetaMask reports a different account. A wallet
   // disconnected from the site reports no account, and the session is kept.
@@ -219,7 +279,11 @@ export function AuthProvider({ children }) {
     } catch (err) {
       const rejected =
         err && (err.code === 4001 || err.code === "ACTION_REJECTED");
-      setError(rejected ? "You rejected the signature request." : err.message);
+      setError(
+        rejected
+          ? "You rejected the signature request."
+          : readableError(err).message,
+      );
       return false;
     } finally {
       setLoggingIn(false);
@@ -236,8 +300,26 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ session, loggingIn, error, login, logout, signOut, switchRole }),
-    [session, loggingIn, error, login, logout, signOut, switchRole],
+    () => ({
+      session,
+      loggingIn,
+      error,
+      login,
+      logout,
+      signOut,
+      refreshSession,
+      switchRole,
+    }),
+    [
+      session,
+      loggingIn,
+      error,
+      login,
+      logout,
+      signOut,
+      refreshSession,
+      switchRole,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

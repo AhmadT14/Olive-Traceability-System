@@ -41,11 +41,11 @@ export const TEXT = {
       `Your application for the ${role} role is waiting for the ministry. Check back later.`,
     refresh: "Check again",
     approvedTitle: "Application approved",
-    approved: (role) =>
-      `The ministry gave this wallet the ${role} role. Sign out and sign in again to start.`,
-    signInAgain: "Sign out and sign in again",
+    approved: (role) => `The ministry gave this wallet the ${role} role.`,
+    start: "Start",
+    starting: "Opening",
     approvedButNoRole:
-      "Still on this page after signing in again? The role may have been removed since.",
+      "Still on this page after pressing Start? The role may have been removed since.",
     applyAgain: "Apply again",
     rejectedTitle: "Application rejected",
     rejected: (role) =>
@@ -112,7 +112,7 @@ export const TEXT = {
     rejecting: "Rejecting",
     approvedTitle: "Application approved",
     approvedDone: (name, role) =>
-      `${name} now has the ${role} role on the blockchain, and the details are saved. They need to sign out and in again to see the new role.`,
+      `${name} now has the ${role} role on the blockchain, and the details are saved. They see the new role the next time they open the app.`,
     rejectedTitle: "Application rejected",
     rejectedDone: (name) => `${name} can see the reason and apply again.`,
     pending: (name) =>

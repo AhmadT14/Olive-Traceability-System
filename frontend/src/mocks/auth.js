@@ -1,4 +1,4 @@
-import { getToken } from "../api/client";
+import { ApiError, getToken } from "../api/client";
 import { MOCK_ACCOUNTS, mockRoles } from "./participants";
 
 export { mockRoles };
@@ -38,6 +38,13 @@ export function loginMock(address) {
     ...session(address, expiresMs),
     token: `mock-token:${address.toLowerCase()}:${expiresMs}`,
   };
+}
+
+// Like the backend: a new token for the same wallet with today's roles.
+export function refreshMock() {
+  const address = mockCaller();
+  if (!address) throw new ApiError(401, "invalid or expired token");
+  return loginMock(address);
 }
 
 export function meMock() {
