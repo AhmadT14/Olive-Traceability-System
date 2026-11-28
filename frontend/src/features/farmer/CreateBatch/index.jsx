@@ -12,6 +12,7 @@ import { useTxFlow } from "../../../wallet/useTxFlow";
 import { RECORD_FIELDS } from "../../../forms/fields";
 import { buildRecord, validateRecord } from "../../../forms/record";
 import RecordFields from "../../../forms/RecordFields";
+import AttachmentsField from "../../../forms/AttachmentsField";
 import Card from "../../../components/Card";
 import Field from "../../../components/Field";
 import Button from "../../../components/Button";
@@ -71,6 +72,7 @@ export default function CreateBatch() {
   const [values, setValues] = useState({});
   const [errors, setErrors] = useState({});
   const [checking, setChecking] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [checkError, setCheckError] = useState(null);
   const flow = useTxFlow({
     key: "farmer-create-batch",
@@ -217,12 +219,20 @@ export default function CreateBatch() {
           }
           disabled={locked}
         />
+        <AttachmentsField
+          value={formValues.attachments}
+          onChange={(list) =>
+            setValues((v) => ({ ...formValues, ...v, attachments: list }))
+          }
+          onBusy={setUploading}
+          disabled={locked}
+        />
 
         {checking && <Loading text={T.checking} />}
         <ErrorMessage error={checkError} />
 
         {!flow.pending && (
-          <Button type="submit" disabled={locked || !destination}>
+          <Button type="submit" disabled={locked || uploading || !destination}>
             {locked ? T.working : T.submit}
           </Button>
         )}

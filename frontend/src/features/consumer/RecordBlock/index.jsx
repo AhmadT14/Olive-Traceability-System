@@ -1,4 +1,5 @@
 import { describeRecord } from "../../../forms/fields";
+import AttachmentList from "../../../components/AttachmentList";
 import { useLanguage } from "../language/useLanguage";
 import "./style.css";
 
@@ -10,7 +11,7 @@ const TONE = {
 };
 
 // One saved record (a history event) with its check result.
-export default function RecordBlock({ event, integrity }) {
+export default function RecordBlock({ event, integrity, files }) {
   const { text: TEXT } = useLanguage();
   const heading = TEXT.trace.records[event.name] || event.name;
   const status = integrity && integrity.get(event.txHash.toLowerCase());
@@ -51,6 +52,11 @@ export default function RecordBlock({ event, integrity }) {
           </div>
         ))}
       </dl>
+      <AttachmentList
+        files={(event.details.values || {}).attachments}
+        checks={files && files.get(event.txHash.toLowerCase())}
+        text={TEXT.files}
+      />
     </div>
   );
 }

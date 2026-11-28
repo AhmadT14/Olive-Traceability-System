@@ -5,7 +5,7 @@ import { formatDay } from "../../../utils/format";
 import { useLanguage } from "../language/useLanguage";
 import "./style.css";
 
-function Leg({ leg, integrity }) {
+function Leg({ leg, integrity, files }) {
   const { text: TEXT } = useLanguage();
   return (
     <div className="journey__leg">
@@ -22,6 +22,7 @@ function Leg({ leg, integrity }) {
             key={`${event.txHash}-${event.name}`}
             event={event}
             integrity={integrity}
+            files={files}
           />
         ))}
       </details>
@@ -30,7 +31,7 @@ function Leg({ leg, integrity }) {
 }
 
 // Farm to retailer, one item per stage. Stages not reached yet say so.
-export default function Journey({ events, integrity }) {
+export default function Journey({ events, integrity, files }) {
   const { text: TEXT } = useLanguage();
   const stages = buildJourney(events);
 
@@ -44,7 +45,9 @@ export default function Journey({ events, integrity }) {
             key={s.stage}
             className={`journey__stage${s.reached ? "" : " journey__stage--pending"}`}
           >
-            {s.legIn && <Leg leg={s.legIn} integrity={integrity} />}
+            {s.legIn && (
+              <Leg leg={s.legIn} integrity={integrity} files={files} />
+            )}
             <div className="journey__card">
               <div className="journey__head">
                 <span className="journey__role">{label.role}</span>
@@ -69,6 +72,7 @@ export default function Journey({ events, integrity }) {
                       key={`${event.txHash}-${event.name}`}
                       event={event}
                       integrity={integrity}
+                      files={files}
                     />
                   ))}
                 </>

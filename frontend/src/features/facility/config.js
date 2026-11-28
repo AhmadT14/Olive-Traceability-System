@@ -14,7 +14,9 @@ import {
 // The facility roles in chain order. Each one confirms receipt of a batch
 // handed over from the `from` stage, then (except the retailer) lists it for
 // the next role. `receipt` and `listing.fields` are RECORD_FIELDS keys.
-// `qr` adds the QR preview and the print label.
+// `qr` adds the QR preview and the print label. `attachments` adds the file
+// upload to the receipt and listing forms (on for every facility since
+// 2026-11-28).
 export const FACILITIES = {
   mill: {
     stage: "Mill",
@@ -27,6 +29,7 @@ export const FACILITIES = {
       save: saveMillOutgoing,
     },
     qr: true,
+    attachments: true,
   },
   storage: {
     stage: "Storage",
@@ -38,6 +41,7 @@ export const FACILITIES = {
       prepare: prepareStorageListing,
       save: saveStorageOutgoing,
     },
+    attachments: true,
   },
   exporter: {
     stage: "Exporter",
@@ -49,6 +53,7 @@ export const FACILITIES = {
       prepare: prepareExporterListing,
       save: saveExporterOutgoing,
     },
+    attachments: true,
   },
   importer: {
     stage: "Importer",
@@ -60,6 +65,7 @@ export const FACILITIES = {
       prepare: prepareImporterListing,
       save: saveImporterOutgoing,
     },
+    attachments: true,
   },
   retailer: {
     stage: "Retailer",
@@ -68,5 +74,6 @@ export const FACILITIES = {
     saveReceipt,
     listing: null,
     qr: true,
+    attachments: true,
   },
 };

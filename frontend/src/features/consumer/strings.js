@@ -121,4 +121,11 @@ export const TEXT = {
   fields: {},
   units: {},
   choices: {},
+
+  // Files attached to a record, with the result of the file check.
+  files: {
+    title: "Attached files",
+    missingFile: "not available",
+    status: { verified: "Verified", mismatch: "Changed", missing: "Missing" },
+  },
 };

@@ -7,13 +7,19 @@ function clean(value) {
 }
 
 // Builds the record sent to both prepare and save. Empty values are dropped
-// and number fields are sent as numbers.
+// and number fields are sent as numbers. `values.attachments` (from
+// AttachmentsField) is added as [{ name, sha256 }] when it has files; an
+// empty list is left out, so the record hashes as before attachments.
 export function buildRecord(fields, values) {
   const record = {};
   for (const field of fields) {
     const value = clean(values[field.name]);
     if (value === "" || value === undefined || value === null) continue;
     record[field.name] = isNumeric(field.type) ? Number(value) : value;
+  }
+  const files = values.attachments || [];
+  if (files.length) {
+    record.attachments = files.map(({ name, sha256 }) => ({ name, sha256 }));
   }
   return record;
 }

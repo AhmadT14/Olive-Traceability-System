@@ -165,6 +165,11 @@ export const TEXT = {
     delay_location: "مكان التأخير",
   },
   units: { kg: "كغم", L: "لتر", days: "يوم", min: "دقيقة" },
+  files: {
+    title: "ملفات مرفقة",
+    missingFile: "غير متوفر",
+    status: { verified: "مُتحقق منه", mismatch: "تم تغييره", missing: "مفقود" },
+  },
   // Values of select fields.
   choices: {
     checkpoint: "حاجز",

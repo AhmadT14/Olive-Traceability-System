@@ -7,6 +7,7 @@ import { useTxFlow } from "../../../wallet/useTxFlow";
 import { RECORD_FIELDS } from "../../../forms/fields";
 import { buildRecord, validateRecord } from "../../../forms/record";
 import RecordFields from "../../../forms/RecordFields";
+import AttachmentsField from "../../../forms/AttachmentsField";
 import Card from "../../../components/Card";
 import Button from "../../../components/Button";
 import AddressChip from "../../../components/AddressChip";
@@ -88,6 +89,7 @@ export default function Intake({ role }) {
   );
   const [values, setValues] = useState({});
   const [errors, setErrors] = useState({});
+  const [uploading, setUploading] = useState(false);
   const flow = useTxFlow({
     key,
     prepare: prepareReceipt,
@@ -202,8 +204,18 @@ export default function Intake({ role }) {
           }
           disabled={locked}
         />
+        {config.attachments && (
+          <AttachmentsField
+            value={formValues.attachments}
+            onChange={(list) =>
+              setValues((v) => ({ ...v, attachments: list }))
+            }
+            onBusy={setUploading}
+            disabled={locked}
+          />
+        )}
         {!pending && (
-          <Button type="submit" disabled={locked}>
+          <Button type="submit" disabled={locked || uploading}>
             {locked ? T.working : T.submit}
           </Button>
         )}

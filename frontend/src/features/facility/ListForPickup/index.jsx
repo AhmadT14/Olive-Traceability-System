@@ -7,6 +7,7 @@ import { readPendingSave, useTxFlow } from "../../../wallet/useTxFlow";
 import { RECORD_FIELDS } from "../../../forms/fields";
 import { buildRecord, validateRecord } from "../../../forms/record";
 import RecordFields from "../../../forms/RecordFields";
+import AttachmentsField from "../../../forms/AttachmentsField";
 import Card from "../../../components/Card";
 import Field from "../../../components/Field";
 import Button from "../../../components/Button";
@@ -89,6 +90,7 @@ export default function ListForPickup({ role }) {
   const [picked, setPicked] = useState("");
   const [values, setValues] = useState({});
   const [errors, setErrors] = useState({});
+  const [uploading, setUploading] = useState(false);
   const flow = useTxFlow({
     key,
     prepare: config.listing.prepare,
@@ -251,8 +253,18 @@ export default function ListForPickup({ role }) {
           }
           disabled={locked}
         />
+        {config.attachments && (
+          <AttachmentsField
+            value={formValues.attachments}
+            onChange={(list) =>
+              setValues((v) => ({ ...formValues, ...v, attachments: list }))
+            }
+            onBusy={setUploading}
+            disabled={locked}
+          />
+        )}
         {!pending && (
-          <Button type="submit" disabled={locked || !destination}>
+          <Button type="submit" disabled={locked || uploading || !destination}>
             {locked ? T.working : T.submit}
           </Button>
         )}

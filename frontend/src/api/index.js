@@ -9,6 +9,7 @@ export * from "./mill";
 export * from "./facility";
 export * from "./admin";
 export * from "./registration";
+export * from "./attachments";
 export { readableError } from "./errors";
 export {
   ApiError,

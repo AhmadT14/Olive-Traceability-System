@@ -1,3 +1,4 @@
+import { fileChecksOf } from "../../../utils/fileChecks";
 import { useParams } from "react-router-dom";
 import { getBatchChain, getBatchHistory, verifyBatch } from "../../../api";
 import { useAsync } from "../../../hooks/useAsync";
@@ -57,6 +58,7 @@ export default function Trace() {
       e.integrity.status,
     ]),
   );
+  const files = fileChecksOf(verify.data);
   const notFound = chain.error && chain.error.status === 404;
   const batch = chain.data;
 
@@ -108,7 +110,11 @@ export default function Trace() {
                 <Problem text={TEXT.trace.error} onRetry={history.reload} />
               )}
               {history.data && (
-                <Journey events={history.data.events} integrity={integrity} />
+                <Journey
+                  events={history.data.events}
+                  integrity={integrity}
+                  files={files}
+                />
               )}
             </section>
 

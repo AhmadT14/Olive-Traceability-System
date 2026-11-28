@@ -58,6 +58,9 @@ const CONFLICTS = {
     "That destination is marked as unavailable. Reload the page and pick another one.",
 };
 
+// 409 "attachment file is not stored: <sha256>" from a record prepare.
+const NOT_STORED = "attachment file is not stored";
+
 // Turns API and wallet errors into { message, fieldErrors } for the UI.
 export function readableError(err) {
   if (err && (err.code === 4001 || err.code === "ACTION_REJECTED")) {
@@ -82,11 +85,22 @@ export function readableError(err) {
         return plain(`You are not allowed to do this. ${text}`);
       case 404:
         return plain(`Not found. ${text}`);
+      case 413:
+        return plain("The file is larger than 5 MB.");
+      case 415:
+        return plain(
+          "This file type is not accepted, or the file does not match its type. Use PDF, PNG, JPEG or WebP.",
+        );
       case 429:
         return plain(
           "Too many attempts in a short time. Wait a minute and try again.",
         );
       case 409:
+        if (String(err.message).startsWith(NOT_STORED)) {
+          return plain(
+            "One of the attached files is not on the server. Remove it and attach it again.",
+          );
+        }
         if (CONFLICTS[err.message]) {
           return plain(CONFLICTS[err.message]);
         }

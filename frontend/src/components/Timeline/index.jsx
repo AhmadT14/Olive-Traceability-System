@@ -1,3 +1,5 @@
+import AttachmentList from "../AttachmentList";
+import { fileChecksOf } from "../../utils/fileChecks";
 import IntegrityBadge from "../IntegrityBadge";
 import ParticipantName from "../ParticipantName";
 import TxLink from "../TxLink";
@@ -29,24 +31,30 @@ const EVENTS = {
   ReceiptConfirmed: { title: "Receipt confirmed", actor: "newCustodian" },
 };
 
-function Details({ details }) {
-  const rows = describeRecord(details.type, details.values || {});
-  if (rows.length === 0) return null;
+function Details({ details, checks }) {
+  const values = details.values || {};
+  const rows = describeRecord(details.type, values);
   return (
-    <dl className="timeline__details">
-      {rows.map((row) => (
-        <div key={row.name} className="timeline__detail">
-          <dt>{row.label}</dt>
-          <dd>{row.value}</dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      {rows.length > 0 && (
+        <dl className="timeline__details">
+          {rows.map((row) => (
+            <div key={row.name} className="timeline__detail">
+              <dt>{row.label}</dt>
+              <dd>{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <AttachmentList files={values.attachments} checks={checks} />
+    </>
   );
 }
 
 // Batch history (GET /batches/:id/history). `verification` is the optional
 // GET /batches/:id/verify response, used for a badge on each event.
 export default function Timeline({ events, verification }) {
+  const filesByTx = fileChecksOf(verification);
   const integrityByTx = new Map(
     ((verification && verification.events) || []).map((e) => [
       e.txHash.toLowerCase(),
@@ -88,7 +96,12 @@ export default function Timeline({ events, verification }) {
                 `, saved ${formatDate(event.details.recordedAt)}`}
               , transaction <TxLink hash={event.txHash} />
             </p>
-            {event.details && <Details details={event.details} />}
+            {event.details && (
+              <Details
+                details={event.details}
+                checks={filesByTx.get(event.txHash.toLowerCase())}
+              />
+            )}
           </li>
         );
       })}

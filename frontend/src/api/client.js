@@ -40,12 +40,15 @@ export class ApiError extends Error {
   }
 }
 
+// `body` is sent as JSON. `file` ({ body, type, headers }) sends raw bytes
+// with their own Content-Type instead, for POST /attachments.
 export async function request(
   path,
-  { method = "GET", body, auth = false } = {},
+  { method = "GET", body, file, auth = false } = {},
 ) {
   const headers = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (file) Object.assign(headers, { "Content-Type": file.type }, file.headers);
+  else if (body !== undefined) headers["Content-Type"] = "application/json";
   if (auth) {
     const token = getToken();
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -54,7 +57,11 @@ export async function request(
   const res = await fetch(`${API_URL}${path}`, {
     method,
     headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: file
+      ? file.body
+      : body !== undefined
+        ? JSON.stringify(body)
+        : undefined,
   });
 
   let data = null;

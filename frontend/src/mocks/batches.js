@@ -10,6 +10,7 @@ import {
 } from "./participants";
 import { SEED_BATCHES, TAMPERED_TX } from "./seedBatches";
 import { pageOf } from "./paging";
+import { mockAttachmentStatus } from "./attachments";
 
 // A small in-memory chain plus database. Responses use the shapes from the
 // backend response schemas.
@@ -196,12 +197,23 @@ export async function verifyMock(batchId) {
       recordedAt: e.details.recordedAt,
       details: e.details.values,
       integrity: integrityOf(e),
+      attachments: (e.details.values.attachments || []).map((f) => ({
+        name: f.name,
+        sha256: String(f.sha256).toLowerCase(),
+        status: mockAttachmentStatus(f.sha256),
+      })),
     }));
-  const statuses = events.map((e) => e.integrity.status);
+  // Like the backend: every event and every file must verify.
+  const statuses = events.flatMap((e) => [
+    e.integrity.status,
+    ...e.attachments.map((f) => f.status),
+  ]);
   const integrityStatus =
     statuses.length > 0 && statuses.every((s) => s === "verified")
       ? "verified"
-      : statuses.some((s) => s === "hash_mismatch" || s === "metadata_mismatch")
+      : statuses.some((s) =>
+            ["hash_mismatch", "metadata_mismatch", "mismatch"].includes(s),
+          )
         ? "mismatch"
         : "incomplete";
   return {

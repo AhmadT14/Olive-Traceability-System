@@ -214,7 +214,9 @@ export function describeRecord(
       label: labels[f.name] || f.label,
       value: showValue(f, values[f.name], units, choices),
     }));
+  // `attachments` is a list of files, shown by components/AttachmentList.
   const extra = Object.keys(values)
+    .filter((name) => name !== "attachments")
     .filter((name) => !fields.some((f) => f.name === name))
     .map((name) => ({
       name,

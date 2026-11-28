@@ -1,0 +1,23 @@
+.attachment-list {
+  margin-block-start: var(--space-2);
+}
+.attachment-list__title {
+  margin: 0 0 var(--space-1, 0.25rem);
+  font-weight: 600;
+}
+.attachment-list__items {
+  display: grid;
+  gap: var(--space-1, 0.25rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.attachment-list__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.attachment-list__item a {
+  overflow-wrap: anywhere;
+}

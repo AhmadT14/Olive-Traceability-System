@@ -1,4 +1,5 @@
 import { describeRecord } from "../../../forms/fields";
+import AttachmentList from "../../../components/AttachmentList";
 import { TEXT } from "../strings";
 import "./style.css";
 
@@ -9,10 +10,11 @@ export default function RecordSummary({ title, event, open = false }) {
     event && event.details
       ? describeRecord(event.details.type, event.details.values)
       : [];
+  const files = event && event.details && event.details.values.attachments;
   return (
     <details className="record-summary" open={open}>
       <summary>{title}</summary>
-      {rows.length === 0 ? (
+      {rows.length === 0 && !files ? (
         <p className="record-summary__none">{TEXT.records.none}</p>
       ) : (
         <dl className="record-summary__list">
@@ -24,6 +26,7 @@ export default function RecordSummary({ title, event, open = false }) {
           ))}
         </dl>
       )}
+      <AttachmentList files={files} />
     </details>
   );
 }
