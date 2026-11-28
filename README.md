@@ -193,10 +193,11 @@ http://localhost:5173. Docker installs the packages itself, so you do not need
 or `frontend/`. Foundry (`forge`, `cast`, and `anvil`) runs inside
 Docker; it does not need to be installed on the host.
 
-Startup order is `anvil` → `deploy` → `seed` (chain roles and batch `B1`) →
-`migrate` (tables and demo participant rows) → `backend` → `frontend`.
-PostgreSQL starts before `migrate`, and Redis before `backend`. To re-run just the
-database step, for example after wiping the `postgres-data` volume:
+Startup order is `anvil` → `deploy` → `seed` (chain roles) →
+`migrate` (tables and demo participant rows) → `backend` → `demo-seed` (demo
+batches and applications) and `frontend`. PostgreSQL starts before `migrate`,
+and Redis before `backend`. To re-run just the database step, for example after
+wiping the `postgres-data` volume:
 
 ```sh
 docker compose run --rm migrate
@@ -206,8 +207,9 @@ docker compose run --rm migrate
 
 Anvil saves its chain in the `anvil-data` volume (every few seconds and on
 shutdown), so stopping and starting the stack keeps every contract, role,
-batch and transaction, in step with the database. On a restart, `deploy` and
-`seed` see the existing contracts and batch `B1` and skip themselves.
+batch and transaction, in step with the database. On a restart, `deploy`,
+`seed` and `demo-seed` see the existing contracts, roles and batches and skip
+them.
 
 If you change a contract, `deploy` stops with `The contracts changed since they
 were deployed`. Reset the chain and the database together, then start again:
@@ -237,8 +239,19 @@ manual setup.
 
 The private keys are Anvil's public dev keys (mnemonic
 `test test test test test test test test test test test junk`). Never use them
-on a real network. Batch `B1` is created by the farmer for the mill and has no
-stored record details, so `/batches/B1/verify` reports it as `incomplete`.
+on a real network.
+
+#### Demo batches
+
+`demo-seed` creates batches `DEMO-01` to `DEMO-21` through the API, so each one
+has its records in the database and its hashes on chain, and
+`/batches/:id/verify` reports every one as `verified`. Each batch is stopped at
+a different point of the journey, so every role's inbox has something in each
+section: listed, reserved, picked up, waiting for confirmation, held, and
+delivered to the retailer. `DEMO-11` has the fullest history: an attached
+harvest certificate, released reservations and delivery delays. It also files
+two registration applications: account 8 (pending, MILL) and account 9
+(rejected, STORAGE).
 
 To start only the local blockchain:
 
@@ -322,18 +335,26 @@ export BATCH_CUSTODY_ADDRESS=0x...
 bash scripts/seed.sh
 ```
 
-This registers the seven demo participants (see the table above) and creates batch `B1`. If `B1` already exists it does nothing, so running it twice is safe. It only touches the chain; store the participants' names in the database with `npm run db:seed` from `backend/` (after `npm run db:migrate`).
+This registers the seven demo participants on chain (see the table above), skipping any role already registered, so running it twice is safe. Store the participants' names in the database with `npm run db:seed` from `backend/` (after `npm run db:migrate`).
+
+Then, with the backend running, create the demo batches and applications from `backend/`:
+
+```sh
+npm run seed:demo
+```
+
+It talks to the API (`API_URL`, default `http://localhost:3000`) and Anvil (`RPC_URL`, default `http://127.0.0.1:8545`), and skips batches and applications that already exist.
 
 ### 5. Verify the chain connection
 
 With the stack running:
 
 ```sh
-curl -s http://localhost:3000/batches/B1/chain
+curl -s http://localhost:3000/batches/DEMO-01/chain
 curl -s http://localhost:3000/participants/0x70997970C51812dc3A010C7d01b50e0d17dc79C8/roles
 ```
 
-The first should show `B1` as `Listed` at stage `Farm`, waiting for a transporter; the second should list the `FARMER` role.
+The first should show `DEMO-01` as `Listed` at stage `Farm`, waiting for a transporter; the second should list the `FARMER` role.
 
 The demo uses publicly known Anvil development keys and is strictly for a local chain. Never fund or use those keys on a public or production network.
 

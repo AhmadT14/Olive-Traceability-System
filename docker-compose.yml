@@ -63,6 +63,16 @@ services:
       redis:
         condition: service_healthy
 
+  demo-seed:
+    <<: *backend
+    environment:
+      API_URL: http://backend:3000
+      RPC_URL: http://anvil:8545
+    command: ["node", "scripts/seed-demo.js"]
+    depends_on:
+      backend:
+        condition: service_started
+
   redis:
     image: redis:7-alpine
     healthcheck:

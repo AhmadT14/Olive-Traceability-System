@@ -2,7 +2,6 @@ set -e
 
 RPC=${RPC_URL:-http://anvil:8545}
 ADMIN_KEY=0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
-FARMER_KEY=0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d
 
 # Anvil dev accounts 1-7, one per role. Account 0 is the registry admin.
 # backend/scripts/seed-db.js derives the same wallets from Anvil's mnemonic and
@@ -15,16 +14,19 @@ EXPORTER_ADDR=0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc
 IMPORTER_ADDR=0x976EA74026E726554dB657fA54763abd0C3a0aa9
 RETAILER_ADDR=0x14dC79964da2C08b23698B3D3cc7Ca32193d9955
 
-b1_status="$(cast call "$BATCH_CUSTODY_ADDRESS" "batches(string)(uint8,uint8,address,address)" "B1" --rpc-url "$RPC" | head -n 1)"
-if [ "$b1_status" != "0" ]; then
-  echo "Already seeded (batch B1 exists); skipping."
-  exit 0
-fi
+# Batches are created by backend/scripts/seed-demo.js through the API, so that
+# each one has its records in the database as well as on chain.
 
 register() {
+  role="$(cast keccak "$1_ROLE")"
+  has="$(cast call "$REGISTRY_ADDRESS" "hasRole(bytes32,address)(bool)" "$role" "$2" --rpc-url "$RPC")"
+  if [ "$has" = "true" ]; then
+    echo "$1 already registered."
+    return
+  fi
   echo "Registering $1..."
   cast send "$REGISTRY_ADDRESS" "registerParticipant(address,bytes32)" \
-    "$2" "$(cast keccak "$1_ROLE")" \
+    "$2" "$role" \
     --private-key "$ADMIN_KEY" --rpc-url "$RPC" > /dev/null
 }
 
@@ -35,10 +37,5 @@ register STORAGE "$STORAGE_ADDR"
 register EXPORTER "$EXPORTER_ADDR"
 register IMPORTER "$IMPORTER_ADDR"
 register RETAILER "$RETAILER_ADDR"
-
-echo "Creating batch B1..."
-cast send "$BATCH_CUSTODY_ADDRESS" "createBatch(string,address,bytes32)" \
-  "B1" "$MILL_ADDR" "$(cast keccak "test-harvest")" \
-  --private-key "$FARMER_KEY" --rpc-url "$RPC" > /dev/null
 
 echo "Seed done."
