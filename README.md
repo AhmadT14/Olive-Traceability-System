@@ -389,11 +389,24 @@ no `outgoingDetails` for it.
 From `backend/`:
 
 ```sh
-npm test              # fast unit tests, no services needed
+npm test                  # unit tests, no services needed
+npm run test:integration  # the real app on a real _test database, chain stubbed
 npm run lint
 npm run format:check
-npm run test:e2e      # end-to-end, needs the Docker stack running
+npm run test:e2e          # end-to-end, needs the Docker stack running
 ```
+
+The Vitest tests live in `backend/tests/`: `unit/`, `integration/` and `e2e/`,
+one Vitest project each (see `backend/vitest.config.js`). The database-side unit
+tests are still in `backend/test/` and run with `node --test`; `npm test` runs
+both.
+
+The integration tests need PostgreSQL, for example `docker compose up -d postgres`.
+They use the database in `DATABASE_URL` (from the root `.env`) with `_test`
+added to its name, or `TEST_DATABASE_URL` if set. Before the run they create
+that database if it is missing, drop its schema and run every migration; before
+each test they empty every table. They refuse any database whose name does not
+end in `_test`.
 
 From `contracts/`:
 
@@ -408,9 +421,9 @@ end-to-end test.
 `npm run test:e2e` signs real transactions with Anvil's dev wallets and takes one
 batch through all six stages, checking after each step what every role sees,
 then confirms every event verifies against the chain. It also exercises login,
-the public profile, profile editing, availability, the transporter job board,
-and the admin directory. It finishes in under a minute, creates its own batch on
-every run so it can be repeated, and puts back any profile field it changes.
+job reservations, file attachments, transport delays, a tampered save, `/tx`,
+and signing up for a role. It finishes in under a minute and creates its own
+batch on every run so it can be repeated.
 Run it after `docker compose up --build` has settled. It reads `API_URL`
 (default `http://localhost:3000`) and `RPC_URL` (default
 `http://127.0.0.1:8545`) if you need to point it elsewhere. Run it only against
