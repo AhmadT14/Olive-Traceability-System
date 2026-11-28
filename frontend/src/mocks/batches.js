@@ -257,6 +257,52 @@ export async function receivedBatchesMock() {
   return { batches: list };
 }
 
+// Shape of GET /batches: batches with a saved farm record, newest first.
+export async function searchBatchesMock(filters = {}) {
+  await wait();
+  refresh();
+  const { query = "", stage = "", harvestFrom = "", harvestTo = "" } = filters;
+  const day = /^\d{4}-\d{2}-\d{2}$/;
+  const bad = [harvestFrom, harvestTo].some((d) => d && !day.test(d));
+  if (String(query).length > 100 || bad) {
+    throw new ApiError(400, "invalid search");
+  }
+  const text = String(query).trim().toLowerCase();
+  const list = [];
+  for (const [batchId, { chain, events }] of batches) {
+    const created = events.find((e) => e.name === "BatchCreated");
+    if (!created || !created.details) continue;
+    const values = created.details.values;
+    const farmer = created.args.farmer;
+    const name = profileMock(farmer)?.name ?? null;
+    const harvestDate = values.harvest_date || null;
+    const found =
+      !text ||
+      [batchId, values.olive_type, name].some((v) =>
+        String(v || "").toLowerCase().includes(text),
+      );
+    if (!found) continue;
+    if (stage && chain.stage !== stage) continue;
+    if (harvestFrom && (!harvestDate || harvestDate < harvestFrom)) continue;
+    if (harvestTo && (!harvestDate || harvestDate > harvestTo)) continue;
+    list.push({
+      block: created.blockNumber,
+      batch: {
+        batchId,
+        farmer: { address: farmer, name },
+        oliveType: values.olive_type ?? null,
+        harvestDate,
+        quantity: values.quantity ?? null,
+        stage: chain.stage,
+        status: chainOf(chain).status,
+        recordedAt: created.details.recordedAt,
+      },
+    });
+  }
+  list.sort((a, b) => b.block - a.block);
+  return { batches: list.map((x) => x.batch) };
+}
+
 // Every saved transport delivery record, for the admin delay routes:
 // [{ batchId, txHash, transporter, values, recordedAt }].
 export function mockDeliveries() {

@@ -78,6 +78,7 @@ export const TEXT = {
     participantUnit: { one: "participant", other: "participants" },
     links: [
       { to: "/admin/participants", label: "Participants" },
+      { to: "/admin/batches", label: "All batches" },
       { to: "/admin/applications", label: "Applications" },
       { to: "/admin/delays", label: "Transport delays" },
       { to: "/admin/role-history", label: "Role history" },

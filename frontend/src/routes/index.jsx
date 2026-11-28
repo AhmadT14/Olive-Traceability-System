@@ -40,6 +40,7 @@ const RoleChange = lazy(() => import("../features/admin/RoleChange"));
 const Applications = lazy(() => import("../features/admin/Applications"));
 const Delays = lazy(() => import("../features/admin/Delays"));
 const RoleHistory = lazy(() => import("../features/admin/RoleHistory"));
+const AllBatches = lazy(() => import("../features/admin/AllBatches"));
 const ApplicationReview = lazy(
   () => import("../features/admin/ApplicationReview"),
 );
@@ -71,6 +72,7 @@ const PAGES = {
   "/admin/applications": <Applications />,
   "/admin/delays": <Delays />,
   "/admin/role-history": <RoleHistory />,
+  "/admin/batches": <AllBatches />,
   ...Object.fromEntries(
     facilityRoles.map((role) => [
       `/${role}`,

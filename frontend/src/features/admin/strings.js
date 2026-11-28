@@ -72,6 +72,34 @@ export const TEXT = {
     another: "Register another",
   },
 
+  batches: {
+    title: "All batches",
+    intro:
+      "Every batch whose farm record was saved, newest first, with where it is now.",
+    search: "Search",
+    searchHint: "Batch ID, olive variety or farm name",
+    stage: "Stage",
+    anyStage: "Any stage",
+    harvestFrom: "Harvest date from",
+    harvestTo: "Harvest date to",
+    badRange: "The start date is after the end date.",
+    clear: "Clear filters",
+    refresh: "Refresh",
+    loading: "Loading batches",
+    empty: "No batches yet.",
+    noMatch: "No batch matches these filters.",
+    count: (n) => (n === 1 ? "1 batch" : `${n} batches`),
+    columns: {
+      batch: "Batch ID",
+      farm: "Farm",
+      variety: "Olive variety",
+      harvest: "Harvest date",
+      quantity: "Quantity",
+      stage: "Stage",
+      status: "Status",
+    },
+  },
+
   history: {
     title: "Role history",
     intro:

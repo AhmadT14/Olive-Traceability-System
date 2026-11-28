@@ -7,10 +7,24 @@ import {
   prepareBatchMock,
   saveBatchMock,
   prepareReceiptMock,
+  searchBatchesMock,
 } from "../mocks/batches";
 import { rememberParticipants } from "./participants";
 
 const enc = encodeURIComponent;
+
+// Batch search, newest first: { batches: [{ batchId, farmer: { address,
+// name }, oliveType, harvestDate, quantity, stage, status, recordedAt }] }.
+// Filters, all optional: query (part of the batch id, olive type or farm
+// name), stage, harvestFrom and harvestTo (YYYY-MM-DD, inclusive). Only
+// batches whose farm record was saved are listed. Used on the admin page.
+export async function searchBatches(filters = {}) {
+  if (USE_MOCKS) return searchBatchesMock(filters);
+  const query = new URLSearchParams(
+    Object.entries(filters).filter(([, v]) => v !== "" && v != null),
+  ).toString();
+  return request(`/batches${query ? `?${query}` : ""}`);
+}
 
 export async function getBatchChain(batchId) {
   if (USE_MOCKS) return chainMock(batchId);
