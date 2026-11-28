@@ -1,5 +1,6 @@
 import { test, beforeEach } from "vitest";
 import assert from "node:assert/strict";
+import { profileFor } from "../support/profiles.js";
 import { stubModule, stubReader } from "../support/stubModule.js";
 
 const reader = stubReader();
@@ -23,7 +24,7 @@ const APPLICANT = "0xAAAA000000000000000000000000000000000001";
 const ADMIN = "0xBBBB000000000000000000000000000000000002";
 const TX = `0x${"1".repeat(64)}`;
 const CREATED = new Date(Date.UTC(2026, 10, 9));
-const profile = { name: "Olive Grove", location: "Jenin" };
+const profile = profileFor("FARMER");
 
 const row = (overrides = {}) => ({
   id: 4,
@@ -94,7 +95,10 @@ test("a second pending application from one wallet is a conflict", async () => {
     throw Object.assign(new Error("duplicate"), { code: "23505" });
   };
   await assert.rejects(
-    submitApplication({ address: APPLICANT }, { role: "MILL", profile }),
+    submitApplication(
+      { address: APPLICANT },
+      { role: "MILL", profile: profileFor("MILL") },
+    ),
     {
       status: 409,
       message: "an application is already pending for this wallet",
@@ -190,4 +194,40 @@ test("an invalid application id is a bad request", async () => {
     rejectApplication({ address: ADMIN }, "abc", { reason: "x" }),
     { status: 400, message: "invalid application id" },
   );
+});
+
+test("every profile field and role detail is required and must not be blank", async () => {
+  const { profileSchema, profileDetailsSchemas } =
+    await import("../../src/validation/participant.schemas.js");
+  for (const [role, schema] of Object.entries(profileDetailsSchemas)) {
+    const full = profileFor(role);
+    assert.ok(profileSchema.safeParse(full).success, role);
+    assert.ok(schema.safeParse(full.details).success, role);
+    for (const field of [
+      "name",
+      "contactPhone",
+      "email",
+      "address",
+      "location",
+      "details",
+    ]) {
+      for (const value of [undefined, "", "   "]) {
+        assert.equal(
+          profileSchema.safeParse({ ...full, [field]: value }).success,
+          false,
+          `${role} profile accepted ${field}=${JSON.stringify(value)}`,
+        );
+      }
+    }
+    for (const key of Object.keys(full.details)) {
+      const blank = typeof full.details[key] === "number" ? 0 : "  ";
+      for (const value of [undefined, "", blank]) {
+        assert.equal(
+          schema.safeParse({ ...full.details, [key]: value }).success,
+          false,
+          `${role} details accepted ${key}=${JSON.stringify(value)}`,
+        );
+      }
+    }
+  }
 });

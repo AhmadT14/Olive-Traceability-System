@@ -5,6 +5,7 @@ import { Interface, id } from "ethers";
 import { eventArgsToObject } from "../../src/chain/eventArgs.js";
 import { AppError } from "../../src/errors.js";
 import { buildRoleProfile } from "../../src/services/roleProfile.js";
+import { PROFILE_DETAILS } from "../support/profiles.js";
 
 const custody = new Interface(
   JSON.parse(
@@ -62,13 +63,13 @@ test("buildRoleProfile writes only the fields that were sent", () => {
   const { updates } = buildRoleProfile(MILL, "MILL", {
     name: "Al-Salam Olive Mill",
     location: "Jenin",
-    details: { processingCapacity: 5000 },
+    details: PROFILE_DETAILS.MILL,
   });
 
   assert.deepEqual(updates, {
     name: "Al-Salam Olive Mill",
     location: "Jenin",
-    details: { processingCapacity: 5000 },
+    details: PROFILE_DETAILS.MILL,
   });
 });
 
@@ -78,15 +79,14 @@ test("buildRoleProfile keeps the stored details of an earlier role", () => {
     "MILL",
     {
       name: "Al-Salam Olive Mill",
-      details: { processingCapacity: 5000 },
+      details: PROFILE_DETAILS.MILL,
     },
     { farmName: "Al-Salam Farm", certificationDetails: "organic" },
   );
 
   assert.deepEqual(updates.details, {
     farmName: "Al-Salam Farm",
-    certificationDetails: "organic",
-    processingCapacity: 5000,
+    ...PROFILE_DETAILS.MILL,
   });
 });
 

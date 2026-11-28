@@ -9,6 +9,7 @@ import {
   updateAvailabilitySchema,
   updateProfileSchema,
 } from "../src/validation/participant.schemas.js";
+import { PROFILE_DETAILS } from "../tests/support/profiles.js";
 import {
   pageOf,
   parseJobStatusQuery,
@@ -74,17 +75,23 @@ test("parseMineQuery accepts only true, false or nothing", () => {
 
 test("profile details of a wallet with several roles keep every role's keys", () => {
   const details = {
-    farmName: "Olive Grove",
-    vehicleDetails: "refrigerated truck",
-    licenseDetails: "TR-1",
+    ...PROFILE_DETAILS.FARMER,
+    ...PROFILE_DETAILS.TRANSPORTER,
   };
   const result = profileDetailsSchemaForRoles(["FARMER", "TRANSPORTER"]).parse(
     details,
   );
   assert.deepEqual(result, details);
-  assert.deepEqual(profileDetailsSchemaForRoles(["FARMER"]).parse(details), {
-    farmName: "Olive Grove",
-  });
+  assert.deepEqual(
+    profileDetailsSchemaForRoles(["FARMER"]).parse(details),
+    PROFILE_DETAILS.FARMER,
+  );
+  assert.equal(
+    profileDetailsSchemaForRoles(["FARMER", "TRANSPORTER"]).safeParse(
+      PROFILE_DETAILS.FARMER,
+    ).success,
+    false,
+  );
   assert.equal(
     profileDetailsSchemaForRoles(["FARMER", "MILL"]).safeParse({
       processingCapacity: false,

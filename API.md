@@ -98,12 +98,12 @@ These change the caller's own record and need a bearer token. They do not involv
 
 | Method and path | Body | Purpose |
 | --- | --- | --- |
-| `PATCH /me/profile` | Any of `name`, `contactPhone`, `email`, `address`, `location`, `details` (at least one) | Updates the sent fields and leaves the rest. `details` is merged into the stored details key by key, then validated against the keys of every role the participant holds (see [Profile details keys](#profile-details-keys)); keys that belong to none of them are dropped. Returns the same shape as `GET /me/profile`. `422` for an invalid field. `availability` is not accepted here. |
+| `PATCH /me/profile` | Any of `name`, `contactPhone`, `email`, `address`, `location`, `details` (at least one) | Updates the sent fields and leaves the rest. A sent field must not be empty or only spaces, and `email` must be a valid address. `details` is merged into the stored details key by key, then validated against the keys of every role the participant holds (see [Profile details keys](#profile-details-keys)); keys that belong to none of them are dropped. After the merge every key of every held role must be present, so a profile with missing keys must send them before any other detail can change. Returns the same shape as `GET /me/profile`. `422` for an invalid field. `availability` is not accepted here. |
 | `PATCH /me/availability` | `{ "availability": "available" \| "unavailable" }` | Sets availability. Returns `{ address, availability }`. `422` for any other value. See below for what it affects. |
 
 ### Profile details keys
 
-`details` holds the role-specific profile fields. Keys are camelCase, and that is final. Every key is optional. Text fields are strings; a capacity may be a string or a number.
+`details` holds the role-specific profile fields. Keys are camelCase, and that is final. Every key of the role is required and must not be empty or only spaces; a missing or blank key is a `422`. Text fields are strings; a capacity is a number or a numeric string greater than 0.
 
 | Role | Keys |
 | --- | --- |
@@ -117,7 +117,7 @@ These change the caller's own record and need a bearer token. They do not involv
 
 With `PATCH /me/profile`, a wallet with several roles may use the keys of all of them. When the admin registers a participant, `profile.details` is checked against the role being registered, then merged into the stored `details` key by key, so registering a second role keeps the keys of the first.
 
-The name keys (`farmName`, `facilityName`, `companyName`, `businessName`) are optional and no route uses them: only `GET /me/profile` returns `details`. `profile.name` is the participant's business or facility name, and it is what every other route shows. A client may leave the name keys out. They stay accepted, so existing profiles keep working.
+The name keys (`farmName`, `facilityName`, `companyName`, `businessName`) are required like the other keys, but no route reads them: only `GET /me/profile` returns `details`. `profile.name` is the participant's business or facility name, and it is what every other route shows.
 
 ### Job reservation
 
@@ -160,7 +160,7 @@ A wallet with no role can ask to join. Any signed-in wallet submits one applicat
 
 | Method and path | Auth | Body | Purpose |
 | --- | --- | --- | --- |
-| `POST /registration-applications` | Bearer | `{ role, profile }` | Submits an application (`201`). `role` is one of `FARMER`, `TRANSPORTER`, `MILL`, `STORAGE`, `EXPORTER`, `IMPORTER`, `RETAILER`; `profile` is the registration profile of `confirm-role-change` (`name` required; `contactPhone`, `email`, `address`, `location`, `availability` and role `details` optional; `details` are checked against the role, `422` if invalid). `409` if the wallet already holds the role (`wallet already has this role`) or already has a pending application (`an application is already pending for this wallet`). After a rejection the wallet may apply again. |
+| `POST /registration-applications` | Bearer | `{ role, profile }` | Submits an application (`201`). `role` is one of `FARMER`, `TRANSPORTER`, `MILL`, `STORAGE`, `EXPORTER`, `IMPORTER`, `RETAILER`; `profile` is the registration profile of `confirm-role-change` (`name`, `contactPhone`, `email`, `address`, `location` and role `details` required and non-empty, `availability` optional; `details` must hold every key of the role, `422` if anything is missing or invalid). `409` if the wallet already holds the role (`wallet already has this role`) or already has a pending application (`an application is already pending for this wallet`). After a rejection the wallet may apply again. |
 | `POST /admin/registration-applications/:id/prepare-approval` | Bearer (admin) | None | Prepares the registry transaction that grants the applicant the role. `403` for a non-admin, `404` for an unknown application, `409` if it is not pending (`application is already approved` or `application is already rejected`) or the wallet already holds the role. |
 | `POST /admin/registration-applications/:id/approve` | Bearer (admin) | `{ txHash }` | After the admin's wallet sends the transaction: checks the mined `RoleGranted` event like `confirm-role-change`, saves the profile from the application and marks it `approved` with `reviewedBy`. Same errors as `prepare-approval`, plus those of `confirm-role-change`. Calling it again after a failure is safe. |
 | `POST /admin/registration-applications/:id/reject` | Bearer (admin) | `{ reason }` (1 to 1000 characters) | Marks the application `rejected` with `rejectionReason` and `reviewedBy`. No transaction. `403`, `404` and `409` as above. |
@@ -193,13 +193,13 @@ Drafts: before answering, every batch prepare route above (not the role change, 
 
 If the save call never arrives (for example the browser closed after the transaction was mined), the backend saves the details itself: every `RECONCILE_INTERVAL_MS` (default 30000; `0` turns it off) it looks for each pending draft's mined event (same batch, `dataHash` and wallet), runs the same checks on the mined transaction as the save route, saves the details and marks the draft `confirmed`. It does not check the current chain state, because the batch may have moved on since. A draft with no matching event, or whose save keeps failing, becomes `failed` with a `failureReason` after `PENDING_SAVE_MAX_AGE_HOURS` (default 24). A later save call for a record that is already saved returns `409`.
 
-Record fields are optional except where stated. Quantity fields (`quantity`, `quantity_received`, `quantity_shipped`, `quantity_released`, `quantity_picked_up`, `quantity_delivered`, `output_quantity`) accept a number or a numeric string and are rounded to two decimal places before hashing, so `12.5`, `"12.5"` and `"12.50"` produce the same hash. The field names are snake_case because they are part of the canonical hash input.
+Every record field listed below is required, except `notes`, `farm_notes`, `attachments` and the three delay fields. A required text field must not be empty or only spaces; a missing or blank field is a `422`, on the prepare route and on the save route alike. Quantity fields (`quantity`, `quantity_received`, `quantity_shipped`, `quantity_released`, `quantity_picked_up`, `quantity_delivered`, `output_quantity`) accept a number or a numeric string greater than 0 (`""`, `0`, negatives and non-numbers are a `422`) and are rounded to two decimal places before hashing, so `12.5`, `"12.5"` and `"12.50"` produce the same hash. `expected_duration` is a whole number above 0. The field names are snake_case because they are part of the canonical hash input.
 
-- Farm: `harvest_date`, `location` and `olive_type` (all three required and non-empty), `quantity`, `cultivation_method`, `irrigation_method`, `fertilizer_details`, `pesticide_details`, `harvesting_method`, `quality_details`, `farm_notes`.
+- Farm: `harvest_date`, `location`, `olive_type`, `quantity`, `cultivation_method`, `irrigation_method`, `fertilizer_details`, `pesticide_details`, `harvesting_method`, `quality_details`, `farm_notes`.
 - Mill outgoing: `pressing_date`, `extraction_method`, `output_quantity`, `oil_quality`, `packaging_details`, `qr_code_reference`, `notes`.
 - Storage outgoing: `quantity_released`, `storage_end_date`, `product_condition`, `packaging_condition`, `loading_details`, `notes`.
 - Transport pickup: `truck_details`, `quantity_picked_up`, `loading_details`, `transport_conditions`, `notes`, and `pickup_condition` plus `olive_condition` for olives, or `oil_condition` plus `packaging_condition` for oil.
-- Transport delivery: `quantity_delivered`, `unloading_details`, `transport_conditions`, `notes`, `delay_minutes`, `delay_reason`, `delay_location`, plus `olive_condition` for olives, or `oil_condition` and `packaging_condition` for oil. `delay_minutes` is a whole number of 0 or more, and `delay_reason` is one of `checkpoint`, `road_closure` or `other`. The three delay fields are added to the hash only when at least one of them is set, so a delivery without them hashes as it did before they existed.
+- Transport delivery: `quantity_delivered`, `unloading_details`, `transport_conditions`, `notes`, `delay_minutes`, `delay_reason`, `delay_location`, plus `olive_condition` for olives, or `oil_condition` and `packaging_condition` for oil. `delay_minutes` is a whole number of 0 or more, and `delay_reason` is one of `checkpoint`, `road_closure` or `other`. When `delay_minutes` is above 0, `delay_reason` and a non-empty `delay_location` are required. The three delay fields are added to the hash only when at least one of them is set, so a delivery without them hashes as it did before they existed.
 - Mill receipt (olive intake): `arrival_condition`, `quantity_received`, `olive_quality`, `storage_condition`, `notes`.
 - Storage receipt: `quantity_received`, `storage_start_date`, integer `expected_duration` (in days), `conditions`, `product_condition`, `notes`.
 - Exporter receipt: `quantity_received`, `shipment_arrival_details`, `received_product_details`, `product_condition`, `notes`.
@@ -229,7 +229,7 @@ These routes require a bearer token. The `txHash` must refer to a successful on 
 | `POST /batches/:id/storage-outgoing` | Save storage outgoing details after listing. Body: `txHash` and storage outgoing fields. |
 | `POST /batches/:id/exporter-outgoing` | Save exporter outgoing details after listing. Body: `txHash` and exporter outgoing fields. |
 | `POST /batches/:id/importer-outgoing` | Save importer outgoing details after listing. Body: `txHash` and importer outgoing fields. |
-| `POST /admin/participants/confirm-role-change` | Confirm a submitted role transaction. Body for registration includes `address`, `role`, `action: "register"`, `txHash`, and `profile`; revocation omits `profile`. Registration profile requires `name`, with optional shared fields `contactPhone`, `email`, `address`, `location`, `availability`, and role-specific validated `details`, merged into any stored `details` key by key (a key sent again replaces the stored value; other stored keys are kept). |
+| `POST /admin/participants/confirm-role-change` | Confirm a submitted role transaction. Body for registration includes `address`, `role`, `action: "register"`, `txHash`, and `profile`; revocation omits `profile`. Registration profile requires `name`, `contactPhone`, `email`, `address`, `location` and the role's `details` with every key of that role (see [Profile details keys](#profile-details-keys)), all non-empty; `availability` is optional. `details` are merged into any stored `details` key by key (a key sent again replaces the stored value; other stored keys are kept). |
 
 Record saving can return `409` if the chain event, caller, current batch state, destination, record hash, or corresponding off chain workflow state does not match, or if the record was already saved. Record details are not saved until validation succeeds.
 
@@ -274,7 +274,7 @@ curl -X POST http://localhost:3000/auth/nonce \
 Then call a protected endpoint with the resulting token:
 
 ```sh
-curl http://localhost:3000/batches/B1/destinations \
+curl http://localhost:3000/batches/DEMO-05/destinations \
   -H 'Authorization: Bearer <token>'
 ```
 

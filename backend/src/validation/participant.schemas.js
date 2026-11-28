@@ -1,51 +1,60 @@
 import { z } from "zod";
+import { quantitySchema } from "./common.schemas.js";
+
+const filled = (max) =>
+  z
+    .string()
+    .max(max)
+    .refine((value) => value.trim().length > 0, "must not be empty");
+
+const text = filled(5000);
 
 export const profileDetailsSchemas = {
   FARMER: z.object({
-    farmName: z.string().max(255).optional(),
-    certificationDetails: z.string().optional(),
+    farmName: filled(255),
+    certificationDetails: text,
   }),
   TRANSPORTER: z.object({
-    companyName: z.string().max(255).optional(),
-    vehicleDetails: z.string().optional(),
-    licenseDetails: z.string().optional(),
+    companyName: filled(255),
+    vehicleDetails: text,
+    licenseDetails: text,
   }),
   MILL: z.object({
-    facilityName: z.string().max(255).optional(),
-    processingCapacity: z.union([z.string(), z.number()]).optional(),
-    certificationDetails: z.string().optional(),
+    facilityName: filled(255),
+    processingCapacity: quantitySchema,
+    certificationDetails: text,
   }),
   STORAGE: z.object({
-    facilityName: z.string().max(255).optional(),
-    storageCapacity: z.union([z.string(), z.number()]).optional(),
-    storageConditions: z.string().optional(),
-    certificationDetails: z.string().optional(),
+    facilityName: filled(255),
+    storageCapacity: quantitySchema,
+    storageConditions: text,
+    certificationDetails: text,
   }),
   EXPORTER: z.object({
-    companyName: z.string().max(255).optional(),
-    exportLicenseDetails: z.string().optional(),
-    destinationMarkets: z.string().optional(),
+    companyName: filled(255),
+    exportLicenseDetails: text,
+    destinationMarkets: text,
   }),
   IMPORTER: z.object({
-    businessName: z.string().max(255).optional(),
-    importLicenseDetails: z.string().optional(),
-    distributionDetails: z.string().optional(),
+    businessName: filled(255),
+    importLicenseDetails: text,
+    distributionDetails: text,
   }),
   RETAILER: z.object({
-    businessName: z.string().max(255).optional(),
-    retailLicenseDetails: z.string().optional(),
-    businessType: z.string().max(128).optional(),
+    businessName: filled(255),
+    retailLicenseDetails: text,
+    businessType: filled(128),
   }),
 };
 
 export const profileSchema = z.object({
   name: z.string().trim().min(1).max(255),
-  contactPhone: z.string().max(64).optional(),
-  email: z.string().email().max(255).optional(),
-  address: z.string().optional(),
-  location: z.string().max(255).optional(),
+  contactPhone: filled(64),
+  email: z.string().email().max(255),
+  address: text,
+  location: filled(255),
   availability: z.string().max(32).optional(),
-  details: z.record(z.string(), z.unknown()).optional(),
+  details: z.record(z.string(), z.unknown()),
 });
 
 const availabilityValues = ["available", "unavailable"];

@@ -24,7 +24,18 @@ async function signupAndRoles() {
     JSON.stringify(applicant),
   );
 
-  const profile = { name: `E2E Mill ${wallet.address.slice(2, 8)}` };
+  const profile = {
+    name: `E2E Mill ${wallet.address.slice(2, 8)}`,
+    contactPhone: "+970 59 000 0099",
+    email: "e2e-mill@example.test",
+    address: "Industrial zone 4",
+    location: "Jenin",
+    details: {
+      facilityName: "E2E Mill",
+      processingCapacity: 3000,
+      certificationDetails: "ISO 22000",
+    },
+  };
   const applied = await asApplicant("POST", "/registration-applications", {
     role: "MILL",
     profile,

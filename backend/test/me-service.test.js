@@ -2,6 +2,7 @@ import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { id } from "ethers";
 import { stubModule, stubReader } from "./support/stubModule.js";
+import { PROFILE_DETAILS } from "../tests/support/profiles.js";
 
 const reader = stubReader();
 const eventsRepo = stubModule("db/repositories/batchEvent.repository.js", [
@@ -81,7 +82,11 @@ test("updateMyProfile keeps the details of every role the wallet holds", async (
   roles = ["FARMER", "TRANSPORTER"];
   profile = {
     name: "Olive Farm",
-    details: { farmName: "Old name", vehicleDetails: "refrigerated truck" },
+    details: {
+      ...PROFILE_DETAILS.FARMER,
+      ...PROFILE_DETAILS.TRANSPORTER,
+      farmName: "Old name",
+    },
   };
   await updateMyProfile(user, { details: { farmName: "New name" } });
   assert.deepEqual(writes, [
@@ -89,8 +94,9 @@ test("updateMyProfile keeps the details of every role the wallet holds", async (
       ME.toLowerCase(),
       {
         details: {
+          ...PROFILE_DETAILS.FARMER,
+          ...PROFILE_DETAILS.TRANSPORTER,
           farmName: "New name",
-          vehicleDetails: "refrigerated truck",
         },
       },
     ],
@@ -98,9 +104,15 @@ test("updateMyProfile keeps the details of every role the wallet holds", async (
 });
 
 test("updateMyProfile drops detail keys that belong to no held role", async () => {
-  profile = { name: "Olive Farm", details: { storageCapacity: 50 } };
+  profile = {
+    name: "Olive Farm",
+    details: { ...PROFILE_DETAILS.FARMER, storageCapacity: 50 },
+  };
   await updateMyProfile(user, { details: { farmName: "Grove" } });
-  assert.deepEqual(writes[0][1].details, { farmName: "Grove" });
+  assert.deepEqual(writes[0][1].details, {
+    ...PROFILE_DETAILS.FARMER,
+    farmName: "Grove",
+  });
 });
 
 test("updateMyProfile leaves details alone when they are not sent", async () => {
