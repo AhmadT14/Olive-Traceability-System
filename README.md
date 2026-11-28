@@ -394,7 +394,11 @@ npm run test:integration  # the real app on a real _test database, chain stubbed
 npm run lint
 npm run format:check
 npm run test:e2e          # end-to-end, needs the Docker stack running
+npm run docs:openapi      # rebuild openapi.json after a route or schema change
 ```
+
+The API docs are at `http://localhost:3000/docs` (Swagger UI) and
+`http://localhost:3000/openapi.json` while the backend runs.
 
 The Vitest tests live in `backend/tests/`: `unit/`, `integration/` and `e2e/`,
 one Vitest project each (see `backend/vitest.config.js`). The database-side unit

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "node src/server.js",
     "sync:abis": "node scripts/sync-abis.js ../contracts/out",
+    "docs:openapi": "node scripts/openapi.js",
     "test": "vitest run --project unit && node --test --experimental-test-module-mocks \"test/**/*.test.js\"",
     "format:write": "prettier --write \"src/**/*.js\" \"test/**/*.js\" \"tests/**/*.js\" vitest.config.js",
     "format:check": "prettier --check \"src/**/*.js\" \"test/**/*.js\" \"tests/**/*.js\" vitest.config.js",
@@ -36,6 +37,7 @@
     "prom-client": "^15.1.3",
     "rate-limit-redis": "^4.3.1",
     "redis": "^5.12.4",
+    "swagger-ui-express": "^5.0.1",
     "zod": "^4.6.5"
   },
   "devDependencies": {

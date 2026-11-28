@@ -24,6 +24,7 @@ import signupRoutes from "./api/routes/signup.routes.js";
 import searchRoutes from "./api/routes/search.routes.js";
 import attachmentsRoutes from "./api/routes/attachments.routes.js";
 import healthRoutes from "./api/routes/health.routes.js";
+import docsRoutes from "./api/routes/docs.routes.js";
 import { errorHandler, notFoundHandler } from "./api/errorHandler.js";
 import { allowOrigins } from "./api/cors.js";
 import { recordRequestMetrics } from "./api/requestMetrics.js";
@@ -41,6 +42,7 @@ export function createApp({ redis = null } = {}) {
   app.use(express.json());
 
   app.use(healthRoutes);
+  app.use(docsRoutes);
   app.use(chainRoutes);
   app.use(participantsRoutes);
   app.use(txRoutes);
