@@ -1,7 +1,7 @@
 # Requests from the frontend
 
 What the frontend still needs from the backend, sorted by priority.
-Last updated: 2026-11-27.
+Last updated: 2026-11-28.
 
 Priority:
 - **High**: blocks a frontend phase. Nothing is blocked right now.
@@ -30,7 +30,22 @@ Who owns what:
 
 ## Smart contract and chain
 
-Nothing open.
+### Medium: Anvil's clock falls behind after a restart
+
+- **Now:** Anvil runs with `--state /data/state.json`. After Docker or the
+  computer restarts, it continues its clock from the last saved block, not
+  from the real time. Seen 2026-11-28: a delivery saved in the database at
+  17:01 UTC was mined in a block dated the day before at 12:08 UTC, about
+  29 hours behind.
+- **Effect:** every time read from the chain is wrong: role history, the
+  farmer's batch dates, and the 48 hour reservation deadline
+  (`reservedUntil`), which then runs out later than it says.
+- **Ask:** set the chain time to the real time when Anvil starts (for
+  example `evm_setNextBlockTimestamp` with the current time, then
+  `evm_mine`, in the start command), or another way you prefer.
+- **Workaround now:** after each start, run
+  `docker compose exec anvil sh -c 'cast rpc evm_setNextBlockTimestamp $(date +%s) && cast rpc evm_mine'`.
+- **Needed by:** the demo (10g).
 
 ## Done
 
