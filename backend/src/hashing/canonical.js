@@ -1,5 +1,5 @@
 import { keccak256, toUtf8Bytes } from "ethers";
-import { HASH_FIELDS } from "./fields.js";
+import { HASH_FIELDS, OPTIONAL_HASH_FIELDS } from "./fields.js";
 
 const DECIMAL_FIELDS = new Set([
   "quantity",
@@ -47,6 +47,10 @@ export function canonicalValues(stageKey, record) {
     throw new Error(`hashing: no field list defined for stage "${stageKey}"`);
   }
   const values = fields.map((field) => normalizeValue(field, record[field]));
+  const optional = (OPTIONAL_HASH_FIELDS[stageKey] ?? []).map((field) =>
+    normalizeValue(field, record[field]),
+  );
+  if (optional.some((value) => value !== "")) values.push(...optional);
   const attachments = canonicalAttachments(record.attachments);
   return attachments.length === 0 ? values : [...values, attachments];
 }

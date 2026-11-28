@@ -40,9 +40,6 @@ export const HASH_FIELDS = {
     "unloading_details",
     "transport_conditions",
     "notes",
-    "delay_minutes",
-    "delay_reason",
-    "delay_location",
   ],
   transporter_oil_outgoing: [
     "quantity_delivered",
@@ -51,9 +48,6 @@ export const HASH_FIELDS = {
     "unloading_details",
     "transport_conditions",
     "notes",
-    "delay_minutes",
-    "delay_reason",
-    "delay_location",
   ],
 
   // confirmReceipt by a mill -> intakeDataHash (mill_olive_records)
@@ -139,4 +133,11 @@ export const HASH_FIELDS = {
     "product_condition",
     "notes",
   ],
+};
+
+const DELAY_FIELDS = ["delay_minutes", "delay_reason", "delay_location"];
+
+export const OPTIONAL_HASH_FIELDS = {
+  transporter_olive_outgoing: DELAY_FIELDS,
+  transporter_oil_outgoing: DELAY_FIELDS,
 };
