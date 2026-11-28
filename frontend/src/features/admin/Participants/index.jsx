@@ -72,6 +72,9 @@ const COLUMNS = [
             {T.revoke}
           </Link>
         )}
+        <Link to={withAddress("/admin/role-history", p.address)}>
+          {T.history}
+        </Link>
         <SignOutWallet
           address={p.address}
           name={p.name || T.noName}

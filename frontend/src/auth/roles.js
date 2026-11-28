@@ -34,6 +34,7 @@ export const ROLE_NAV = {
     { path: "/admin/delays", label: "Delays" },
     { path: "/admin/participants/new", label: "Register participant" },
     { path: "/admin/participants/revoke", label: "Revoke a role" },
+    { path: "/admin/role-history", label: "Role history" },
   ],
   farmer: [
     { path: "/farmer", label: "Overview" },

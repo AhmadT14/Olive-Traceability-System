@@ -1,6 +1,7 @@
 import { ApiError } from "../api/client";
 import { mockCaller, mockRoles } from "./auth";
 import {
+  addMockRoleChange,
   isMockAvailable,
   participantsWithRole,
   profileMock,
@@ -476,10 +477,20 @@ const APPLY = {
     return true;
   },
   // Registry grantRole and revokeRole. No batch is involved.
-  role(action) {
+  role(action, event) {
     const roles = mockRoles(action.address).filter((r) => r !== action.role);
     if (action.action === "register") roles.push(action.role);
     setMockRoles(action.address, roles);
+    const { txHash, blockNumber } = event("RoleChange", {});
+    addMockRoleChange({
+      action: action.action === "register" ? "granted" : "revoked",
+      role: action.role,
+      address: action.address,
+      by: mockCaller(),
+      txHash,
+      blockNumber,
+      at: new Date().toISOString(),
+    });
     return true;
   },
   listing(action, event, batch) {

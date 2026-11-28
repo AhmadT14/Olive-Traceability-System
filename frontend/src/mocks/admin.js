@@ -12,6 +12,7 @@ import {
   MOCK_ACCOUNTS,
   directoryMock,
   mockRoles,
+  mockRoleChanges,
   saveMockProfile,
   storedProfile,
 } from "./participants";
@@ -151,6 +152,19 @@ export async function delaysMock({ reason, minMinutes, transporter } = {}) {
       recordedAt: d.recordedAt,
     }));
   return { delays };
+}
+
+// Shape of GET /admin/role-changes, newest first, optionally one wallet.
+export async function roleChangesMock(address) {
+  await wait();
+  requireAdmin();
+  if (address && !ADDRESS.test(address)) {
+    throw new ApiError(400, "invalid address");
+  }
+  const changes = mockRoleChanges()
+    .filter((c) => !address || c.address.toLowerCase() === address.toLowerCase())
+    .reverse();
+  return { changes };
 }
 
 // Shape of GET /admin/participants.

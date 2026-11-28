@@ -5,6 +5,7 @@ import {
   batchStatsMock,
   delayStatsMock,
   delaysMock,
+  roleChangesMock,
   signOutParticipantMock,
   prepareRoleChangeMock,
   confirmRoleChangeMock,
@@ -45,6 +46,16 @@ export async function getDelays(filters = {}) {
     Object.entries(filters).filter(([, v]) => v !== "" && v != null),
   ).toString();
   return request(`/admin/delays${query ? `?${query}` : ""}`, { auth: true });
+}
+
+// Every role grant and revocation on the registry, newest first:
+// { changes: [{ action, role, address, by, txHash, blockNumber, at }] },
+// action "granted" or "revoked", role FARMER ... RETAILER or ADMIN.
+// `address` limits it to one wallet.
+export async function getRoleChanges(address) {
+  if (USE_MOCKS) return roleChangesMock(address);
+  const query = address ? `?address=${encodeURIComponent(address)}` : "";
+  return request(`/admin/role-changes${query}`, { auth: true });
 }
 
 // Ends every session of this wallet that started before the call. 204.

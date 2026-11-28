@@ -73,6 +73,41 @@ function saveChanges(changes) {
   }
 }
 
+// Role grants and revocations, oldest first, like the registry events. The
+// seeded accounts start with a grant by the admin at deploy time (block 1),
+// and the admin with its own ADMIN grant.
+const SEED_TIME = "2026-10-01T08:00:00.000Z";
+
+function seededRoleChanges() {
+  const admin = MOCK_ACCOUNTS.admin;
+  const grant = (address, role) => ({
+    action: "granted",
+    role,
+    address,
+    by: admin,
+    txHash: `0x${"0".repeat(63)}1`,
+    blockNumber: 1,
+    at: SEED_TIME,
+  });
+  return [
+    grant(admin, "ADMIN"),
+    ...Object.entries(PROFILES).flatMap(([address, p]) =>
+      p.roles.map((role) => grant(address, role)),
+    ),
+  ];
+}
+
+export function mockRoleChanges() {
+  return [...seededRoleChanges(), ...(loadChanges().roleChanges || [])];
+}
+
+// The mock chain calls this when it mines a grant or a revocation.
+export function addMockRoleChange(change) {
+  const changes = loadChanges();
+  changes.roleChanges = [...(changes.roleChanges || []), change];
+  saveChanges(changes);
+}
+
 // Signup applications, newest last. Kept in the same store, so "Reset mock
 // data" clears them too.
 export function mockApplications() {

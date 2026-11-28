@@ -80,6 +80,7 @@ export const TEXT = {
       { to: "/admin/participants", label: "Participants" },
       { to: "/admin/applications", label: "Applications" },
       { to: "/admin/delays", label: "Transport delays" },
+      { to: "/admin/role-history", label: "Role history" },
       { to: "/admin/participants/new", label: "Register participant" },
       { to: "/admin/participants/revoke", label: "Revoke a role" },
     ],

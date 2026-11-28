@@ -39,6 +39,7 @@ const Participants = lazy(() => import("../features/admin/Participants"));
 const RoleChange = lazy(() => import("../features/admin/RoleChange"));
 const Applications = lazy(() => import("../features/admin/Applications"));
 const Delays = lazy(() => import("../features/admin/Delays"));
+const RoleHistory = lazy(() => import("../features/admin/RoleHistory"));
 const ApplicationReview = lazy(
   () => import("../features/admin/ApplicationReview"),
 );
@@ -69,6 +70,7 @@ const PAGES = {
   "/admin/participants/revoke": <RoleChange key="revoke" mode="revoke" />,
   "/admin/applications": <Applications />,
   "/admin/delays": <Delays />,
+  "/admin/role-history": <RoleHistory />,
   ...Object.fromEntries(
     facilityRoles.map((role) => [
       `/${role}`,

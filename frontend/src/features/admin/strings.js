@@ -18,6 +18,7 @@ export const TEXT = {
     available: "Available",
     unavailable: "Unavailable",
     addRole: "Add a role",
+    history: "History",
     revoke: "Revoke a role",
     columns: {
       name: "Participant",
@@ -69,6 +70,28 @@ export const TEXT = {
     signIn:
       "They can sign in with this wallet now. If they are already signed in, they see the new role the next time they open the app.",
     another: "Register another",
+  },
+
+  history: {
+    title: "Role history",
+    intro:
+      "Every role given or taken away on the blockchain, newest first, including changes made outside this app. Nobody can remove an entry.",
+    loading: "Loading the role history",
+    refresh: "Refresh",
+    filter: "Participant",
+    everyone: "Everyone",
+    empty: "No role changes for this participant.",
+    granted: "Given",
+    revoked: "Taken away",
+    you: "You",
+    columns: {
+      when: "When",
+      change: "Change",
+      role: "Role",
+      participant: "Participant",
+      by: "By",
+      tx: "Transaction",
+    },
   },
 
   delays: {
