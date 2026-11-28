@@ -1,9 +1,10 @@
 //SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
+import "@openzeppelin/contracts/utils/introspection/ERC165.sol";
 import "./IParticipantRegistry.sol";
 
-contract BatchCustody {
+contract BatchCustody is ERC165 {
     IParticipantRegistry public participantRegistry;
 
     enum Status {

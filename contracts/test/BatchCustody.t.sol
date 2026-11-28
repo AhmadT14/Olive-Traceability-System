@@ -902,4 +902,11 @@ contract BatchCustodyTest is Test {
         vm.expectRevert("BatchCustody: registry is the zero address");
         custody.setRegistry(address(0));
     }
+
+    function test_SupportsInterface_AnswersErc165Probes() public view {
+        assertTrue(custody.supportsInterface(0x01ffc9a7));
+        assertFalse(custody.supportsInterface(0xd9b67a26));
+        assertFalse(custody.supportsInterface(0x80ac58cd));
+        assertFalse(custody.supportsInterface(0xffffffff));
+    }
 }
