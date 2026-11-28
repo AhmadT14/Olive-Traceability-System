@@ -34,6 +34,7 @@ export default function FacilityOverview({ role }) {
     {
       label: T.received,
       value: data.received.batches.length,
+      to: `/${role}/history`,
     },
   ];
   const received = data && data.received;
@@ -54,6 +55,7 @@ export default function FacilityOverview({ role }) {
   ];
   const links = [
     { to: inbox, label: T.inbox },
+    { to: `/${role}/history`, label: T.history },
     ...(isRetailer ? [{ to: "/retailer/inventory", label: T.inventory }] : []),
   ];
 

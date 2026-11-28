@@ -35,6 +35,7 @@ const Intake = lazy(() => import("../features/facility/Intake"));
 const ListForPickup = lazy(() => import("../features/facility/ListForPickup"));
 const Label = lazy(() => import("../features/facility/Label"));
 const Inventory = lazy(() => import("../features/facility/Inventory"));
+const History = lazy(() => import("../features/facility/History"));
 const Participants = lazy(() => import("../features/admin/Participants"));
 const RoleChange = lazy(() => import("../features/admin/RoleChange"));
 const Applications = lazy(() => import("../features/admin/Applications"));
@@ -83,6 +84,12 @@ const PAGES = {
     facilityRoles.map((role) => [
       `/${role}/inbox`,
       <FacilityInbox key={role} role={role} />,
+    ]),
+  ),
+  ...Object.fromEntries(
+    facilityRoles.map((role) => [
+      `/${role}/history`,
+      <History key={role} role={role} />,
     ]),
   ),
 };

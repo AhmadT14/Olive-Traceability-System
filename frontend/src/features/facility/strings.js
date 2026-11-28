@@ -103,6 +103,28 @@ export const TEXT = {
     },
   },
 
+  history: {
+    title: "Batch history",
+    intro:
+      "Every batch you received, newest first, and where it is now. Batches stay here after they leave you.",
+    filter: "Filter",
+    filterHint: "Batch ID, farm or olive variety",
+    loading: "Loading your batch history",
+    empty: "You have not received any batches yet.",
+    noMatch: "No batch matches this filter.",
+    count: (n) => (n === 1 ? "1 batch" : `${n} batches`),
+    unknown: "Not known",
+    columns: {
+      batchId: "Batch ID",
+      farm: "Farm",
+      variety: "Olive variety",
+      received: "You received it on",
+      quantity: "Quantity you received",
+      now: "Now at",
+      status: "Status",
+    },
+  },
+
   inventory: {
     title: "Inventory",
     intro:

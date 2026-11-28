@@ -62,6 +62,7 @@ export const TEXT = {
     receivedPerMonth: "Batches received per month",
     quantityPerMonth: (unit) => `Quantity received per month (${unit})`,
     inbox: "Inbox",
+    history: "Batch history",
     inventory: "Inventory",
   },
 
