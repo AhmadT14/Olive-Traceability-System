@@ -27,6 +27,7 @@ export default function RecordBlock({ event, integrity }) {
   const rows = describeRecord(event.details.type, event.details.values || {}, {
     labels: TEXT.fields,
     units: TEXT.units,
+    choices: TEXT.choices,
   });
   return (
     <div className="record">

@@ -71,6 +71,7 @@ export const TEXT = {
     available: "Available",
     unavailable: "Marked unavailable",
     applications: "Applications waiting for review",
+    delayed: "Delayed deliveries",
     noRole: "Without a role",
     perRole: "Participants per role",
     perStage: "Batches per stage",
@@ -78,6 +79,7 @@ export const TEXT = {
     links: [
       { to: "/admin/participants", label: "Participants" },
       { to: "/admin/applications", label: "Applications" },
+      { to: "/admin/delays", label: "Transport delays" },
       { to: "/admin/participants/new", label: "Register participant" },
       { to: "/admin/participants/revoke", label: "Revoke a role" },
     ],

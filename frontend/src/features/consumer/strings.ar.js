@@ -160,6 +160,15 @@ export const TEXT = {
     shipment_details: "تفاصيل الشحنة",
     final_receipt_details: "تفاصيل الاستلام النهائي",
     notes: "ملاحظات",
+    delay_minutes: "مدة التأخير",
+    delay_reason: "سبب التأخير",
+    delay_location: "مكان التأخير",
   },
-  units: { kg: "كغم", L: "لتر", days: "يوم" },
+  units: { kg: "كغم", L: "لتر", days: "يوم", min: "دقيقة" },
+  // Values of select fields.
+  choices: {
+    checkpoint: "حاجز",
+    road_closure: "طريق مغلق",
+    other: "سبب آخر",
+  },
 };

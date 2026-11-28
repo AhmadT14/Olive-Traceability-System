@@ -5,6 +5,7 @@ import {
   maybeFailOnce,
   minedMockTx,
   mockBatchStages,
+  mockDeliveries,
   prepareMockTx,
 } from "./batches";
 import {
@@ -12,6 +13,7 @@ import {
   directoryMock,
   mockRoles,
   saveMockProfile,
+  storedProfile,
 } from "./participants";
 
 // The admin role routes, with the backend's status codes and messages. Put
@@ -69,6 +71,86 @@ export async function signOutParticipantMock(address) {
   requireAdmin();
   if (!ADDRESS.test(address || "")) throw new ApiError(400, "invalid address");
   return null;
+}
+
+// Like the backend: a delay counts when delay_minutes is a number above 0,
+// and reasons are grouped in lower case ("unspecified" when missing).
+function delayedDeliveries() {
+  return mockDeliveries()
+    .map((d) => ({ ...d, minutes: Number(d.values.delay_minutes) }))
+    .filter((d) => Number.isFinite(d.minutes) && d.minutes > 0);
+}
+
+const reasonOf = (d) =>
+  String(d.values.delay_reason || "").trim().toLowerCase() || "unspecified";
+
+function groupBy(list, keyOf) {
+  const groups = new Map();
+  for (const item of list) {
+    const key = keyOf(item);
+    const group = groups.get(key) || { count: 0, totalMinutes: 0 };
+    group.count += 1;
+    group.totalMinutes += item.minutes;
+    groups.set(key, group);
+  }
+  return [...groups.entries()];
+}
+
+// Shape of GET /admin/stats/delays.
+export async function delayStatsMock() {
+  await wait();
+  requireAdmin();
+  const all = mockDeliveries();
+  const delayed = delayedDeliveries();
+  const total = delayed.reduce((sum, d) => sum + d.minutes, 0);
+  return {
+    deliveries: all.length,
+    delayed: delayed.length,
+    totalMinutes: total,
+    averageMinutes: delayed.length
+      ? Math.round((total / delayed.length) * 10) / 10
+      : 0,
+    maxMinutes: delayed.reduce((max, d) => Math.max(max, d.minutes), 0),
+    byReason: groupBy(delayed, reasonOf)
+      .map(([reason, g]) => ({ reason, ...g }))
+      .sort((a, b) => b.count - a.count),
+    byTransporter: groupBy(delayed, (d) => d.transporter.toLowerCase())
+      .map(([address, g]) => ({
+        address,
+        name: storedProfile(address)?.name ?? null,
+        ...g,
+      }))
+      .sort((a, b) => b.totalMinutes - a.totalMinutes),
+  };
+}
+
+// Shape of GET /admin/delays, newest first, with the same filters.
+export async function delaysMock({ reason, minMinutes, transporter } = {}) {
+  await wait();
+  requireAdmin();
+  const min = minMinutes === undefined || minMinutes === "" ? 0 : Number(minMinutes);
+  if (!Number.isInteger(min) || min < 0) {
+    throw new ApiError(400, "invalid delay filter");
+  }
+  const part = String(reason || "").toLowerCase();
+  const delays = delayedDeliveries()
+    .filter((d) => !part || reasonOf(d).includes(part))
+    .filter((d) => d.minutes >= min)
+    .filter(
+      (d) =>
+        !transporter || d.transporter.toLowerCase() === transporter.toLowerCase(),
+    )
+    .sort((a, b) => String(b.recordedAt).localeCompare(a.recordedAt))
+    .map((d) => ({
+      batchId: d.batchId,
+      txHash: d.txHash,
+      transporter: d.transporter,
+      delayMinutes: d.minutes,
+      delayReason: d.values.delay_reason ?? null,
+      delayLocation: d.values.delay_location ?? null,
+      recordedAt: d.recordedAt,
+    }));
+  return { delays };
 }
 
 // Shape of GET /admin/participants.

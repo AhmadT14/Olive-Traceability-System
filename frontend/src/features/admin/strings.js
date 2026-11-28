@@ -71,6 +71,46 @@ export const TEXT = {
     another: "Register another",
   },
 
+  delays: {
+    title: "Transport delays",
+    intro:
+      "Delays that transporters recorded when they delivered a batch, such as checkpoints and closed roads.",
+    loading: "Loading delays",
+    refresh: "Refresh",
+    deliveries: "Deliveries recorded",
+    delayed: "Delayed deliveries",
+    total: "Total delay",
+    average: "Average delay",
+    longest: "Longest delay",
+    byReason: "Delays by reason",
+    byTransporter: "Delay by transporter (minutes)",
+    delayUnit: { one: "delay", other: "delays" },
+    minuteUnit: { one: "minute", other: "minutes" },
+    unknownTransporter: "Unknown transporter",
+    notGiven: "Not given",
+    listTitle: "Delayed deliveries",
+    reason: "Reason",
+    anyReason: "Any reason",
+    minMinutes: "At least (minutes)",
+    transporter: "Transporter",
+    anyTransporter: "Any transporter",
+    empty: "No delayed deliveries match.",
+    columns: {
+      batch: "Batch",
+      transporter: "Transporter",
+      delay: "Delay",
+      reason: "Reason",
+      location: "Where",
+      recorded: "Recorded on",
+    },
+    minutes: (m) => {
+      const n = Math.round(m);
+      if (n < 60) return `${n} min`;
+      const rest = n % 60;
+      return rest ? `${Math.floor(n / 60)} h ${rest} min` : `${n / 60} h`;
+    },
+  },
+
   signOut: {
     button: "Sign out this wallet",
     confirm: (name) =>

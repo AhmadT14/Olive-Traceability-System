@@ -1,6 +1,7 @@
 import Field from "../../components/Field";
 
 const INPUT_TYPES = { date: "date", number: "number", integer: "number" };
+const CHOOSE = "Choose";
 
 // Renders the inputs for one record type from forms/fields.js.
 export default function RecordFields({
@@ -27,10 +28,20 @@ export default function RecordFields({
         key={field.name}
         label={label}
         name={field.name}
+        hint={field.hint}
         error={errors[field.name]}
       >
         {field.type === "textarea" ? (
           <textarea rows={3} {...common} />
+        ) : field.type === "select" ? (
+          <select {...common}>
+            <option value="">{CHOOSE}</option>
+            {field.options.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
         ) : (
           <input
             type={INPUT_TYPES[field.type] || "text"}

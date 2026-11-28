@@ -31,6 +31,7 @@ export const ROLE_NAV = {
     { path: "/admin", label: "Overview" },
     { path: "/admin/participants", label: "Participants" },
     { path: "/admin/applications", label: "Applications" },
+    { path: "/admin/delays", label: "Delays" },
     { path: "/admin/participants/new", label: "Register participant" },
     { path: "/admin/participants/revoke", label: "Revoke a role" },
   ],

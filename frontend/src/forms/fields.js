@@ -1,5 +1,6 @@
 // Record fields per form, in API.md order. `name` is the exact snake_case key
-// sent to prepare and save. Types: text, textarea, date, number, integer.
+// sent to prepare and save. Types: text, textarea, date, number, integer,
+// select (with `options`). `hint` is shown under the input.
 // Units follow the team decision: olives in kg, oil in litres.
 
 const text = (name, label) => ({ name, label, type: "text" });
@@ -7,6 +8,31 @@ const area = (name, label) => ({ name, label, type: "textarea" });
 const date = (name, label) => ({ name, label, type: "date" });
 const qty = (name, label, unit) => ({ name, label, type: "number", unit });
 const notes = area("notes", "Notes");
+
+// API.md: delay_reason is one of these. The three delay fields are optional
+// and enter the hash only when one is set, so a delivery without them hashes
+// as before.
+export const DELAY_REASONS = [
+  { value: "checkpoint", label: "Checkpoint" },
+  { value: "road_closure", label: "Road closure" },
+  { value: "other", label: "Other" },
+];
+const DELAY = [
+  {
+    name: "delay_minutes",
+    label: "Delay",
+    type: "integer",
+    unit: "min",
+    hint: "Leave the delay fields empty if the trip had no delay.",
+  },
+  {
+    name: "delay_reason",
+    label: "Delay reason",
+    type: "select",
+    options: DELAY_REASONS,
+  },
+  text("delay_location", "Delay location"),
+];
 
 export const RECORD_FIELDS = {
   // location and olive_type are required by the backend code, not by API.md.
@@ -46,6 +72,7 @@ export const RECORD_FIELDS = {
     area("unloading_details", "Unloading details"),
     area("transport_conditions", "Transport conditions"),
     text("olive_condition", "Olive condition"),
+    ...DELAY,
     notes,
   ],
   transport_delivery_oil: [
@@ -54,6 +81,7 @@ export const RECORD_FIELDS = {
     area("transport_conditions", "Transport conditions"),
     text("oil_condition", "Oil condition"),
     text("packaging_condition", "Packaging condition"),
+    ...DELAY,
     notes,
   ],
   mill_receipt: [
@@ -162,17 +190,29 @@ const DETAILS_FORM = {
 
 // Saved record values as [{ name, label, value }] in form order, with the
 // unit added to quantities. Unknown fields come last. `labels` and `units`
-// replace the English words when the page is in another language.
-export function describeRecord(type, values, { labels = {}, units = {} } = {}) {
+// replace the English words when the page is in another language, and
+// `choices` the option labels of select fields.
+function showValue(field, value, units, choices) {
+  if (field.unit) return `${value} ${units[field.unit] || field.unit}`;
+  if (field.options) {
+    const option = field.options.find((o) => o.value === value);
+    return choices[value] || (option ? option.label : String(value));
+  }
+  return String(value);
+}
+
+export function describeRecord(
+  type,
+  values,
+  { labels = {}, units = {}, choices = {} } = {},
+) {
   const fields = RECORD_FIELDS[DETAILS_FORM[type]] || [];
   const known = fields
     .filter((f) => values[f.name] !== undefined && values[f.name] !== "")
     .map((f) => ({
       name: f.name,
       label: labels[f.name] || f.label,
-      value: f.unit
-        ? `${values[f.name]} ${units[f.unit] || f.unit}`
-        : String(values[f.name]),
+      value: showValue(f, values[f.name], units, choices),
     }));
   const extra = Object.keys(values)
     .filter((name) => !fields.some((f) => f.name === name))

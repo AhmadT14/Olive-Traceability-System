@@ -256,6 +256,26 @@ export async function receivedBatchesMock() {
   return { batches: list };
 }
 
+// Every saved transport delivery record, for the admin delay routes:
+// [{ batchId, txHash, transporter, values, recordedAt }].
+export function mockDeliveries() {
+  refresh();
+  const list = [];
+  for (const [batchId, { events }] of batches) {
+    for (const e of events) {
+      if (e.name !== "HandoverInitiated" || !e.details) continue;
+      list.push({
+        batchId,
+        txHash: e.txHash,
+        transporter: e.args.currentCustodian,
+        values: e.details.values || {},
+        recordedAt: e.details.recordedAt,
+      });
+    }
+  }
+  return list;
+}
+
 // Current chain stage of every batch, for the admin batches per stage chart.
 export function mockBatchStages() {
   refresh();

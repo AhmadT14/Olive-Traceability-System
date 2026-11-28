@@ -3,6 +3,8 @@ import { USE_MOCKS } from "./config";
 import {
   adminParticipantsMock,
   batchStatsMock,
+  delayStatsMock,
+  delaysMock,
   signOutParticipantMock,
   prepareRoleChangeMock,
   confirmRoleChangeMock,
@@ -24,6 +26,25 @@ export async function getAdminParticipants() {
 export async function getBatchStats() {
   if (USE_MOCKS) return batchStatsMock();
   return request("/admin/stats/batches", { auth: true });
+}
+
+// Transport delays from the delivery records: { deliveries, delayed,
+// totalMinutes, averageMinutes, maxMinutes, byReason: [{ reason, count,
+// totalMinutes }], byTransporter: [{ address, name, count, totalMinutes }] }.
+export async function getDelayStats() {
+  if (USE_MOCKS) return delayStatsMock();
+  return request("/admin/stats/delays", { auth: true });
+}
+
+// The delayed deliveries, newest first: { delays: [{ batchId, txHash,
+// transporter, delayMinutes, delayReason, delayLocation, recordedAt }] }.
+// Filters, all optional: reason (part of it), minMinutes, transporter.
+export async function getDelays(filters = {}) {
+  if (USE_MOCKS) return delaysMock(filters);
+  const query = new URLSearchParams(
+    Object.entries(filters).filter(([, v]) => v !== "" && v != null),
+  ).toString();
+  return request(`/admin/delays${query ? `?${query}` : ""}`, { auth: true });
 }
 
 // Ends every session of this wallet that started before the call. 204.

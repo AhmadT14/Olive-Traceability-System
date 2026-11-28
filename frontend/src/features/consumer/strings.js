@@ -120,4 +120,5 @@ export const TEXT = {
   // Empty in English: forms/fields.js already has the English labels and units.
   fields: {},
   units: {},
+  choices: {},
 };
