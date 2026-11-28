@@ -1,4 +1,5 @@
 import { ApiError } from "../api/client";
+import { pageOf } from "./paging";
 import { PARTICIPANT_ROLES } from "../auth/roles";
 import { mockCaller } from "./auth";
 import {
@@ -126,7 +127,8 @@ export async function delayStatsMock() {
 }
 
 // Shape of GET /admin/delays, newest first, with the same filters.
-export async function delaysMock({ reason, minMinutes, transporter } = {}) {
+export async function delaysMock(filters = {}) {
+  const { reason, minMinutes, transporter } = filters;
   await wait();
   requireAdmin();
   const min = minMinutes === undefined || minMinutes === "" ? 0 : Number(minMinutes);
@@ -151,11 +153,12 @@ export async function delaysMock({ reason, minMinutes, transporter } = {}) {
       delayLocation: d.values.delay_location ?? null,
       recordedAt: d.recordedAt,
     }));
-  return { delays };
+  return { delays: pageOf(delays, filters) };
 }
 
 // Shape of GET /admin/role-changes, newest first, optionally one wallet.
-export async function roleChangesMock(address) {
+export async function roleChangesMock(params = {}) {
+  const { address } = params;
   await wait();
   requireAdmin();
   if (address && !ADDRESS.test(address)) {
@@ -164,7 +167,7 @@ export async function roleChangesMock(address) {
   const changes = mockRoleChanges()
     .filter((c) => !address || c.address.toLowerCase() === address.toLowerCase())
     .reverse();
-  return { changes };
+  return { changes: pageOf(changes, params) };
 }
 
 // Shape of GET /admin/participants.

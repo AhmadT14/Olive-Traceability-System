@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { getApplications } from "../../../api";
-import { useAsync } from "../../../hooks/useAsync";
+import { usePagedList } from "../../../hooks/usePagedList";
+import Pager from "../../../components/Pager";
 import { roleLabel } from "../../../auth/roles";
 import Card from "../../../components/Card";
 import RefreshButton from "../../../components/RefreshButton";
@@ -50,7 +51,10 @@ const COLUMNS = [
 // The admin's list of signup applications, waiting ones first by default.
 export default function Applications() {
   const [status, setStatus] = useState("pending");
-  const list = useAsync(() => getApplications(status), `applications:${status}`);
+  const list = usePagedList(
+    () => getApplications(status).then((r) => r.applications),
+    `applications:${status}`,
+  );
 
   return (
     <Card page title={T.title}>
@@ -78,12 +82,11 @@ export default function Applications() {
 
       {list.loading && !list.data && <Loading text={T.loading} />}
       <ErrorMessage error={list.error} onRetry={list.reload} />
-      {list.data && (
-        <Table
-          columns={COLUMNS}
-          rows={list.data.applications}
-          emptyText={T.empty}
-        />
+      {list.rows && (
+        <>
+          <Table columns={COLUMNS} rows={list.rows} emptyText={T.empty} />
+          <Pager list={list} />
+        </>
       )}
     </Card>
   );

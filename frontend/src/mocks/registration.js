@@ -1,4 +1,5 @@
 import { ApiError } from "../api/client";
+import { pageOf } from "./paging";
 import { PARTICIPANT_ROLES } from "../auth/roles";
 import { detailKeys } from "../forms/profileFields";
 import {
@@ -84,16 +85,16 @@ export async function submitApplicationMock(body) {
 }
 
 // Shape of GET /admin/registration-applications.
-export async function applicationsMock(status) {
+export async function applicationsMock(params = {}) {
+  const { status } = params;
   await wait();
   requireAdmin();
   if (status && !STATUSES.includes(status)) {
     throw new ApiError(400, "invalid status filter");
   }
   const list = newestFirst(mockApplications());
-  return {
-    applications: status ? list.filter((a) => a.status === status) : list,
-  };
+  const chosen = status ? list.filter((a) => a.status === status) : list;
+  return { applications: pageOf(chosen, params) };
 }
 
 // The pending application with this id; the backend's 400, 404 and 409.

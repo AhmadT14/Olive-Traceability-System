@@ -1,4 +1,4 @@
-import { request } from "./client";
+import { queryOf, request } from "./client";
 import { USE_MOCKS } from "./config";
 import {
   myApplicationMock,
@@ -31,12 +31,14 @@ export async function submitApplication(body) {
   return post("/registration-applications", body);
 }
 
-// Admin: every application, newest first, optionally one status only.
-// Returns { applications }.
-export async function getApplications(status) {
-  if (USE_MOCKS) return applicationsMock(status);
-  const query = status ? `?status=${encodeURIComponent(status)}` : "";
-  return request(`/admin/registration-applications${query}`, { auth: true });
+// Admin: every application, newest first, optionally one status only, and
+// one page with `limit` and `offset`. Returns { applications }.
+export async function getApplications(status, page = {}) {
+  const params = { status, ...page };
+  if (USE_MOCKS) return applicationsMock(params);
+  return request(`/admin/registration-applications${queryOf(params)}`, {
+    auth: true,
+  });
 }
 
 // Admin approval is prepare, sign, approve. Prepare returns the

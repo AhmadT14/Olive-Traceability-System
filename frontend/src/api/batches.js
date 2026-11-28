@@ -1,4 +1,4 @@
-import { request } from "./client";
+import { queryOf, request } from "./client";
 import { USE_MOCKS } from "./config";
 import {
   chainMock,
@@ -17,13 +17,11 @@ const enc = encodeURIComponent;
 // name }, oliveType, harvestDate, quantity, stage, status, recordedAt }] }.
 // Filters, all optional: query (part of the batch id, olive type or farm
 // name), stage, harvestFrom and harvestTo (YYYY-MM-DD, inclusive). Only
-// batches whose farm record was saved are listed. Used on the admin page.
+// batches whose farm record was saved are listed. `limit` and `offset` page
+// it. Used on the admin pages.
 export async function searchBatches(filters = {}) {
   if (USE_MOCKS) return searchBatchesMock(filters);
-  const query = new URLSearchParams(
-    Object.entries(filters).filter(([, v]) => v !== "" && v != null),
-  ).toString();
-  return request(`/batches${query ? `?${query}` : ""}`);
+  return request(`/batches${queryOf(filters)}`);
 }
 
 export async function getBatchChain(batchId) {

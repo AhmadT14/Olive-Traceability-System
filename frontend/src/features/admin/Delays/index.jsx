@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { getDelays, getDelayStats } from "../../../api";
 import { useAsync } from "../../../hooks/useAsync";
+import { usePagedList } from "../../../hooks/usePagedList";
+import Pager from "../../../components/Pager";
 import { DELAY_REASONS } from "../../../forms/fields";
 import Card from "../../../components/Card";
 import Field from "../../../components/Field";
@@ -94,8 +96,8 @@ export default function Delays() {
   // A half typed or negative number is not sent, so the list does not fail.
   const min = /^\d+$/.test(minMinutes.trim()) ? minMinutes.trim() : "";
   const filters = { reason, minMinutes: min, transporter };
-  const list = useAsync(
-    () => getDelays(filters),
+  const list = usePagedList(
+    () => getDelays(filters).then((r) => r.delays),
     `admin-delays:${reason}:${min}:${transporter}`,
   );
   const transporters = (stats.data && stats.data.byTransporter) || [];
@@ -163,12 +165,15 @@ export default function Delays() {
 
         {list.loading && !list.data && <Loading text={T.loading} />}
         <ErrorMessage error={list.error} onRetry={list.reload} />
-        {list.data && (
-          <Table
-            columns={COLUMNS}
-            rows={list.data.delays.map((d) => ({ ...d, id: d.txHash }))}
-            emptyText={T.empty}
-          />
+        {list.rows && (
+          <>
+            <Table
+              columns={COLUMNS}
+              rows={list.rows.map((d) => ({ ...d, id: d.txHash }))}
+              emptyText={T.empty}
+            />
+            <Pager list={list} />
+          </>
         )}
       </Card>
     </div>

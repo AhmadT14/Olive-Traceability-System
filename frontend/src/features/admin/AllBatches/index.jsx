@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { searchBatches } from "../../../api";
-import { useAsync } from "../../../hooks/useAsync";
+import { usePagedList } from "../../../hooks/usePagedList";
 import { useDebounced } from "../../../hooks/useDebounced";
 import AddressChip from "../../../components/AddressChip";
 import Button from "../../../components/Button";
 import Card from "../../../components/Card";
+import Pager from "../../../components/Pager";
 import Field from "../../../components/Field";
 import RefreshButton from "../../../components/RefreshButton";
 import StageBadge from "../../../components/StageBadge";
@@ -65,9 +66,12 @@ export default function AllBatches() {
     filters.harvestTo &&
     filters.harvestFrom > filters.harvestTo;
   const key = badRange ? null : `batch-search:${JSON.stringify(sent)}`;
-  const list = useAsync(() => searchBatches(sent), key);
+  const list = usePagedList(
+    () => searchBatches(sent).then((r) => r.batches),
+    key,
+  );
   const filtered = Object.values(filters).some((v) => v !== "");
-  const rows = (list.data && list.data.batches) || [];
+  const rows = list.rows || [];
 
   const set = (name) => (e) =>
     setFilters((f) => ({ ...f, [name]: e.target.value }));
@@ -119,9 +123,7 @@ export default function AllBatches() {
         </Field>
       </div>
       <div className="all-batches__bar">
-        <span className="all-batches__count" role="status">
-          {list.data && !badRange ? T.count(rows.length) : ""}
-        </span>
+        <span />
         <span className="participants__buttons">
           {filtered && (
             <Button variant="secondary" onClick={() => setFilters(EMPTY)}>
@@ -136,12 +138,15 @@ export default function AllBatches() {
 
       {list.loading && !list.data && <Loading text={T.loading} />}
       <ErrorMessage error={list.error} onRetry={list.reload} />
-      {list.data && !badRange && (
-        <Table
-          columns={COLUMNS}
-          rows={rows.map((b) => ({ ...b, id: b.batchId }))}
-          emptyText={filtered ? T.noMatch : T.empty}
-        />
+      {list.rows && !badRange && (
+        <>
+          <Table
+            columns={COLUMNS}
+            rows={rows.map((b) => ({ ...b, id: b.batchId }))}
+            emptyText={filtered ? T.noMatch : T.empty}
+          />
+          <Pager list={list} />
+        </>
       )}
     </Card>
   );

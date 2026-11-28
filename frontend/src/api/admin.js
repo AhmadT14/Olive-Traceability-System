@@ -1,4 +1,4 @@
-import { request } from "./client";
+import { queryOf, request } from "./client";
 import { USE_MOCKS } from "./config";
 import {
   adminParticipantsMock,
@@ -39,23 +39,20 @@ export async function getDelayStats() {
 
 // The delayed deliveries, newest first: { delays: [{ batchId, txHash,
 // transporter, delayMinutes, delayReason, delayLocation, recordedAt }] }.
-// Filters, all optional: reason (part of it), minMinutes, transporter.
+// Filters, all optional: reason (part of it), minMinutes, transporter, plus
+// limit and offset.
 export async function getDelays(filters = {}) {
   if (USE_MOCKS) return delaysMock(filters);
-  const query = new URLSearchParams(
-    Object.entries(filters).filter(([, v]) => v !== "" && v != null),
-  ).toString();
-  return request(`/admin/delays${query ? `?${query}` : ""}`, { auth: true });
+  return request(`/admin/delays${queryOf(filters)}`, { auth: true });
 }
 
 // Every role grant and revocation on the registry, newest first:
 // { changes: [{ action, role, address, by, txHash, blockNumber, at }] },
 // action "granted" or "revoked", role FARMER ... RETAILER or ADMIN.
-// `address` limits it to one wallet.
-export async function getRoleChanges(address) {
-  if (USE_MOCKS) return roleChangesMock(address);
-  const query = address ? `?address=${encodeURIComponent(address)}` : "";
-  return request(`/admin/role-changes${query}`, { auth: true });
+// `address` limits it to one wallet; `limit` and `offset` page it.
+export async function getRoleChanges(params = {}) {
+  if (USE_MOCKS) return roleChangesMock(params);
+  return request(`/admin/role-changes${queryOf(params)}`, { auth: true });
 }
 
 // Ends every session of this wallet that started before the call. 204.

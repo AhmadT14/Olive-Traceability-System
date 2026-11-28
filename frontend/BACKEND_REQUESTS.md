@@ -19,6 +19,38 @@ Who owns what:
 
 ## Database and API
 
+### Low: the total count for paged lists
+
+- **Now:** the paged routes (API.md "Paging") give no total, so a page
+  loaded with `limit` and `offset` cannot say "Page 2 of 5" or "Showing 21
+  to 40 of 87". Users found paging without that unclear. So the frontend
+  loads the whole list and pages it in the browser (All batches, Delays,
+  Role history, Applications). Fine while the lists are short, but every
+  visit loads everything.
+- **Ask:** send the total number of matches with each paged answer. To keep
+  the response shape unchanged (API.md promises that), a response header
+  such as `X-Total-Count` would do; a `total` field next to the list works
+  too if you prefer. Also expose the header for CORS
+  (`Access-Control-Expose-Headers`) if you choose the header.
+- **Why:** with a total the frontend can page on the server (load 20 rows,
+  not all) and still show "Page 2 of 5".
+- **Needed by:** no phase. The frontend works without it.
+
+### Low (optional): server side search for two lists that grow
+
+- **Now:** `GET /admin/participants` and `GET /me/batches/received` take
+  `limit` and `offset`, but no search or sort. The frontend loads the whole
+  list and searches it in the browser (Participants page, facility Batch
+  history), so those two pages are not paged: paging would make the search
+  miss everything outside the current page.
+- **Ask:** a `query` filter on both (name, location or address for
+  participants; batch ID, farm name or olive variety for received batches),
+  like `GET /batches` has. Then the frontend can page them too.
+- **Why:** in real use these grow large: thousands of farmers, and a mill
+  receives hundreds of batches every season. Not needed for the demo, where
+  every list is short.
+- **Needed by:** no phase. Future work.
+
 ### Low (optional): more statistics
 
 - **Now:** the frontend computes the charts on the client from

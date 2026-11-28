@@ -9,6 +9,7 @@ import {
   setMockRoles,
 } from "./participants";
 import { SEED_BATCHES, TAMPERED_TX } from "./seedBatches";
+import { pageOf } from "./paging";
 
 // A small in-memory chain plus database. Responses use the shapes from the
 // backend response schemas.
@@ -300,7 +301,7 @@ export async function searchBatchesMock(filters = {}) {
     });
   }
   list.sort((a, b) => b.block - a.block);
-  return { batches: list.map((x) => x.batch) };
+  return { batches: pageOf(list.map((x) => x.batch), filters) };
 }
 
 // Every saved transport delivery record, for the admin delay routes:

@@ -24,6 +24,14 @@ export function setUnauthorizedHandler(fn) {
   onUnauthorized = fn;
 }
 
+// "?a=1&b=2" from the params that are set, or "".
+export function queryOf(params) {
+  const query = new URLSearchParams(
+    Object.entries(params).filter(([, v]) => v !== "" && v != null),
+  ).toString();
+  return query ? `?${query}` : "";
+}
+
 export class ApiError extends Error {
   constructor(status, message, details) {
     super(message);

@@ -3,6 +3,8 @@ import { getAdminParticipants, getRoleChanges } from "../../../api";
 import { useAuth } from "../../../auth/useAuth";
 import { roleLabel } from "../../../auth/roles";
 import { useAsync } from "../../../hooks/useAsync";
+import { usePagedList } from "../../../hooks/usePagedList";
+import Pager from "../../../components/Pager";
 import AddressChip from "../../../components/AddressChip";
 import Badge from "../../../components/Badge";
 import Card from "../../../components/Card";
@@ -24,8 +26,8 @@ export default function RoleHistory() {
   const { session } = useAuth();
   const [params, setParams] = useSearchParams();
   const address = params.get("address") || "";
-  const list = useAsync(
-    () => getRoleChanges(address || undefined),
+  const list = usePagedList(
+    () => getRoleChanges({ address }).then((r) => r.changes),
     `role-changes:${address}`,
   );
   // Names come from the directory, so the table needs no request per row.
@@ -92,15 +94,18 @@ export default function RoleHistory() {
 
       {list.loading && !list.data && <Loading text={T.loading} />}
       <ErrorMessage error={list.error} onRetry={list.reload} />
-      {list.data && (
-        <Table
-          columns={columns}
-          rows={list.data.changes.map((c, i) => ({
-            ...c,
-            id: `${c.txHash}:${c.address}:${c.role}:${i}`,
-          }))}
-          emptyText={T.empty}
-        />
+      {list.rows && (
+        <>
+          <Table
+            columns={columns}
+            rows={list.rows.map((c, i) => ({
+              ...c,
+              id: `${c.txHash}:${c.address}:${c.role}:${i}`,
+            }))}
+            emptyText={T.empty}
+          />
+          <Pager list={list} />
+        </>
       )}
     </Card>
   );

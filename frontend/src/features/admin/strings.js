@@ -88,7 +88,6 @@ export const TEXT = {
     loading: "Loading batches",
     empty: "No batches yet.",
     noMatch: "No batch matches these filters.",
-    count: (n) => (n === 1 ? "1 batch" : `${n} batches`),
     columns: {
       batch: "Batch ID",
       farm: "Farm",
