@@ -1,7 +1,7 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { AppError } from "../src/errors.js";
-import { revertReason, simulateTransaction } from "../src/chain/simulate.js";
+import { AppError } from "../../src/errors.js";
+import { revertReason, simulateTransaction } from "../../src/chain/simulate.js";
 
 const FROM = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8";
 const tx = {

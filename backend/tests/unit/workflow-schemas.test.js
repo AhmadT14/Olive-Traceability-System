@@ -1,17 +1,17 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { getNextStage } from "../src/chain/checks.js";
+import { getNextStage } from "../../src/chain/checks.js";
 import {
   createBatchSchema,
   farmPreparationSchema,
-} from "../src/validation/batch.schemas.js";
-import { receiptSchemas } from "../src/validation/receipt.schemas.js";
+} from "../../src/validation/batch.schemas.js";
+import { receiptSchemas } from "../../src/validation/receipt.schemas.js";
 import {
   prepareOilDeliverySchema,
   prepareOilPickupSchema,
   prepareOliveDeliverySchema,
   prepareOlivePickupSchema,
-} from "../src/validation/transporter.schemas.js";
+} from "../../src/validation/transporter.schemas.js";
 
 const wallet = "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC";
 

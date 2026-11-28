@@ -1,14 +1,14 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { ZeroAddress } from "ethers";
 import {
   applyReservationDeadline,
   expectedReservationDeadline,
-} from "../src/chain/reservations.js";
+} from "../../src/chain/reservations.js";
 import {
   checkCanClaimBatch,
   checkCanReserveBatch,
-} from "../src/chain/checks.js";
+} from "../../src/chain/checks.js";
 
 const TRANSPORTER = "0xAAAA000000000000000000000000000000000001";
 const DEADLINE = 1_800_000_000;

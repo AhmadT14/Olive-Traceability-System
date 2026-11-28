@@ -1,9 +1,9 @@
-import test, { describe } from "node:test";
+import { test, describe } from "vitest";
 import assert from "node:assert/strict";
-import { stubModule, stubReader } from "./support/stubModule.js";
-import { createRedisNonceStore } from "../src/auth/nonces.js";
-import { createRedisRevocationStore } from "../src/auth/revocations.js";
-import { SESSION_MAX_SECONDS, signToken } from "../src/auth/tokens.js";
+import { stubModule, stubReader } from "../support/stubModule.js";
+import { createRedisNonceStore } from "../../src/auth/nonces.js";
+import { createRedisRevocationStore } from "../../src/auth/revocations.js";
+import { SESSION_MAX_SECONDS, signToken } from "../../src/auth/tokens.js";
 
 const config = { JWT_SECRET: "a-test-secret-that-is-at-least-32-characters" };
 stubModule("config.js", [], { config });
@@ -14,13 +14,14 @@ stubModule("chain/contracts.js", [], {
   batchCustody: {},
 });
 stubModule("services/participant.service.js", ["readRoles"]);
-const { requireAuth } = await import("../src/auth/middleware.js");
-const { useRedisRevocations } = await import("../src/auth/revocations.js");
-const { useRedisNonces } = await import("../src/auth/nonces.js");
+const { requireAuth } = await import("../../src/auth/middleware.js");
+const { useRedisRevocations } = await import("../../src/auth/revocations.js");
+const { useRedisNonces } = await import("../../src/auth/nonces.js");
 const { createLoginNonce, logout } =
-  await import("../src/services/auth.service.js");
-const { authRateLimit } = await import("../src/api/security.js");
-const { checkRedisHealth } = await import("../src/api/routes/health.routes.js");
+  await import("../../src/services/auth.service.js");
+const { authRateLimit } = await import("../../src/api/security.js");
+const { checkRedisHealth } =
+  await import("../../src/api/routes/health.routes.js");
 
 const A = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8";
 const B = "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC";

@@ -1,7 +1,7 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { id } from "ethers";
-import { replayBatchJobs, replayJobs } from "../src/chain/rebuild.js";
+import { replayBatchJobs, replayJobs } from "../../src/chain/rebuild.js";
 
 const FARM = "0xAAAA000000000000000000000000000000000001";
 const MILL = "0xBBBB000000000000000000000000000000000002";

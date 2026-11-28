@@ -1,16 +1,16 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import jwt from "jsonwebtoken";
 import { Wallet, verifyMessage } from "ethers";
-import { buildMessage, createNonceStore } from "../src/auth/nonces.js";
+import { buildMessage, createNonceStore } from "../../src/auth/nonces.js";
 import {
   TOKEN_AUDIENCE,
   TOKEN_ISSUER,
   canRefresh,
   signToken,
   verifyToken,
-} from "../src/auth/tokens.js";
-import { checkChain } from "../src/chain/startup.js";
+} from "../../src/auth/tokens.js";
+import { checkChain } from "../../src/chain/startup.js";
 
 const SECRET = "a-test-secret-that-is-at-least-32-characters";
 const REGISTRY = "0x5FbDB2315678afecb367f032d93F642f64180aa3";

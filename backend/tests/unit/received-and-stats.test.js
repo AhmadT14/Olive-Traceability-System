@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import { countByStage } from "../src/chain/stageCounts.js";
+import { test } from "vitest";
+import { countByStage } from "../../src/chain/stageCounts.js";
 import {
   batchStageStatsResponseSchema,
   receivedBatchesResponseSchema,
-} from "../src/validation/response.schemas.js";
+} from "../../src/validation/response.schemas.js";
 
 test("the received-batches response schema accepts the service output", () => {
   const item = {

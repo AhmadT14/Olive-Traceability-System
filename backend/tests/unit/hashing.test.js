@@ -1,12 +1,12 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { keccak256, toUtf8Bytes } from "ethers";
-import { HASH_FIELDS } from "../src/hashing/fields.js";
+import { HASH_FIELDS } from "../../src/hashing/fields.js";
 import {
   canonicalValues,
   computeRecordHash,
   normalizeValue,
-} from "../src/hashing/canonical.js";
+} from "../../src/hashing/canonical.js";
 
 const farmRow = {
   harvest_date: "2024-03-10",
@@ -95,4 +95,54 @@ test("every stage in HASH_FIELDS can be hashed from an empty record", () => {
     assert.equal(canonicalValues(stage, {}).length, HASH_FIELDS[stage].length);
     assert.match(computeRecordHash(stage, {}), /^0x[0-9a-f]{64}$/);
   }
+});
+
+const delivery = {
+  quantity_delivered: "10",
+  olive_condition: "good",
+  unloading_details: "dock 2",
+  transport_conditions: "dry",
+  notes: "on time",
+};
+
+test("a delivery without delay fields hashes as it did before they existed", () => {
+  const expected = keccak256(
+    toUtf8Bytes(JSON.stringify(["10.00", "good", "dock 2", "dry", "on time"])),
+  );
+  assert.equal(
+    computeRecordHash("transporter_olive_outgoing", delivery),
+    expected,
+  );
+  assert.equal(
+    computeRecordHash("transporter_olive_outgoing", {
+      ...delivery,
+      delay_reason: "  ",
+      delay_location: "",
+    }),
+    expected,
+  );
+});
+
+test("delay fields are hashed after the delivery fields when any is set", () => {
+  assert.deepEqual(
+    canonicalValues("transporter_oil_outgoing", {
+      quantity_delivered: 5,
+      delay_reason: "checkpoint",
+    }),
+    ["5.00", "", "", "", "", "", "", "checkpoint", ""],
+  );
+  assert.deepEqual(
+    canonicalValues("transporter_olive_outgoing", {
+      ...delivery,
+      delay_minutes: 0,
+    }).slice(5),
+    ["0", "", ""],
+  );
+  assert.notEqual(
+    computeRecordHash("transporter_olive_outgoing", {
+      ...delivery,
+      delay_minutes: 30,
+    }),
+    computeRecordHash("transporter_olive_outgoing", delivery),
+  );
 });

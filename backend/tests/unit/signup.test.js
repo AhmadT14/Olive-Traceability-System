@@ -1,6 +1,6 @@
-import test, { beforeEach } from "node:test";
+import { test, beforeEach } from "vitest";
 import assert from "node:assert/strict";
-import { stubModule, stubReader } from "./support/stubModule.js";
+import { stubModule, stubReader } from "../support/stubModule.js";
 
 const reader = stubReader();
 const applications = stubModule(
@@ -17,7 +17,7 @@ const {
   prepareApproval,
   rejectApplication,
   submitApplication,
-} = await import("../src/services/signup.service.js");
+} = await import("../../src/services/signup.service.js");
 
 const APPLICANT = "0xAAAA000000000000000000000000000000000001";
 const ADMIN = "0xBBBB000000000000000000000000000000000002";

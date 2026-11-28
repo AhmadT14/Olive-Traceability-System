@@ -1,16 +1,16 @@
-import test, { beforeEach, describe } from "node:test";
+import { test, beforeEach, describe } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Interface, ZeroHash, getAddress, id, zeroPadValue } from "ethers";
-import { stubModule } from "./support/stubModule.js";
-import { roleName } from "../src/chain/enums.js";
-import { roleChangesResponseSchema } from "../src/validation/response.schemas.js";
+import { stubModule } from "../support/stubModule.js";
+import { roleName } from "../../src/chain/enums.js";
+import { roleChangesResponseSchema } from "../../src/validation/response.schemas.js";
 
 const REGISTRY = "0x00000000000000000000000000000000000000a0";
 const registryInterface = new Interface(
   JSON.parse(
     readFileSync(
-      new URL("../src/chain/abis/ParticipantRegistry.json", import.meta.url),
+      new URL("../../src/chain/abis/ParticipantRegistry.json", import.meta.url),
       "utf8",
     ),
   ),
@@ -26,7 +26,7 @@ stubModule("chain/contracts.js", [], {
   provider,
 });
 
-const { getRoleChanges } = await import("../src/chain/reader.js");
+const { getRoleChanges } = await import("../../src/chain/reader.js");
 
 const ADMIN = getAddress("0xaaaa000000000000000000000000000000000001");
 const MILL = getAddress("0xbbbb000000000000000000000000000000000002");

@@ -1,13 +1,13 @@
-import test, { beforeEach, describe } from "node:test";
+import { test, beforeEach, describe } from "vitest";
 import assert from "node:assert/strict";
 import { id } from "ethers";
-import { stubModule, stubReader } from "./support/stubModule.js";
+import { stubModule, stubReader } from "../support/stubModule.js";
 import {
   checkCanClaimBatch,
   checkCanReleaseBatch,
   checkCanReserveBatch,
-} from "../src/chain/checks.js";
-import { isListedForPickup, Status } from "../src/chain/enums.js";
+} from "../../src/chain/checks.js";
+import { isListedForPickup, Status } from "../../src/chain/enums.js";
 
 const CUSTODY = "0x00000000000000000000000000000000000000c0";
 stubModule("config.js", [], { config: { BATCH_CUSTODY_ADDRESS: CUSTODY } });
@@ -57,9 +57,10 @@ const {
   prepareRelease,
   prepareReleaseByBatch,
   prepareReserve,
-} = await import("../src/services/reservation.service.js");
-const { prepareClaim } = await import("../src/services/prepare.service.js");
-const { writeClaim } = await import("../src/services/transporter.service.js");
+} = await import("../../src/services/reservation.service.js");
+const { prepareClaim } = await import("../../src/services/prepare.service.js");
+const { writeClaim } =
+  await import("../../src/services/transporter.service.js");
 
 const TRANSPORTER = "0xAAAA000000000000000000000000000000000001";
 const FARM = "0xbbbb000000000000000000000000000000000002";

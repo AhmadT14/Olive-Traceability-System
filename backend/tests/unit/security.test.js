@@ -1,8 +1,8 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import express from "express";
 import helmet from "helmet";
-import { authRateLimit, requestId } from "../src/api/security.js";
+import { authRateLimit, requestId } from "../../src/api/security.js";
 
 async function serve(configure) {
   const app = express();

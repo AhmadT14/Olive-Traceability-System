@@ -1,8 +1,8 @@
-import test, { beforeEach } from "node:test";
+import { test, beforeEach } from "vitest";
 import assert from "node:assert/strict";
 import { id } from "ethers";
-import { stubModule, stubReader } from "./support/stubModule.js";
-import { computeRecordHash } from "../src/hashing/canonical.js";
+import { stubModule, stubReader } from "../support/stubModule.js";
+import { computeRecordHash } from "../../src/hashing/canonical.js";
 
 const reader = stubReader();
 const drafts = stubModule("db/repositories/pendingSave.repository.js", [
@@ -26,7 +26,7 @@ stubModule("services/receipt.service.js", ["writeReceipt"]);
 stubModule("services/reservationSweep.service.js", ["sweepReservations"]);
 
 const { reconcilePendingSaves } =
-  await import("../src/services/reconcile.service.js");
+  await import("../../src/services/reconcile.service.js");
 
 const FARMER = "0xAAAA000000000000000000000000000000000001";
 const MILL = "0xBBBB000000000000000000000000000000000002";

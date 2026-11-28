@@ -1,8 +1,8 @@
-import test, { beforeEach, describe } from "node:test";
+import { test, beforeEach, describe } from "vitest";
 import assert from "node:assert/strict";
 import { id } from "ethers";
-import { stubModule, stubReader } from "./support/stubModule.js";
-import { computeRecordHash } from "../src/hashing/canonical.js";
+import { stubModule, stubReader } from "../support/stubModule.js";
+import { computeRecordHash } from "../../src/hashing/canonical.js";
 
 stubModule("config.js", [], {
   config: {
@@ -50,10 +50,10 @@ const unitOfWork = stubModule("db/repositories/unitOfWork.js", [
 ]);
 
 const { prepareBatch, prepareListing } =
-  await import("../src/services/prepare.service.js");
-const { recordFarmBatch } = await import("../src/services/batch.service.js");
+  await import("../../src/services/prepare.service.js");
+const { recordFarmBatch } = await import("../../src/services/batch.service.js");
 const { handoverBatch } =
-  await import("../src/services/transporter.service.js");
+  await import("../../src/services/transporter.service.js");
 
 const FARMER = "0xAAAA000000000000000000000000000000000001";
 const MILL = "0xBBBB000000000000000000000000000000000002";

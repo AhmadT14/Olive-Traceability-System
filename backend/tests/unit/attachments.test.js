@@ -1,18 +1,18 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import {
   canonicalValues,
   computeRecordHash,
-} from "../src/hashing/canonical.js";
-import { HASH_FIELDS } from "../src/hashing/fields.js";
+} from "../../src/hashing/canonical.js";
+import { HASH_FIELDS } from "../../src/hashing/fields.js";
 import {
   createBatchSchema,
   farmPreparationSchema,
-} from "../src/validation/batch.schemas.js";
-import { attachmentsSchema } from "../src/validation/common.schemas.js";
-import * as listings from "../src/validation/listing.schemas.js";
-import { receiptSchemas } from "../src/validation/receipt.schemas.js";
-import * as transport from "../src/validation/transporter.schemas.js";
+} from "../../src/validation/batch.schemas.js";
+import { attachmentsSchema } from "../../src/validation/common.schemas.js";
+import * as listings from "../../src/validation/listing.schemas.js";
+import { receiptSchemas } from "../../src/validation/receipt.schemas.js";
+import * as transport from "../../src/validation/transporter.schemas.js";
 
 const A = { name: "lab.pdf", sha256: "a".repeat(64) };
 const B = { name: "photo.jpg", sha256: "b".repeat(64) };

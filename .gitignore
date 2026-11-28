@@ -22,3 +22,6 @@ frontend/dist/
 CLAUDE.md
 docs/
 .claude/
+
+# test coverage reports
+backend/coverage/

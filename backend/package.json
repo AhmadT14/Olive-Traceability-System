@@ -5,16 +5,19 @@
   "scripts": {
     "dev": "node src/server.js",
     "sync:abis": "node scripts/sync-abis.js ../contracts/out",
-    "test": "node --test --experimental-test-module-mocks",
-    "format:write": "prettier --write \"src/**/*.js\" \"test/**/*.js\"",
-    "format:check": "prettier --check \"src/**/*.js\" \"test/**/*.js\"",
+    "test": "vitest run --project unit && node --test --experimental-test-module-mocks \"test/**/*.test.js\"",
+    "format:write": "prettier --write \"src/**/*.js\" \"test/**/*.js\" \"tests/**/*.js\" vitest.config.js",
+    "format:check": "prettier --check \"src/**/*.js\" \"test/**/*.js\" \"tests/**/*.js\" vitest.config.js",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "node scripts/seed-db.js",
     "db:rebuild": "node scripts/rebuild-from-chain.js",
-    "test:e2e": "node scripts/e2e.js",
+    "test:e2e": "vitest run --project e2e",
     "db:generate": "drizzle-kit generate",
     "knip": "knip",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:coverage": "vitest run --project unit --project integration --coverage"
   },
   "keywords": [],
   "author": "",
@@ -37,10 +40,13 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "drizzle-kit": "^1.0.0-rc.4",
     "eslint": "^10.14.0",
     "globals": "^17.14.0",
     "knip": "^6.44.1",
-    "prettier": "^3.9.10"
+    "prettier": "^3.9.10",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   }
 }

@@ -1,6 +1,6 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { countByStage } from "../src/chain/stageCounts.js";
+import { countByStage } from "../../src/chain/stageCounts.js";
 
 test("countByStage lists every stage in chain order, zeros included", () => {
   assert.deepEqual(countByStage(["Mill", "Farm", "Mill", "Retailer"]), [

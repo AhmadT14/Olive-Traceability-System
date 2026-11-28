@@ -1,6 +1,6 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { blockRanges, readInPages } from "../src/chain/logPages.js";
+import { blockRanges, readInPages } from "../../src/chain/logPages.js";
 
 test("blockRanges splits the span into pages, the last one shorter", () => {
   assert.deepEqual(blockRanges(0, 24, 10), [

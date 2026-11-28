@@ -1,6 +1,6 @@
-import test, { beforeEach, mock } from "node:test";
+import { test, beforeEach, vi } from "vitest";
 import assert from "node:assert/strict";
-import { stubModule, stubReader } from "./support/stubModule.js";
+import { stubModule, stubReader } from "../support/stubModule.js";
 
 const reader = stubReader();
 const jobs = stubModule("db/repositories/transporterJob.repository.js", [
@@ -31,8 +31,9 @@ stubModule("services/reconcilerStatus.js", [], {
 });
 
 const { sweepReservations } =
-  await import("../src/services/reservationSweep.service.js");
-const { runReconciler } = await import("../src/services/reconcile.service.js");
+  await import("../../src/services/reservationSweep.service.js");
+const { runReconciler } =
+  await import("../../src/services/reconcile.service.js");
 
 const FARM = "0xbbbb000000000000000000000000000000000002";
 const MILL = "0xcccc000000000000000000000000000000000003";
@@ -135,7 +136,7 @@ test("a reconciler run settles drafts and sweeps reservations", async () => {
 });
 
 test("a failed sweep is reported and keeps the draft counts", async () => {
-  mock.method(console, "error", () => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
   jobs.listReserved = async () => {
     throw new Error("db down");
   };
@@ -145,11 +146,11 @@ test("a failed sweep is reported and keeps the draft counts", async () => {
   assert.equal(name, "failed");
   assert.equal(err.message, "db down");
   assert.deepEqual(counts, { confirmed: 0, failed: 0, pending: 0 });
-  mock.restoreAll();
+  vi.restoreAllMocks();
 });
 
 test("failed drafts do not stop the sweep", async () => {
-  mock.method(console, "error", () => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
   drafts.listPending = async () => {
     throw new Error("drafts down");
   };
@@ -160,5 +161,5 @@ test("failed drafts do not stop the sweep", async () => {
     ["freed", "failed"],
   );
   assert.equal(statusCalls[1][1].message, "drafts down");
-  mock.restoreAll();
+  vi.restoreAllMocks();
 });

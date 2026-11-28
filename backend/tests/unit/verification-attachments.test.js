@@ -1,10 +1,10 @@
-import test, { beforeEach } from "node:test";
+import { test, beforeEach } from "vitest";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { id } from "ethers";
-import { stubModule, stubReader } from "./support/stubModule.js";
-import { computeRecordHash } from "../src/hashing/canonical.js";
-import { verificationResponseSchema } from "../src/validation/response.schemas.js";
+import { stubModule, stubReader } from "../support/stubModule.js";
+import { computeRecordHash } from "../../src/hashing/canonical.js";
+import { verificationResponseSchema } from "../../src/validation/response.schemas.js";
 
 const reader = stubReader();
 const events = stubModule("db/repositories/batchEvent.repository.js", [
@@ -15,7 +15,8 @@ const files = stubModule("db/repositories/attachment.repository.js", [
   "findInfo",
 ]);
 
-const { verifyBatch } = await import("../src/services/verification.service.js");
+const { verifyBatch } =
+  await import("../../src/services/verification.service.js");
 
 const TX = `0x${"1".repeat(64)}`;
 const BYTES = Buffer.from("%PDF-lab report");

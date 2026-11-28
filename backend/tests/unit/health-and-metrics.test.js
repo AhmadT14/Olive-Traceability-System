@@ -1,16 +1,17 @@
-import test, { beforeEach } from "node:test";
+import { test, beforeEach } from "vitest";
 import assert from "node:assert/strict";
-import { stubModule } from "./support/stubModule.js";
+import { stubModule } from "../support/stubModule.js";
 
 stubModule("chain/contracts.js", [], { provider: {} });
-const { registry } = await import("../src/metrics.js");
-const { timeRpc } = await import("../src/chain/timedProvider.js");
-const { checkChainHealth } = await import("../src/chain/health.js");
+const { registry } = await import("../../src/metrics.js");
+const { timeRpc } = await import("../../src/chain/timedProvider.js");
+const { checkChainHealth } = await import("../../src/chain/health.js");
 const { createReconcilerStatus } =
-  await import("../src/services/reconcilerStatus.js");
-const { runHealthChecks } = await import("../src/api/routes/health.routes.js");
+  await import("../../src/services/reconcilerStatus.js");
+const { runHealthChecks } =
+  await import("../../src/api/routes/health.routes.js");
 const { healthResponseSchema } =
-  await import("../src/validation/response.schemas.js");
+  await import("../../src/validation/response.schemas.js");
 
 const valueOf = async (name, { __suffix = "", ...labels }) => {
   const metric = await registry.getSingleMetric(name).get();

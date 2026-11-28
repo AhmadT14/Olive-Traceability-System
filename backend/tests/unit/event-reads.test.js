@@ -1,14 +1,14 @@
-import test, { beforeEach } from "node:test";
+import { test, beforeEach } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Interface, id, zeroPadValue } from "ethers";
-import { stubModule } from "./support/stubModule.js";
+import { stubModule } from "../support/stubModule.js";
 
 const CUSTODY = "0x00000000000000000000000000000000000000c0";
 const custody = new Interface(
   JSON.parse(
     readFileSync(
-      new URL("../src/chain/abis/BatchCustody.json", import.meta.url),
+      new URL("../../src/chain/abis/BatchCustody.json", import.meta.url),
       "utf8",
     ),
   ),
@@ -29,7 +29,7 @@ const {
   getBatchHistory,
   getBatchTopicsForAddress,
   getCustodyEvents,
-} = await import("../src/chain/reader.js");
+} = await import("../../src/chain/reader.js");
 
 const FARMER = "0xAAAA000000000000000000000000000000000001";
 const MILL = "0xBBBB000000000000000000000000000000000002";

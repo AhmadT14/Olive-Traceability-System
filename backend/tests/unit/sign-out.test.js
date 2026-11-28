@@ -1,9 +1,9 @@
-import test, { beforeEach } from "node:test";
+import { test, beforeEach } from "vitest";
 import assert from "node:assert/strict";
 import jwt from "jsonwebtoken";
-import { stubModule, stubReader } from "./support/stubModule.js";
-import { createRevocationStore } from "../src/auth/revocations.js";
-import { SESSION_MAX_SECONDS, signToken } from "../src/auth/tokens.js";
+import { stubModule, stubReader } from "../support/stubModule.js";
+import { createRevocationStore } from "../../src/auth/revocations.js";
+import { SESSION_MAX_SECONDS, signToken } from "../../src/auth/tokens.js";
 
 const config = { JWT_SECRET: "a-test-secret-that-is-at-least-32-characters" };
 stubModule("config.js", [], { config });
@@ -11,9 +11,9 @@ const reader = stubReader();
 const participants = stubModule("services/participant.service.js", [
   "readRoles",
 ]);
-const { requireAuth } = await import("../src/auth/middleware.js");
+const { requireAuth } = await import("../../src/auth/middleware.js");
 const { logout, refreshSession, signOutWallet } =
-  await import("../src/services/auth.service.js");
+  await import("../../src/services/auth.service.js");
 
 const ADMIN = "0xAAAA000000000000000000000000000000000001";
 const USER = "0xBBBB000000000000000000000000000000000002";

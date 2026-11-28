@@ -1,15 +1,15 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Interface, id } from "ethers";
-import { eventArgsToObject } from "../src/chain/eventArgs.js";
-import { AppError } from "../src/errors.js";
-import { buildRoleProfile } from "../src/services/roleProfile.js";
+import { eventArgsToObject } from "../../src/chain/eventArgs.js";
+import { AppError } from "../../src/errors.js";
+import { buildRoleProfile } from "../../src/services/roleProfile.js";
 
 const custody = new Interface(
   JSON.parse(
     readFileSync(
-      new URL("../src/chain/abis/BatchCustody.json", import.meta.url),
+      new URL("../../src/chain/abis/BatchCustody.json", import.meta.url),
       "utf8",
     ),
   ),

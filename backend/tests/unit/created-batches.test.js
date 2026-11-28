@@ -1,7 +1,7 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { matchCreatedBatches } from "../src/chain/createdBatches.js";
-import { createdBatchesResponseSchema } from "../src/validation/response.schemas.js";
+import { matchCreatedBatches } from "../../src/chain/createdBatches.js";
+import { createdBatchesResponseSchema } from "../../src/validation/response.schemas.js";
 
 const tx = (n) => `0x${String(n).repeat(64)}`;
 const event = (n, blockNumber, timestamp = 1_700_000_000) => ({

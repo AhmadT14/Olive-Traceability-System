@@ -1,7 +1,7 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { collectAddresses } from "../src/chain/addresses.js";
-import { historyResponseSchema } from "../src/validation/response.schemas.js";
+import { collectAddresses } from "../../src/chain/addresses.js";
+import { historyResponseSchema } from "../../src/validation/response.schemas.js";
 
 const FARMER = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8";
 const MILL = "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC";

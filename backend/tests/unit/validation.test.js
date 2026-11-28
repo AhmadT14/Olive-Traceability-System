@@ -1,14 +1,14 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { z } from "zod";
-import { AppError } from "../src/errors.js";
-import { parseBody, parseResponse } from "../src/validation/parse.js";
+import { AppError } from "../../src/errors.js";
+import { parseBody, parseResponse } from "../../src/validation/parse.js";
 import {
   chainBatchResponseSchema,
   loginResponseSchema,
   nonceResponseSchema,
   writeAckSchema,
-} from "../src/validation/response.schemas.js";
+} from "../../src/validation/response.schemas.js";
 
 const statusOf = (fn) => {
   try {
