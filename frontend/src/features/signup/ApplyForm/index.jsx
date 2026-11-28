@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { readableError, submitApplication } from "../../../api";
 import { PARTICIPANT_ROLES, roleLabel } from "../../../auth/roles";
-import { detailFields } from "../../../forms/profileFields";
+import { detailFields, validateProfile } from "../../../forms/profileFields";
 import Card from "../../../components/Card";
 import Field from "../../../components/Field";
 import Button from "../../../components/Button";
@@ -10,7 +10,6 @@ import "../../../forms/form-page.css";
 import "./style.css";
 
 const A = TEXT.apply;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Profile fields with the API names. `address` is the postal address.
 const PROFILE_FIELDS = [
@@ -61,12 +60,11 @@ export default function ApplyForm({ again = false, onSent }) {
     setValues((v) => ({ ...v, [name]: value }));
   }
 
+  // API.md: every profile field and every details key of the role is
+  // required.
   function validate() {
-    const next = {};
+    const next = validateProfile(values, details);
     if (!role) next.role = A.pickRole;
-    if (!trimmed(values.name)) next.name = A.needName;
-    const email = trimmed(values.email);
-    if (email && !EMAIL.test(email)) next.email = A.badEmail;
     return next;
   }
 
@@ -101,6 +99,7 @@ export default function ApplyForm({ again = false, onSent }) {
 
   return (
     <Card title={again ? A.againTitle : A.title}>
+      <p className="form-page__hint">{A.allRequired}</p>
       <form onSubmit={submit} noValidate>
         <fieldset className="apply__group" disabled={sending}>
           <Field label={A.role} name="apply-role" error={fieldErrors.role}>

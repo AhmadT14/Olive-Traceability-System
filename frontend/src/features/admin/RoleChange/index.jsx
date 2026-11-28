@@ -9,6 +9,7 @@ import {
 import { useAsync } from "../../../hooks/useAsync";
 import { useTxFlow } from "../../../wallet/useTxFlow";
 import { PARTICIPANT_ROLES, roleLabel } from "../../../auth/roles";
+import { detailFields, validateProfile } from "../../../forms/profileFields";
 import Card from "../../../components/Card";
 import Field from "../../../components/Field";
 import Button from "../../../components/Button";
@@ -23,7 +24,6 @@ import "./style.css";
 const F = TEXT.form;
 const R = TEXT.register;
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Profile fields of the register form, with the API names. `address` is the
 // postal address, so its input gets another id than the wallet field.
@@ -36,14 +36,32 @@ const PROFILE_FIELDS = [
 ];
 const inputId = (name) => `profile-${name}`;
 
-// Empty fields are left out: the API checks the format of those it gets.
-function buildProfile(values) {
+// The shared fields and the role's `details`, trimmed. Every one is
+// required (API.md), so the form checks them all before it signs.
+function buildProfile(values, details) {
+  const trimmed = (name) => String(values[name] ?? "").trim();
   const profile = {};
-  for (const { name } of PROFILE_FIELDS) {
-    const value = String(values[name] ?? "").trim();
-    if (value) profile[name] = value;
-  }
+  for (const { name } of PROFILE_FIELDS) profile[name] = trimmed(name);
+  profile.details = Object.fromEntries(
+    details.map(({ name }) => [name, trimmed(name)]),
+  );
   return profile;
+}
+
+// A kept payload holds details nested; the form shows them side by side.
+const flatProfile = (profile) => ({ ...profile, ...(profile.details || {}) });
+
+function DetailInput({ field, value, onChange }) {
+  const props = {
+    id: inputId(field.name),
+    value,
+    onChange: (e) => onChange(e.target.value),
+  };
+  if (field.type === "textarea") return <textarea rows={3} {...props} />;
+  if (field.type === "number") {
+    return <input type="number" min="0" step="any" {...props} />;
+  }
+  return <input type="text" maxLength={field.max} {...props} />;
 }
 
 function Done({ mode, name, role, address, onAnother }) {
@@ -104,12 +122,15 @@ export default function RoleChange({ mode }) {
           ].filter(([, v]) => v),
         )
       : {};
-  const profileValues = kept ? kept.profile || {} : { ...prefill, ...values };
+  const profileValues = kept
+    ? flatProfile(kept.profile || {})
+    : { ...prefill, ...values };
 
   const options = mode === "register" ? PARTICIPANT_ROLES : current;
   const chosen = kept
     ? kept.role
     : role || (mode === "revoke" && current.length === 1 ? current[0] : "");
+  const details = mode === "register" && chosen ? detailFields([chosen]) : [];
   const displayName =
     (mode === "register" && String(profileValues.name || "").trim()) ||
     (known && known.name) ||
@@ -129,9 +150,7 @@ export default function RoleChange({ mode }) {
       next.role = F.alreadyHas;
     }
     if (mode === "register") {
-      if (!String(profileValues.name || "").trim()) next.name = R.needName;
-      const email = String(profileValues.email || "").trim();
-      if (email && !EMAIL.test(email)) next.email = R.badEmail;
+      Object.assign(next, validateProfile(profileValues, details));
     }
     return next;
   }
@@ -150,7 +169,9 @@ export default function RoleChange({ mode }) {
 
     // One payload for prepare and confirm.
     const payload = { address, role: chosen, action: mode };
-    if (mode === "register") payload.profile = buildProfile(profileValues);
+    if (mode === "register") {
+      payload.profile = buildProfile(profileValues, details);
+    }
     await flow.run(payload);
   }
 
@@ -271,6 +292,32 @@ export default function RoleChange({ mode }) {
                 />
               </Field>
             ))}
+          </fieldset>
+        )}
+
+        {mode === "register" && (
+          <fieldset className="role-change__profile" disabled={locked}>
+            <legend>{R.details}</legend>
+            {details.length === 0 ? (
+              <p className="form-page__hint">{R.detailsFirst}</p>
+            ) : (
+              details.map((f) => (
+                <Field
+                  key={f.name}
+                  label={f.label}
+                  name={inputId(f.name)}
+                  error={fieldErrors[f.name]}
+                >
+                  <DetailInput
+                    field={f}
+                    value={profileValues[f.name] ?? ""}
+                    onChange={(value) =>
+                      setValues((v) => ({ ...prefill, ...v, [f.name]: value }))
+                    }
+                  />
+                </Field>
+              ))
+            )}
           </fieldset>
         )}
 

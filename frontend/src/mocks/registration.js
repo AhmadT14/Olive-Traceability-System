@@ -1,7 +1,7 @@
 import { ApiError } from "../api/client";
 import { pageOf } from "./paging";
 import { PARTICIPANT_ROLES } from "../auth/roles";
-import { detailKeys } from "../forms/profileFields";
+import { detailKeys, profileFieldErrors } from "../forms/profileFields";
 import {
   REGISTRY_CONTRACT,
   changeText,
@@ -20,7 +20,6 @@ import {
 // "mock: fail save once" in the postal address to make the first approve
 // fail (tests retry).
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const STATUSES = ["pending", "approved", "rejected"];
 const wait = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms));
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
@@ -46,14 +45,10 @@ export async function submitApplicationMock(body) {
   await wait();
   const caller = mockCaller();
   const { role, profile } = body || {};
-  const fieldErrors = {};
-  if (!PARTICIPANT_ROLES.includes(role)) fieldErrors.role = ["Invalid role"];
-  if (!profile || !String(profile.name || "").trim()) {
-    fieldErrors.name = ["Name is required"];
-  }
-  if (profile && profile.email && !EMAIL.test(profile.email)) {
-    fieldErrors.email = ["Invalid email"];
-  }
+  // Every field and every details key of the role is required (API.md).
+  const fieldErrors = PARTICIPANT_ROLES.includes(role)
+    ? profileFieldErrors(profile, role)
+    : { role: ["Invalid role"] };
   if (profile && profile.details && PARTICIPANT_ROLES.includes(role)) {
     const keys = detailKeys([role]);
     const unknown = Object.keys(profile.details).filter(

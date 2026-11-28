@@ -23,7 +23,7 @@ const DELAY = [
     label: "Delay",
     type: "integer",
     unit: "min",
-    hint: "Leave the delay fields empty if the trip had no delay.",
+    hint: "Leave the delay fields empty if the trip had no delay. With a delay, the reason and the place are needed too.",
   },
   {
     name: "delay_reason",
@@ -35,11 +35,10 @@ const DELAY = [
 ];
 
 export const RECORD_FIELDS = {
-  // location and olive_type are required by the backend code, not by API.md.
   farm: [
-    { ...date("harvest_date", "Harvest date"), required: true },
-    { ...text("location", "Farm location"), required: true },
-    { ...text("olive_type", "Olive variety"), required: true },
+    date("harvest_date", "Harvest date"),
+    text("location", "Farm location"),
+    text("olive_type", "Olive variety"),
     qty("quantity", "Quantity of olives", "kg"),
     text("cultivation_method", "Cultivation method"),
     text("irrigation_method", "Irrigation method"),
@@ -156,6 +155,23 @@ export const RECORD_FIELDS = {
     notes,
   ],
 };
+
+// API.md (backend update of 2026-11-28): every record field is required and
+// must not be blank, except these. Quantities and expected_duration must be
+// greater than 0 (`positive`). The delay rule is in forms/record.js.
+const OPTIONAL = new Set([
+  "notes",
+  "farm_notes",
+  "delay_minutes",
+  "delay_reason",
+  "delay_location",
+]);
+for (const field of Object.values(RECORD_FIELDS).flat()) {
+  field.required = !OPTIONAL.has(field.name);
+  if (field.type === "number" || field.name === "expected_duration") {
+    field.positive = true;
+  }
+}
 
 const LABELS = Object.fromEntries(
   Object.values(RECORD_FIELDS)

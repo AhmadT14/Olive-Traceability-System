@@ -1,5 +1,9 @@
 import { ApiError } from "../api/client";
-import { detailKeys } from "../forms/profileFields";
+import {
+  detailFields,
+  detailKeys,
+  validateDetails,
+} from "../forms/profileFields";
 import { mockCaller } from "./auth";
 import { mockRoles, saveMockProfile, storedProfile } from "./participants";
 
@@ -44,8 +48,9 @@ export async function myProfileMock() {
   return profileView(mockCaller());
 }
 
-// PATCH /me/profile: sent fields replace the stored ones; details are merged
-// key by key and checked against the first role, like the backend.
+// PATCH /me/profile: sent fields replace the stored ones and must not be
+// blank; details are merged key by key, and after the merge every key of
+// every held role must be filled, like the backend.
 export async function updateMyProfileMock(body) {
   await wait();
   const address = mockCaller();
@@ -57,8 +62,12 @@ export async function updateMyProfileMock(body) {
   if ("availability" in fields) {
     invalid("invalid payload", { availability: ["Unrecognized key"] });
   }
-  if ("name" in fields && !String(fields.name).trim()) {
-    invalid("invalid payload", { name: ["Required"] });
+  const blank = Object.keys(fields).filter((k) => !String(fields[k]).trim());
+  if (blank.length) {
+    invalid(
+      "invalid payload",
+      Object.fromEntries(blank.map((k) => [k, ["must not be empty"]])),
+    );
   }
   if ("email" in fields && !EMAIL.test(fields.email)) {
     invalid("invalid payload", { email: ["Invalid email"] });
@@ -73,6 +82,13 @@ export async function updateMyProfileMock(body) {
     updates.details = Object.fromEntries(
       Object.entries(merged).filter(([key]) => keys.includes(key)),
     );
+    const errors = validateDetails(updates.details, detailFields(roles));
+    if (Object.keys(errors).length) {
+      invalid(
+        "invalid payload",
+        Object.fromEntries(Object.entries(errors).map(([k, v]) => [k, [v]])),
+      );
+    }
   }
   saveMockProfile(address, updates);
   return profileView(address);

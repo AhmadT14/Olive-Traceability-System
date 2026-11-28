@@ -1,6 +1,7 @@
 import { ApiError } from "../api/client";
 import { pageOf } from "./paging";
 import { PARTICIPANT_ROLES } from "../auth/roles";
+import { profileFieldErrors } from "../forms/profileFields";
 import { mockCaller } from "./auth";
 import {
   maybeFailOnce,
@@ -211,8 +212,11 @@ export async function confirmRoleChangeMock(body) {
   requireAdmin();
   checkIdentity(body);
   const { address, role, action, txHash, profile } = body;
-  if (action === "register" && !(profile && String(profile.name).trim())) {
-    invalid({ profile: ["Name is required"] });
+  // API.md: a registration needs every profile field and every details key
+  // of the role.
+  if (action === "register") {
+    const errors = profileFieldErrors(profile, role);
+    if (Object.keys(errors).length) invalid(errors);
   }
   if (minedMockTx(txHash) !== changeText(body)) {
     const eventName = action === "register" ? "RoleGranted" : "RoleRevoked";

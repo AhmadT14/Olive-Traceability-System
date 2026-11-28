@@ -8,7 +8,10 @@ import {
 import { useAuth } from "../../../auth/useAuth";
 import { useAsync } from "../../../hooks/useAsync";
 import { roleLabel } from "../../../auth/roles";
-import { detailFields as fieldsFor } from "../../../forms/profileFields";
+import {
+  detailFields as fieldsFor,
+  validateProfile,
+} from "../../../forms/profileFields";
 import Card from "../../../components/Card";
 import Field from "../../../components/Field";
 import Button from "../../../components/Button";
@@ -21,7 +24,6 @@ import "./style.css";
 
 const P = TEXT.profile;
 const A = TEXT.availability;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Shared profile fields with their API names. `address` is the postal
 // address.
@@ -128,13 +130,10 @@ function ProfileForm({ me, onSaved }) {
     setResult(null);
   }
 
+  // Every field is required (API.md), so a profile saved before that rule
+  // must fill its missing fields before any other change is accepted.
   function validate() {
-    const next = {};
-    if (!form.name.trim()) next.name = P.needName;
-    const email = form.email.trim();
-    if (email && !EMAIL.test(email)) next.email = P.badEmail;
-    if (!email && stored.email) next.email = P.emailKept;
-    return next;
+    return validateProfile(form, detailFields);
   }
 
   async function submit(event) {

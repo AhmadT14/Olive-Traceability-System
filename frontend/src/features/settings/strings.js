@@ -31,17 +31,15 @@ export const TEXT = {
 
   profile: {
     title: "Profile",
-    intro: "Fields marked * are required.",
+    intro:
+      "Every field is required. If some are empty, fill them in first: your other changes are saved only once the profile is complete.",
     name: "Name *",
     nameHint: "Shown to other participants and on the public batch page.",
-    needName: "Enter a name.",
-    location: "Location",
+    location: "Location *",
     locationHint: "Town or city, also shown on the public batch page.",
-    contactPhone: "Phone",
-    email: "Email",
-    badEmail: "Enter a valid email address.",
-    emailKept: "An email can be changed but not removed.",
-    postal: "Postal address",
+    contactPhone: "Phone *",
+    email: "Email *",
+    postal: "Postal address *",
     contactHint: "Only you and the admin can see these.",
     details: "Business details",
     save: "Save changes",

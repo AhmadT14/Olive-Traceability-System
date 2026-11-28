@@ -40,7 +40,11 @@ async function loadApplication(id) {
 // Details labels for the applied role, falling back to the raw key.
 function detailRows(role, details) {
   const labels = Object.fromEntries(
-    (PROFILE_DETAILS[role] || []).map((f) => [f.name, f.label]),
+    // The form labels end with " *" (required); not needed when reading.
+    (PROFILE_DETAILS[role] || []).map((f) => [
+      f.name,
+      f.label.replace(/ \*$/, ""),
+    ]),
   );
   return Object.entries(details || {})
     .filter(([, value]) => value !== null && value !== "")

@@ -37,10 +37,24 @@ export function validateRecord(fields, values) {
     if (isNumeric(field.type)) {
       const n = Number(value);
       if (Number.isNaN(n)) errors[field.name] = "Enter a number.";
-      else if (n < 0) errors[field.name] = "Enter zero or more.";
+      else if (field.positive && n <= 0) {
+        errors[field.name] = "Enter a number greater than 0.";
+      } else if (n < 0) errors[field.name] = "Enter zero or more.";
       else if (field.type === "integer" && !Number.isInteger(n)) {
         errors[field.name] = "Enter a whole number.";
       }
+    }
+  }
+  // API.md: a delay above 0 minutes needs its reason and place.
+  if (
+    fields.some((f) => f.name === "delay_minutes") &&
+    Number(clean(values.delay_minutes)) > 0
+  ) {
+    if (!clean(values.delay_reason)) {
+      errors.delay_reason = "Choose the reason for the delay.";
+    }
+    if (!clean(values.delay_location)) {
+      errors.delay_location = "Enter where the delay happened.";
     }
   }
   return errors;

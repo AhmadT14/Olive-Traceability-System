@@ -11,6 +11,8 @@ import {
 import { SEED_BATCHES, TAMPERED_TX } from "./seedBatches";
 import { pageOf } from "./paging";
 import { mockAttachmentStatus } from "./attachments";
+import { RECORD_FIELDS } from "../forms/fields";
+import { validateRecord } from "../forms/record";
 
 // A small in-memory chain plus database. Responses use the shapes from the
 // backend response schemas.
@@ -22,6 +24,21 @@ const CUSTODY_CONTRACT = "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512";
 const FAIL_SAVE_ONCE = "mock: fail save once";
 
 const wait = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Like the backend schemas: a 422 with the field names when a required field
+// is missing or blank, a quantity is not above 0, or the delay rule fails.
+// `form` is a RECORD_FIELDS key.
+function checkRecord(form, record) {
+  const errors = validateRecord(RECORD_FIELDS[form], record);
+  if (Object.keys(errors).length) {
+    throw new ApiError(422, "invalid payload", {
+      formErrors: [],
+      fieldErrors: Object.fromEntries(
+        Object.entries(errors).map(([name, text]) => [name, [text]]),
+      ),
+    });
+  }
+}
 
 function randomHash() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
@@ -379,9 +396,8 @@ export async function prepareBatchMock(body) {
     throw new ApiError(403, "caller is not a farmer");
   }
   const { batchId, destinationAddress, ...record } = body;
-  const missing = ["harvest_date", "location", "olive_type"].filter(
-    (f) => !record[f],
-  );
+  checkRecord("farm", record);
+  const missing = [];
   if (!batchId) missing.push("batchId");
   if (!destinationAddress) missing.push("destinationAddress");
   if (missing.length) {
@@ -856,6 +872,7 @@ export async function prepareClaimMock(body) {
   requireTransporter(caller);
   const { batchId, ...record } = body;
   const batch = findBatch(batchId, "batch not found");
+  checkRecord(`transport_pickup_${productOf(batch.chain)}`, record);
   const { status, reservedBy } = chainOf(batch.chain);
   if (status !== "Reserved") {
     throw new ApiError(409, "batch not reserved for pickup");
@@ -1032,6 +1049,7 @@ export async function prepareHandoverMock(body) {
   requireTransporter(caller);
   const { batchId, targetAddress, ...record } = body;
   const batch = findBatch(batchId, "batch not found");
+  checkRecord(`transport_delivery_${productOf(batch.chain)}`, record);
   if (!same(batch.chain.custodian, caller)) {
     throw new ApiError(409, "caller is not current custodian");
   }
@@ -1144,6 +1162,7 @@ export async function prepareReceiptMock(body) {
   const batch = findBatch(batchId, "batch not found");
   const role = NEXT_ROLE[batch.chain.stage];
   if (!role) throw new ApiError(409, "batch is already at final stage");
+  checkRecord(`${role.toLowerCase()}_receipt`, record);
   if (!mockRoles(caller).includes(role)) {
     throw new ApiError(403, `caller is not a ${role.toLowerCase()}`);
   }
@@ -1217,6 +1236,7 @@ export async function prepareStageListingMock(kind, body) {
     throw new ApiError(403, `caller is not ${spec.what}`);
   }
   const { batchId, destinationAddress, ...record } = body;
+  checkRecord(`${kind}_outgoing`, record);
   if (!destinationAddress) {
     throw new ApiError(422, "invalid payload", {
       formErrors: [],
