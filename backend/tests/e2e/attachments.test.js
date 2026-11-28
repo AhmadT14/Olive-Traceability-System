@@ -41,6 +41,13 @@ section("attachments", async () => {
     harvest_date: "2026-10-01",
     location: "Nablus",
     olive_type: "Nabali",
+    quantity: 100,
+    cultivation_method: "organic",
+    irrigation_method: "rain-fed",
+    fertilizer_details: "compost",
+    pesticide_details: "none",
+    harvesting_method: "hand-picked",
+    quality_details: "grade A",
     attachments: [{ name, sha256: "0".repeat(64) }],
   });
   check(

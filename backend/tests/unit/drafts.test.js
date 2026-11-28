@@ -3,6 +3,11 @@ import assert from "node:assert/strict";
 import { id } from "ethers";
 import { stubModule, stubReader } from "../support/stubModule.js";
 import { computeRecordHash } from "../../src/hashing/canonical.js";
+import {
+  FARM_RECORD,
+  MILL_LISTING,
+  OLIVE_DELIVERY,
+} from "../support/records.js";
 
 stubModule("config.js", [], {
   config: {
@@ -62,12 +67,7 @@ const OTHER = "0xdddd000000000000000000000000000000000004";
 const TX = `0x${"1".repeat(64)}`;
 const EXEC = "exec";
 
-const farmRecord = {
-  harvest_date: "2026-10-01",
-  location: "Jenin",
-  olive_type: "Nabali",
-  quantity: 100,
-};
+const farmRecord = FARM_RECORD;
 const farmHash = computeRecordHash("farm", farmRecord);
 
 let calls;
@@ -136,12 +136,12 @@ describe("prepare routes save a draft", () => {
 
     await prepareListing(
       { address: MILL },
-      { batchId: "B9", destinationAddress: OTHER, oil_quality: "extra" },
+      { batchId: "B9", destinationAddress: OTHER, ...MILL_LISTING },
     );
 
     const [[, draft]] = calls;
     assert.equal(draft.detailsType, "mill_outgoing");
-    assert.deepEqual(draft.payload, { oil_quality: "extra" });
+    assert.deepEqual(draft.payload, MILL_LISTING);
     assert.equal(draft.dataHash, computeRecordHash("mill_oil", draft.payload));
   });
 
@@ -296,7 +296,7 @@ describe("save routes confirm the draft", () => {
 });
 
 test("the handover save takes the target from the mined event", async () => {
-  const record = { quantity_delivered: 90 };
+  const record = OLIVE_DELIVERY;
   const dataHash = computeRecordHash("transporter_olive_outgoing", record);
   reader.getBatch = async () => ({
     status: "PendingHandover",

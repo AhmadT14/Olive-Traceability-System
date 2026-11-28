@@ -99,10 +99,6 @@ test("every record schema accepts attachments", () => {
   }
   for (const [name, schema] of Object.entries(schemas)) {
     assert.ok(schema.shape.attachments, name);
-    assert.deepEqual(
-      schema.pick({ attachments: true }).parse({ attachments: [A] }),
-      { attachments: [A] },
-      name,
-    );
+    assert.deepEqual(schema.shape.attachments.parse([A]), [A], name);
   }
 });

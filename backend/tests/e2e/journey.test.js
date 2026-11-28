@@ -104,6 +104,11 @@ async function supplyChain(batchId, attachment) {
     olive_type: "Nabali",
     quantity: 1200.5,
     cultivation_method: "organic",
+    irrigation_method: "rain-fed",
+    fertilizer_details: "compost",
+    pesticide_details: "none",
+    harvesting_method: "hand-picked",
+    quality_details: "grade A",
     attachments: [attachment],
   };
   const { txHash: createTx } = await sendPrepared(

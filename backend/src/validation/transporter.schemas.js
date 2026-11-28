@@ -4,16 +4,17 @@ import {
   attachmentsSchema,
   batchIdSchema,
   quantitySchema,
+  requiredText,
   txHashSchema,
 } from "./common.schemas.js";
 
 const DELAY_REASONS = ["checkpoint", "road_closure", "other"];
 
 const pickupFields = {
-  truck_details: z.string().optional(),
-  quantity_picked_up: quantitySchema.optional(),
-  loading_details: z.string().optional(),
-  transport_conditions: z.string().optional(),
+  truck_details: requiredText,
+  quantity_picked_up: quantitySchema,
+  loading_details: requiredText,
+  transport_conditions: requiredText,
   notes: z.string().optional(),
   attachments: attachmentsSchema,
 };
@@ -21,22 +22,22 @@ const pickupFields = {
 export const olivePickupSchema = z.object({
   txHash: txHashSchema,
   ...pickupFields,
-  pickup_condition: z.string().optional(),
-  olive_condition: z.string().optional(),
+  pickup_condition: requiredText,
+  olive_condition: requiredText,
 });
 
 export const oilPickupSchema = z.object({
   txHash: txHashSchema,
   ...pickupFields,
-  oil_condition: z.string().optional(),
-  packaging_condition: z.string().optional(),
+  oil_condition: requiredText,
+  packaging_condition: requiredText,
 });
 
 const deliveryFields = {
   txHash: txHashSchema,
-  quantity_delivered: quantitySchema.optional(),
-  unloading_details: z.string().optional(),
-  transport_conditions: z.string().optional(),
+  quantity_delivered: quantitySchema,
+  unloading_details: requiredText,
+  transport_conditions: requiredText,
   notes: z.string().optional(),
   delay_minutes: z.number().int().min(0).optional(),
   delay_reason: z.enum(DELAY_REASONS).optional(),
@@ -44,16 +45,37 @@ const deliveryFields = {
   attachments: attachmentsSchema,
 };
 
-export const oliveDeliverySchema = z.object({
+const delayRule = (value, ctx) => {
+  if (!(value.delay_minutes > 0)) return;
+  if (value.delay_reason === undefined) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["delay_reason"],
+      message: "required when delay_minutes is greater than 0",
+    });
+  }
+  if (!value.delay_location?.trim()) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["delay_location"],
+      message: "required when delay_minutes is greater than 0",
+    });
+  }
+};
+
+const oliveDeliveryFields = z.object({
   ...deliveryFields,
-  olive_condition: z.string().optional(),
+  olive_condition: requiredText,
 });
 
-export const oilDeliverySchema = z.object({
+const oilDeliveryFields = z.object({
   ...deliveryFields,
-  oil_condition: z.string().optional(),
-  packaging_condition: z.string().optional(),
+  oil_condition: requiredText,
+  packaging_condition: requiredText,
 });
+
+export const oliveDeliverySchema = oliveDeliveryFields.superRefine(delayRule);
+export const oilDeliverySchema = oilDeliveryFields.superRefine(delayRule);
 
 export const prepareOlivePickupSchema = olivePickupSchema
   .omit({ txHash: true })
@@ -61,9 +83,11 @@ export const prepareOlivePickupSchema = olivePickupSchema
 export const prepareOilPickupSchema = oilPickupSchema
   .omit({ txHash: true })
   .extend({ batchId: batchIdSchema });
-export const prepareOliveDeliverySchema = oliveDeliverySchema
+export const prepareOliveDeliverySchema = oliveDeliveryFields
   .omit({ txHash: true })
-  .extend({ batchId: batchIdSchema, targetAddress: addressSchema });
-export const prepareOilDeliverySchema = oilDeliverySchema
+  .extend({ batchId: batchIdSchema, targetAddress: addressSchema })
+  .superRefine(delayRule);
+export const prepareOilDeliverySchema = oilDeliveryFields
   .omit({ txHash: true })
-  .extend({ batchId: batchIdSchema, targetAddress: addressSchema });
+  .extend({ batchId: batchIdSchema, targetAddress: addressSchema })
+  .superRefine(delayRule);

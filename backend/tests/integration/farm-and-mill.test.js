@@ -27,17 +27,26 @@ const harvest = {
   location: "Nablus",
   olive_type: "Nabali",
   quantity: "1200.50",
+  cultivation_method: "organic",
+  irrigation_method: "rain-fed",
+  fertilizer_details: "compost",
+  pesticide_details: "none",
+  harvesting_method: "hand-picked",
+  quality_details: "grade A",
 };
 const intake = {
   arrival_condition: "good",
   quantity_received: "1190.00",
   olive_quality: "A",
+  storage_condition: "cool",
 };
 const listing = {
   pressing_date: "2026-10-05",
   extraction_method: "cold",
   output_quantity: "200.00",
   oil_quality: "extra virgin",
+  packaging_details: "drums",
+  qr_code_reference: "QR-INT-1",
 };
 
 let chain;

@@ -30,7 +30,20 @@ export const attachmentsSchema = z
     "attachments must not repeat a file",
   )
   .optional();
-export const quantitySchema = z.union([z.string(), z.number()]);
+export const requiredText = z
+  .string()
+  .refine((value) => value.trim().length > 0, "must not be empty");
+
+const isPositiveQuantity = (value) => {
+  const text = typeof value === "string" ? value.trim() : value;
+  if (text === "") return false;
+  const number = Number(text);
+  return Number.isFinite(number) && number > 0;
+};
+
+export const quantitySchema = z
+  .union([z.string(), z.number()])
+  .refine(isPositiveQuantity, "must be a number greater than 0");
 
 const isCalendarDate = (value) => {
   const date = new Date(`${value}T00:00:00Z`);

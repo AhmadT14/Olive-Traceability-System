@@ -5,6 +5,7 @@ import {
   batchIdSchema,
   dateSchema,
   quantitySchema,
+  requiredText,
 } from "./common.schemas.js";
 
 const destination = {
@@ -13,35 +14,35 @@ const destination = {
 };
 
 const oilFields = {
-  product_condition: z.string().optional(),
-  packaging_condition: z.string().optional(),
+  product_condition: requiredText,
+  packaging_condition: requiredText,
   notes: z.string().optional(),
   attachments: attachmentsSchema,
 };
 
 export const millListingSchema = z.object({
   ...destination,
-  pressing_date: dateSchema.optional(),
-  extraction_method: z.string().optional(),
-  output_quantity: quantitySchema.optional(),
-  oil_quality: z.string().optional(),
-  packaging_details: z.string().optional(),
-  qr_code_reference: z.string().optional(),
+  pressing_date: dateSchema,
+  extraction_method: requiredText,
+  output_quantity: quantitySchema,
+  oil_quality: requiredText,
+  packaging_details: requiredText,
+  qr_code_reference: requiredText,
   notes: z.string().optional(),
   attachments: attachmentsSchema,
 });
 
 export const storageListingSchema = z.object({
   ...destination,
-  quantity_released: quantitySchema.optional(),
-  storage_end_date: dateSchema.optional(),
+  quantity_released: quantitySchema,
+  storage_end_date: dateSchema,
   ...oilFields,
-  loading_details: z.string().optional(),
+  loading_details: requiredText,
 });
 
 const shipmentFields = {
-  quantity_shipped: quantitySchema.optional(),
-  shipment_details: z.string().optional(),
+  quantity_shipped: quantitySchema,
+  shipment_details: requiredText,
   ...oilFields,
 };
 

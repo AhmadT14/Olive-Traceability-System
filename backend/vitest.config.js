@@ -83,6 +83,7 @@ export default defineConfig({
         test: {
           name: "e2e",
           include: ["tests/e2e/**/*.test.js"],
+          env: { RPC_URL: process.env.RPC_URL ?? "http://127.0.0.1:8545" },
           globalSetup: ["tests/e2e/globalSetup.js"],
           fileParallelism: false,
           testTimeout: 180_000,

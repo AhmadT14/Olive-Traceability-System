@@ -3,32 +3,33 @@ import {
   attachmentsSchema,
   dateSchema,
   quantitySchema,
+  requiredText,
 } from "./common.schemas.js";
 
 export const millReceiptSchema = z.object({
-  arrival_condition: z.string().optional(),
-  quantity_received: quantitySchema.optional(),
-  olive_quality: z.string().optional(),
-  storage_condition: z.string().optional(),
+  arrival_condition: requiredText,
+  quantity_received: quantitySchema,
+  olive_quality: requiredText,
+  storage_condition: requiredText,
   notes: z.string().optional(),
   attachments: attachmentsSchema,
 });
 
 const storageReceiptSchema = z.object({
-  quantity_received: quantitySchema.optional(),
-  storage_start_date: dateSchema.optional(),
-  expected_duration: z.number().int().optional(),
-  conditions: z.string().optional(),
-  product_condition: z.string().optional(),
+  quantity_received: quantitySchema,
+  storage_start_date: dateSchema,
+  expected_duration: z.number().int().positive(),
+  conditions: requiredText,
+  product_condition: requiredText,
   notes: z.string().optional(),
   attachments: attachmentsSchema,
 });
 
 const exporterReceiptSchema = z.object({
-  quantity_received: quantitySchema.optional(),
-  shipment_arrival_details: z.string().optional(),
-  received_product_details: z.string().optional(),
-  product_condition: z.string().optional(),
+  quantity_received: quantitySchema,
+  shipment_arrival_details: requiredText,
+  received_product_details: requiredText,
+  product_condition: requiredText,
   notes: z.string().optional(),
   attachments: attachmentsSchema,
 });
@@ -36,9 +37,9 @@ const exporterReceiptSchema = z.object({
 const importerReceiptSchema = exporterReceiptSchema;
 
 const retailerReceiptSchema = z.object({
-  quantity_received: quantitySchema.optional(),
-  final_receipt_details: z.string().optional(),
-  product_condition: z.string().optional(),
+  quantity_received: quantitySchema,
+  final_receipt_details: requiredText,
+  product_condition: requiredText,
   notes: z.string().optional(),
   attachments: attachmentsSchema,
 });

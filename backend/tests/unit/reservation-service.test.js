@@ -2,6 +2,7 @@ import { test, beforeEach, describe } from "vitest";
 import assert from "node:assert/strict";
 import { id } from "ethers";
 import { stubModule, stubReader } from "../support/stubModule.js";
+import { OLIVE_PICKUP } from "../support/records.js";
 import {
   checkCanClaimBatch,
   checkCanReleaseBatch,
@@ -810,7 +811,7 @@ describe("confirmReleaseByBatch", () => {
 });
 
 describe("the claim needs the caller's reservation", () => {
-  const body = { batchId: "B1", truck_details: "Truck 7" };
+  const body = { batchId: "B1", ...OLIVE_PICKUP };
 
   test("409 when nobody reserved the batch, or another transporter did", async () => {
     await assert.rejects(prepareClaim(user, body), {
