@@ -1,0 +1,358 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
+import { config } from "../../src/config.js";
+import { db } from "../../src/db/db.js";
+import {
+  batchEvents,
+  batches,
+  participantProfiles,
+  pendingSaves,
+  transporterJobs,
+} from "../../src/db/schema.js";
+import { computeRecordHash } from "../../src/hashing/canonical.js";
+import { tokenFor, useApp } from "./app.js";
+import { addParticipant, fakeChain, newAddress } from "./chain.js";
+
+const request = useApp();
+
+const BATCH = "B-INT-1";
+const FARMER = newAddress();
+const MILL = newAddress();
+const STORAGE = newAddress();
+const TRANSPORTER = newAddress();
+const OTHER = newAddress();
+
+const harvest = {
+  harvest_date: "2026-10-01",
+  location: "Nablus",
+  olive_type: "Nabali",
+  quantity: "1200.50",
+};
+const intake = {
+  arrival_condition: "good",
+  quantity_received: "1190.00",
+  olive_quality: "A",
+};
+const listing = {
+  pressing_date: "2026-10-05",
+  extraction_method: "cold",
+  output_quantity: "200.00",
+  oil_quality: "extra virgin",
+};
+
+let chain;
+const as = (address) => ({ token: tokenFor(address) });
+const rows = (table) => db.select().from(table).where(eq(table.batchId, BATCH));
+
+beforeEach(async () => {
+  chain = fakeChain();
+  chain.grant(FARMER, "FARMER");
+  chain.grant(MILL, "MILL");
+  chain.grant(STORAGE, "STORAGE");
+  chain.grant(TRANSPORTER, "TRANSPORTER");
+  for (const address of [FARMER, MILL, STORAGE, TRANSPORTER]) {
+    await addParticipant(address);
+  }
+});
+
+const prepareFarm = (body = {}) =>
+  request("POST", "/batches/prepare", {
+    ...as(FARMER),
+    body: { batchId: BATCH, destinationAddress: MILL, ...harvest, ...body },
+  });
+
+function mineCreate(record = harvest, farmer = FARMER) {
+  return chain.mine(BATCH, "BatchCreated", {
+    farmer,
+    destinationAddress: MILL,
+    harvestDataHash: computeRecordHash("farm", record),
+  });
+}
+
+const saveFarm = (txHash, record = harvest, caller = FARMER) =>
+  request("POST", "/batches", {
+    ...as(caller),
+    body: { txHash, batchId: BATCH, ...record },
+  });
+
+describe("farm create", () => {
+  it("prepare returns the createBatch transaction and keeps a draft", async () => {
+    const { status, body } = await prepareFarm();
+    expect(status).toBe(200);
+    expect(body).toMatchObject({
+      batchId: BATCH,
+      destinationAddress: MILL.toLowerCase(),
+      destinationRole: "MILL",
+      dataHash: computeRecordHash("farm", harvest),
+    });
+    expect(body.transaction).toMatchObject({
+      to: config.BATCH_CUSTODY_ADDRESS,
+      from: FARMER,
+    });
+
+    const [draft] = await rows(pendingSaves);
+    expect(draft).toMatchObject({
+      walletAddress: FARMER.toLowerCase(),
+      detailsType: "farm",
+      dataHash: body.dataHash,
+      status: "pending",
+    });
+  });
+
+  it("prepare refuses a caller without the farmer role", async () => {
+    const { status, body } = await request("POST", "/batches/prepare", {
+      ...as(OTHER),
+      body: { batchId: BATCH, destinationAddress: MILL, ...harvest },
+    });
+    expect(status).toBe(403);
+    expect(body.error).toBe("caller is not a farmer");
+  });
+
+  it("prepare refuses a batch id already on chain", async () => {
+    chain.setBatch(BATCH, { status: "Listed", custodian: FARMER });
+    const { status, body } = await prepareFarm();
+    expect(status).toBe(409);
+    expect(body.error).toBe("batch already exists");
+  });
+
+  it("prepare checks the destination", async () => {
+    const unknown = await prepareFarm({ destinationAddress: OTHER });
+    expect(unknown.status).toBe(400);
+    expect(unknown.body.error).toBe(
+      "destination must be a registered participant",
+    );
+
+    const notMill = await prepareFarm({ destinationAddress: STORAGE });
+    expect(notMill.status).toBe(400);
+    expect(notMill.body.error).toBe("destination must have MILL role");
+
+    await db
+      .update(participantProfiles)
+      .set({ availability: "unavailable" })
+      .where(eq(participantProfiles.walletAddress, MILL.toLowerCase()));
+    const closed = await prepareFarm();
+    expect(closed.status).toBe(409);
+    expect(closed.body.error).toBe("destination is marked unavailable");
+    expect(await rows(pendingSaves)).toEqual([]);
+  });
+
+  it("save stores the batch, its record and an open job, and confirms the draft", async () => {
+    await prepareFarm();
+    const txHash = mineCreate();
+
+    const { status, body } = await saveFarm(txHash);
+    expect(status).toBe(201);
+    expect(body).toEqual({ batchId: BATCH, txHash });
+
+    expect(await rows(batches)).toHaveLength(1);
+    const [event] = await rows(batchEvents);
+    expect(event).toMatchObject({
+      eventTxHash: txHash,
+      contractEvent: "BatchCreated",
+      detailsType: "farm",
+      details: harvest,
+    });
+    const [job] = await rows(transporterJobs);
+    expect(job).toMatchObject({
+      sourceParty: FARMER.toLowerCase(),
+      destinationParty: MILL.toLowerCase(),
+      status: "available",
+      listingTxHash: txHash,
+    });
+    const [draft] = await rows(pendingSaves);
+    expect(draft).toMatchObject({ status: "confirmed", txHash });
+  });
+
+  it("save a second time is a 409 and writes nothing more", async () => {
+    const txHash = mineCreate();
+    expect((await saveFarm(txHash)).status).toBe(201);
+    const again = await saveFarm(txHash);
+    expect(again.status).toBe(409);
+    expect(again.body.error).toBe("batch already recorded off-chain");
+    expect(await rows(batchEvents)).toHaveLength(1);
+    expect(await rows(transporterJobs)).toHaveLength(1);
+  });
+
+  it("save with details that differ from the mined hash is a 409", async () => {
+    const txHash = mineCreate();
+    const { status, body } = await saveFarm(txHash, {
+      ...harvest,
+      location: "Jenin",
+    });
+    expect(status).toBe(409);
+    expect(body.error).toBe("record does not match the on-chain hash");
+    expect(await rows(batches)).toEqual([]);
+  });
+
+  it("save of a transaction another farmer sent is a 403", async () => {
+    chain.grant(OTHER, "FARMER");
+    const txHash = mineCreate(harvest, FARMER);
+    const { status, body } = await saveFarm(txHash, harvest, OTHER);
+    expect(status).toBe(403);
+    expect(body.error).toBe("batch transaction was not submitted by caller");
+    expect(await rows(batches)).toEqual([]);
+  });
+
+  it("save of a transaction that was never mined is a 404", async () => {
+    const { status } = await saveFarm(`0x${"0".repeat(64)}`);
+    expect(status).toBe(404);
+  });
+});
+
+async function createdAndDelivered() {
+  expect((await saveFarm(mineCreate())).status).toBe(201);
+  await db
+    .update(transporterJobs)
+    .set({ status: "handover_pending", transporter: TRANSPORTER.toLowerCase() })
+    .where(eq(transporterJobs.batchId, BATCH));
+  chain.setBatch(BATCH, {
+    status: "PendingHandover",
+    stage: "Farm",
+    custodian: TRANSPORTER,
+    pendingTarget: MILL,
+  });
+}
+
+function mineIntake(record = intake) {
+  return chain.mine(BATCH, "ReceiptConfirmed", {
+    newCustodian: MILL,
+    intakeDataHash: computeRecordHash("mill_olive", record),
+  });
+}
+
+const saveIntake = (txHash, record = intake) =>
+  request("POST", `/batches/${BATCH}/mill-intake`, {
+    ...as(MILL),
+    body: { txHash, ...record },
+  });
+
+describe("mill intake", () => {
+  beforeEach(createdAndDelivered);
+
+  it("prepare-receipt returns the confirmReceipt transaction for the pending target", async () => {
+    const { status, body } = await request("POST", "/batches/prepare-receipt", {
+      ...as(MILL),
+      body: { batchId: BATCH, ...intake },
+    });
+    expect(status).toBe(200);
+    expect(body.dataHash).toBe(computeRecordHash("mill_olive", intake));
+    const drafts = await rows(pendingSaves);
+    expect(drafts.some((d) => d.detailsType === "mill_intake")).toBe(true);
+  });
+
+  it("prepare-receipt refuses a mill that is not the pending target", async () => {
+    const otherMill = newAddress();
+    chain.grant(otherMill, "MILL");
+    const { status, body } = await request("POST", "/batches/prepare-receipt", {
+      ...as(otherMill),
+      body: { batchId: BATCH, ...intake },
+    });
+    expect(status).toBe(409);
+    expect(body.error).toBe("caller is not the pending target");
+  });
+
+  it("save records the intake and completes the transporter job", async () => {
+    chain.setBatch(BATCH, {
+      status: "Created",
+      stage: "Mill",
+      custodian: MILL,
+    });
+    const txHash = mineIntake();
+    const { status } = await saveIntake(txHash);
+    expect(status).toBe(201);
+
+    const intakeRow = (await rows(batchEvents)).find(
+      (e) => e.detailsType === "mill_intake",
+    );
+    expect(intakeRow).toMatchObject({ eventTxHash: txHash, details: intake });
+    const [job] = await rows(transporterJobs);
+    expect(job).toMatchObject({ status: "completed", receiptTxHash: txHash });
+  });
+
+  it("save before the mill holds the batch is a 409", async () => {
+    const { status, body } = await saveIntake(mineIntake());
+    expect(status).toBe(409);
+    expect(body.error).toBe("caller is not the confirmed receipt custodian");
+  });
+});
+
+describe("mill listing", () => {
+  beforeEach(async () => {
+    await createdAndDelivered();
+    chain.setBatch(BATCH, {
+      status: "Created",
+      stage: "Mill",
+      custodian: MILL,
+    });
+    expect((await saveIntake(mineIntake())).status).toBe(201);
+  });
+
+  const prepareListing = () =>
+    request("POST", "/batches/prepare-listing", {
+      ...as(MILL),
+      body: { batchId: BATCH, destinationAddress: STORAGE, ...listing },
+    });
+
+  it("prepare-listing returns the postForPickup transaction to storage", async () => {
+    const { status, body } = await prepareListing();
+    expect(status).toBe(200);
+    expect(body).toMatchObject({
+      destinationAddress: STORAGE.toLowerCase(),
+      destinationRole: "STORAGE",
+      dataHash: computeRecordHash("mill_oil", listing),
+    });
+  });
+
+  it("prepare-listing needs the mill intake saved first", async () => {
+    await db.delete(transporterJobs);
+    await db
+      .delete(batchEvents)
+      .where(eq(batchEvents.detailsType, "mill_intake"));
+    const { status, body } = await prepareListing();
+    expect(status).toBe(409);
+    expect(body.error).toBe(
+      "no mill intake recorded off-chain for this batch yet",
+    );
+  });
+
+  it("save records the listing and opens a job to storage", async () => {
+    chain.setBatch(BATCH, { status: "Listed", destination: STORAGE });
+    const txHash = chain.mine(BATCH, "BatchListed", {
+      custodian: MILL,
+      destinationAddress: STORAGE,
+      outgoingDataHash: computeRecordHash("mill_oil", listing),
+    });
+    const { status } = await request(
+      "POST",
+      `/batches/${BATCH}/mill-outgoing`,
+      {
+        ...as(MILL),
+        body: { txHash, ...listing },
+      },
+    );
+    expect(status).toBe(201);
+
+    const jobs = await rows(transporterJobs);
+    expect(jobs.find((j) => j.listingTxHash === txHash)).toMatchObject({
+      sourceParty: MILL.toLowerCase(),
+      destinationParty: STORAGE.toLowerCase(),
+      status: "available",
+    });
+  });
+
+  it("save by someone who is not the custodian is a 403", async () => {
+    const otherMill = newAddress();
+    chain.grant(otherMill, "MILL");
+    chain.setBatch(BATCH, { status: "Listed", destination: STORAGE });
+    const { status, body } = await request(
+      "POST",
+      `/batches/${BATCH}/mill-outgoing`,
+      {
+        ...as(otherMill),
+        body: { txHash: `0x${"1".repeat(64)}`, ...listing },
+      },
+    );
+    expect(status).toBe(403);
+    expect(body.error).toBe("caller is not current custodian");
+  });
+});

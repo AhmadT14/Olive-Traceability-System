@@ -25,6 +25,20 @@ jobs:
   backend:
     name: Backend
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: olive_app
+          POSTGRES_PASSWORD: olive_pass
+          POSTGRES_DB: olive_traceability
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U olive_app -d olive_traceability"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
     defaults:
       run:
         working-directory: backend
@@ -38,4 +52,5 @@ jobs:
       - run: npm ci
       - run: npm run format:check
       - run: npm test
+      - run: npm run test:integration
       - run: npm run lint
