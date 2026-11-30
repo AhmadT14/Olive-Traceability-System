@@ -10,6 +10,7 @@ import {
 import {
   createBatchSchema,
   farmPreparationSchema,
+  verifyBatchesSchema,
 } from "../../validation/batch.schemas.js";
 import {
   txHashSchema,
@@ -83,9 +84,11 @@ import {
   roleChangeConfirmedResponseSchema,
   roleChangePreparedResponseSchema,
   roleChangesResponseSchema,
+  participantEventsResponseSchema,
   sessionSchema,
   transactionResponseSchema,
   verificationResponseSchema,
+  verifyBatchesResponseSchema,
   writeAckSchema,
 } from "../../validation/response.schemas.js";
 import {
@@ -227,6 +230,16 @@ export const routes = [
     summary: "Recompute every record hash and compare it with the chain",
     params: batchId,
     response: verificationResponseSchema,
+    errors: READ,
+  },
+  {
+    method: "post",
+    path: "/batches/verify",
+    tag: "Chain reads",
+    summary:
+      "Integrity result of several batches at once (up to 50), not_found for an unknown batch",
+    body: verifyBatchesSchema,
+    response: verifyBatchesResponseSchema,
     errors: READ,
   },
   {
@@ -742,6 +755,17 @@ export const routes = [
     auth: true,
     query: page,
     response: adminParticipantsResponseSchema,
+    errors: ADMIN_READ,
+  },
+  {
+    method: "get",
+    path: "/admin/participants/:address/events",
+    tag: "Admin",
+    summary: "Chain steps one wallet recorded, newest first, with integrity",
+    auth: true,
+    params: address,
+    query: page,
+    response: participantEventsResponseSchema,
     errors: ADMIN_READ,
   },
   {

@@ -46,7 +46,6 @@ const drafts = stubModule("db/repositories/pendingSave.repository.js", [
 const events = stubModule("db/repositories/batchEvent.repository.js", [
   "insert",
 ]);
-stubModule("db/repositories/attachment.repository.js", ["findInfo"]);
 const unitOfWork = stubModule("db/repositories/unitOfWork.js", [
   "runInTransaction",
 ]);

@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { RoleNames } from "../chain/enums.js";
-import { txHashSchema } from "./common.schemas.js";
+import { attachmentSchema, txHashSchema } from "./common.schemas.js";
 import { profileSchema } from "./participant.schemas.js";
 
 export const submitApplicationSchema = z.object({
   role: z.enum(RoleNames),
   profile: profileSchema,
+  licenseCertificate: attachmentSchema,
 });
 
 export const approveApplicationSchema = z.object({

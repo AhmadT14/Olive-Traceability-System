@@ -140,13 +140,6 @@ export const verificationResponseSchema = z.object({
       recordedAt: timestamp,
       details: jsonObject,
       integrity: integritySchema,
-      attachments: z.array(
-        z.object({
-          name: z.string(),
-          sha256: z.string(),
-          status: z.enum(["verified", "missing", "mismatch"]),
-        }),
-      ),
     }),
   ),
   warnings: z.array(
@@ -244,6 +237,9 @@ const applicationSchema = z.object({
   role: z.string(),
   status: z.enum(["pending", "approved", "rejected"]),
   profile: jsonObject,
+  licenseCertificate: z
+    .object({ name: z.string(), sha256: z.string() })
+    .nullable(),
   rejectionReason: z.string().nullable(),
   reviewedBy: z.string().nullable(),
   createdAt: timestamp,
@@ -463,6 +459,42 @@ export const createdBatchesResponseSchema = z.object({
       olive_type: z.string().nullable(),
       createdBlock: z.number(),
       createdAt: z.string(),
+    }),
+  ),
+});
+
+export const verifyBatchesResponseSchema = z.object({
+  results: z.array(
+    z.object({
+      batchId: z.string(),
+      integrityStatus: z.enum([
+        "verified",
+        "mismatch",
+        "incomplete",
+        "not_found",
+      ]),
+    }),
+  ),
+});
+
+export const participantEventsResponseSchema = z.object({
+  events: z.array(
+    z.object({
+      batchId: z.string(),
+      eventName: z.string(),
+      txHash: z.string(),
+      blockNumber: z.number(),
+      at: z.string(),
+      recordedAt: nullableTimestamp,
+      integrity: z
+        .enum([
+          "verified",
+          "hash_mismatch",
+          "metadata_mismatch",
+          "event_not_found_on_chain",
+          "unverifiable",
+        ])
+        .nullable(),
     }),
   ),
 });

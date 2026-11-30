@@ -1,9 +1,23 @@
 import { Router } from "express";
-import { verifyBatch } from "../../services/verification.service.js";
-import { verificationResponseSchema } from "../../validation/response.schemas.js";
+import {
+  verifyBatch,
+  verifyBatches,
+} from "../../services/verification.service.js";
+import {
+  verificationResponseSchema,
+  verifyBatchesResponseSchema,
+} from "../../validation/response.schemas.js";
 import { handle } from "../response.js";
 
 const router = Router();
+
+router.post(
+  "/batches/verify",
+  handle(
+    async (req) => ({ status: 200, body: await verifyBatches(req.body) }),
+    verifyBatchesResponseSchema,
+  ),
+);
 
 router.get(
   "/batches/:id/verify",

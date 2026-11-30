@@ -5,18 +5,7 @@ import {
   parseApplicationStatusQuery,
   parsePageQuery,
 } from "../validation/parse.js";
-
-const toApplicationView = (row) => ({
-  id: row.id,
-  address: row.walletAddress,
-  role: row.role,
-  status: row.status,
-  profile: row.profile,
-  rejectionReason: row.rejectionReason ?? null,
-  reviewedBy: row.reviewedBy ?? null,
-  createdAt: row.createdAt,
-  reviewedAt: row.reviewedAt ?? null,
-});
+import { toApplicationView } from "./applicationView.js";
 
 export async function getMyApplication(user) {
   try {

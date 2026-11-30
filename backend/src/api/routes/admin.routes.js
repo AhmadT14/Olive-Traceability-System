@@ -6,6 +6,7 @@ import {
   listRoleChanges,
   prepareRoleChange,
 } from "../../services/admin.service.js";
+import { listParticipantEvents } from "../../services/participantEvents.service.js";
 import { signOutWallet } from "../../services/auth.service.js";
 import {
   countBatchesPerStage,
@@ -17,6 +18,7 @@ import {
   batchStageStatsResponseSchema,
   delayStatsResponseSchema,
   delaysResponseSchema,
+  participantEventsResponseSchema,
   roleChangeConfirmedResponseSchema,
   roleChangesResponseSchema,
   roleChangePreparedResponseSchema,
@@ -34,6 +36,22 @@ router.get(
       body: await listParticipants(req.user, req.query),
     }),
     adminParticipantsResponseSchema,
+  ),
+);
+
+router.get(
+  "/admin/participants/:address/events",
+  requireAuth,
+  handle(
+    async (req) => ({
+      status: 200,
+      body: await listParticipantEvents(
+        req.user,
+        req.params.address,
+        req.query,
+      ),
+    }),
+    participantEventsResponseSchema,
   ),
 );
 

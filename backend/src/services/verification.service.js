@@ -1,5 +1,5 @@
 import { getBatch, getBatchHistory } from "../chain/reader.js";
-import { internalError, notFound } from "../errors.js";
+import { AppError, internalError, notFound } from "../errors.js";
 import {
   EventNotFoundError,
   HashMismatchError,
@@ -7,8 +7,8 @@ import {
 } from "../hashing/verify.js";
 import { checkQuantities } from "../hashing/quantities.js";
 import * as batchEventRepository from "../db/repositories/batchEvent.repository.js";
-import { parseBatchId } from "../validation/parse.js";
-import { createAttachmentChecker } from "./attachmentCheck.service.js";
+import { parseBatchId, parseBody } from "../validation/parse.js";
+import { verifyBatchesSchema } from "../validation/batch.schemas.js";
 import { batchExists } from "../chain/enums.js";
 
 const VERIFIABLE_EVENT_TYPES = {
@@ -127,22 +127,13 @@ export async function verifyBatch(rawBatchId) {
         integrity: await verifyEvent(batchId, event),
       })),
     );
-    const checkAttachments = createAttachmentChecker();
-    for (const event of events) {
-      event.attachments = await checkAttachments(event.details);
-    }
     const history = await getBatchHistory(batchId);
-    const statuses = events.flatMap((event) => [
-      event.integrity.status,
-      ...event.attachments.map((file) => file.status),
-    ]);
+    const statuses = events.map((event) => event.integrity.status);
     const integrityStatus =
       statuses.length > 0 && statuses.every((status) => status === "verified")
         ? "verified"
         : statuses.some((status) =>
-              ["hash_mismatch", "metadata_mismatch", "mismatch"].includes(
-                status,
-              ),
+              ["hash_mismatch", "metadata_mismatch"].includes(status),
             )
           ? "mismatch"
           : "incomplete";
@@ -156,4 +147,30 @@ export async function verifyBatch(rawBatchId) {
   } catch (err) {
     throw internalError("chain verification failed", err);
   }
+}
+
+const PARALLEL_CHECKS = 4;
+
+export async function verifyBatches(body) {
+  const { batchIds } = parseBody(verifyBatchesSchema, body);
+  const results = new Array(batchIds.length);
+  let next = 0;
+  async function worker() {
+    while (next < batchIds.length) {
+      const index = next;
+      next += 1;
+      const batchId = batchIds[index];
+      try {
+        const { integrityStatus } = await verifyBatch(batchId);
+        results[index] = { batchId, integrityStatus };
+      } catch (err) {
+        if (!(err instanceof AppError) || err.status !== 404) throw err;
+        results[index] = { batchId, integrityStatus: "not_found" };
+      }
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(PARALLEL_CHECKS, batchIds.length) }, worker),
+  );
+  return { results };
 }

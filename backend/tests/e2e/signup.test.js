@@ -1,5 +1,6 @@
 import { Wallet } from "ethers";
 import {
+  API_URL,
   address,
   api,
   call,
@@ -36,9 +37,29 @@ async function signupAndRoles() {
       certificationDetails: "ISO 22000",
     },
   };
+  const upload = await fetch(`${API_URL}/attachments`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/pdf",
+      "X-File-Name": "licence.pdf",
+      Authorization: `Bearer ${applicant.token}`,
+    },
+    body: Buffer.from(`%PDF-1.4
+% E2E licence ${wallet.address}
+%%EOF
+`),
+  });
+  const stored = await upload.json();
+  check(
+    "a wallet without a role uploads its PDF licence certificate",
+    upload.status === 201 && /^[0-9a-f]{64}$/.test(stored.sha256),
+    `${upload.status} ${JSON.stringify(stored)}`,
+  );
+  const licenseCertificate = { name: "licence.pdf", sha256: stored.sha256 };
   const applied = await asApplicant("POST", "/registration-applications", {
     role: "MILL",
     profile,
+    licenseCertificate,
   });
   const applicationId = applied.body.application?.id;
   check(
@@ -52,6 +73,7 @@ async function signupAndRoles() {
       await asApplicant("POST", "/registration-applications", {
         role: "MILL",
         profile,
+        licenseCertificate,
       })
     ).status === 409,
   );

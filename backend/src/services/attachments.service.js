@@ -57,8 +57,13 @@ export async function uploadAttachment(user, { contentType, body, fileName }) {
   const name = cleanFileName(fileName);
 
   try {
-    if ((await readRoles(user.address)).length === 0) {
-      throw forbidden("only a registered participant can upload files");
+    if (
+      type !== "application/pdf" &&
+      (await readRoles(user.address)).length === 0
+    ) {
+      throw forbidden(
+        "a wallet without a role can only upload a PDF licence certificate",
+      );
     }
 
     const sha256 = createHash("sha256").update(body).digest("hex");

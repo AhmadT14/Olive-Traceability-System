@@ -121,14 +121,19 @@ test("wrong types, mismatched content and empty bodies are refused", async () =>
   assert.equal(stored.size, 0);
 });
 
-test("a wallet with no role cannot upload", async () => {
+test("a wallet with no role can upload only a PDF", async () => {
   await assert.rejects(
     uploadAttachment(
       { address: NOBODY },
-      { contentType: "application/pdf", body: PDF },
+      { contentType: "image/png", body: PNG },
     ),
     { status: 403 },
   );
+  const result = await uploadAttachment(
+    { address: NOBODY },
+    { contentType: "application/pdf", body: PDF },
+  );
+  assert.equal(result.body.contentType, "application/pdf");
 });
 
 test("file names lose any path and control characters", async () => {

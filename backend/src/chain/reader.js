@@ -150,6 +150,43 @@ export async function getBatchTopicsForAddress(address) {
   return new Set(parseBatchLogs(pages.flat()).map((event) => event.batchTopic));
 }
 
+const ACTOR_ARGS = {
+  BatchCreated: "farmer",
+  BatchListed: "custodian",
+  BatchReserved: "transporter",
+  ReservationReleased: "releasedBy",
+  BatchClaimed: "transporter",
+  HandoverInitiated: "currentCustodian",
+  ReceiptConfirmed: "newCustodian",
+};
+
+export async function getEventsByActor(address) {
+  const topic = addressTopic(address);
+  const released = batchCustody.interface.getEvent(
+    "ReservationReleased",
+  ).topicHash;
+  const pages = await Promise.all([
+    readCustodyLogs([null, null, topic]),
+    readCustodyLogs([released, null, null, topic]),
+  ]);
+  const seen = new Set();
+  const events = parseBatchLogs(pages.flat())
+    .filter((event) => {
+      const actor = event.args[ACTOR_ARGS[event.name]];
+      if (!actor || actor.toLowerCase() !== address.toLowerCase()) return false;
+      const key = `${event.txHash}:${event.logIndex}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((a, b) => b.blockNumber - a.blockNumber || b.logIndex - a.logIndex);
+  const times = await readBlockTimes(events);
+  return events.map((event) => ({
+    ...event,
+    blockTime: new Date(times.get(event.blockNumber) * 1000),
+  }));
+}
+
 export async function getCustodyEvents() {
   const events = parseBatchLogs(await readCustodyLogs([]));
   const times = await readBlockTimes(events);

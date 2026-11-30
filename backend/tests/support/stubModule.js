@@ -38,6 +38,7 @@ export function stubReader() {
       "getBatchHistory",
       "getReservationTtl",
       "getRoleChanges",
+      "getEventsByActor",
     ],
     { ROLES: READER_ROLES },
   );

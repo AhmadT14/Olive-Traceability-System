@@ -9,6 +9,7 @@ import {
   notFound,
 } from "../errors.js";
 import * as applicationRepository from "../db/repositories/registrationApplication.repository.js";
+import * as attachmentRepository from "../db/repositories/attachment.repository.js";
 import { jobIdParamSchema } from "../validation/request.schemas.js";
 import { parseBody } from "../validation/parse.js";
 import {
@@ -18,18 +19,7 @@ import {
 } from "../validation/signup.schemas.js";
 import { confirmRoleChange, prepareRoleChange } from "./admin.service.js";
 import { buildRoleProfile } from "./roleProfile.js";
-
-const toApplicationView = (row) => ({
-  id: row.id,
-  address: row.walletAddress,
-  role: row.role,
-  status: row.status,
-  profile: row.profile,
-  rejectionReason: row.rejectionReason ?? null,
-  reviewedBy: row.reviewedBy ?? null,
-  createdAt: row.createdAt,
-  reviewedAt: row.reviewedAt ?? null,
-});
+import { splitProfile, toApplicationView } from "./applicationView.js";
 
 function parseApplicationId(raw) {
   const parsed = jobIdParamSchema.safeParse(raw);
@@ -66,8 +56,22 @@ function withErrors(message, work) {
   });
 }
 
+async function checkCertificate(wallet, certificate) {
+  const [file] = await attachmentRepository.findBySha256(certificate.sha256);
+  if (!file) throw conflict("licence certificate file is not stored");
+  if (file.contentType !== "application/pdf") {
+    throw badRequest("licence certificate must be a PDF");
+  }
+  if (String(file.uploadedBy).toLowerCase() !== wallet) {
+    throw forbidden("licence certificate was uploaded by another wallet");
+  }
+}
+
 export async function submitApplication(user, body) {
-  const { role, profile } = parseBody(submitApplicationSchema, body);
+  const { role, profile, licenseCertificate } = parseBody(
+    submitApplicationSchema,
+    body,
+  );
   const wallet = user.address.toLowerCase();
   const { updates } = buildRoleProfile(wallet, role, profile);
 
@@ -75,11 +79,12 @@ export async function submitApplication(user, body) {
     if (await hasRole(role, user.address)) {
       throw conflict("wallet already has this role");
     }
+    await checkCertificate(wallet, licenseCertificate);
     try {
       const [row] = await applicationRepository.insert({
         walletAddress: wallet,
         role,
-        profile: updates,
+        profile: { ...updates, licenseCertificate },
       });
       return { application: toApplicationView(row) };
     } catch (err) {
@@ -117,7 +122,7 @@ export async function approveApplication(user, rawId, body) {
       role: application.role,
       action: "register",
       txHash,
-      profile: application.profile,
+      profile: splitProfile(application.profile).profile,
     });
     return resolveApplication(id, {
       status: "approved",

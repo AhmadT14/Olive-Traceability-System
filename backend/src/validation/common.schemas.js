@@ -15,21 +15,13 @@ export const addressSchema = z
 export const walletAddressSchema = z
   .string()
   .refine(isAddress, "must be a valid wallet address");
-const attachmentSchema = z.object({
+export const attachmentSchema = z.object({
   name: z.string().trim().min(1).max(255),
   sha256: z
     .string()
     .regex(/^[0-9a-fA-F]{64}$/, "must be a SHA-256 hash of 64 hex characters")
     .toLowerCase(),
 });
-export const attachmentsSchema = z
-  .array(attachmentSchema)
-  .max(10)
-  .refine(
-    (list) => new Set(list.map((item) => item.sha256)).size === list.length,
-    "attachments must not repeat a file",
-  )
-  .optional();
 export const requiredText = z
   .string()
   .refine((value) => value.trim().length > 0, "must not be empty");

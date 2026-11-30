@@ -8,6 +8,9 @@ const applications = stubModule(
   "db/repositories/registrationApplication.repository.js",
   ["insert", "findById", "resolve"],
 );
+const files = stubModule("db/repositories/attachment.repository.js", [
+  "findBySha256",
+]);
 const admin = stubModule("services/admin.service.js", [
   "prepareRoleChange",
   "confirmRoleChange",
@@ -25,6 +28,7 @@ const ADMIN = "0xBBBB000000000000000000000000000000000002";
 const TX = `0x${"1".repeat(64)}`;
 const CREATED = new Date(Date.UTC(2026, 10, 9));
 const profile = profileFor("FARMER");
+const certificate = { name: "licence.pdf", sha256: "a".repeat(64) };
 
 const row = (overrides = {}) => ({
   id: 4,
@@ -46,6 +50,13 @@ beforeEach(() => {
   stored = row();
   reader.hasAdminRole = async (address) => address === ADMIN;
   reader.hasRole = async () => false;
+  files.findBySha256 = async () => [
+    {
+      sha256: certificate.sha256,
+      contentType: "application/pdf",
+      uploadedBy: APPLICANT.toLowerCase(),
+    },
+  ];
   applications.insert = async (values) => {
     calls.push(["insert", values]);
     return [row(values)];
@@ -68,23 +79,63 @@ beforeEach(() => {
 test("a wallet submits an application for a role", async () => {
   const { application } = await submitApplication(
     { address: APPLICANT },
-    { role: "FARMER", profile },
+    { role: "FARMER", profile, licenseCertificate: certificate },
   );
 
   assert.deepEqual(calls, [
     [
       "insert",
-      { walletAddress: APPLICANT.toLowerCase(), role: "FARMER", profile },
+      {
+        walletAddress: APPLICANT.toLowerCase(),
+        role: "FARMER",
+        profile: { ...profile, licenseCertificate: certificate },
+      },
     ],
   ]);
   assert.equal(application.status, "pending");
   assert.equal(application.address, APPLICANT.toLowerCase());
+  assert.deepEqual(application.profile, profile);
+  assert.deepEqual(application.licenseCertificate, certificate);
+});
+
+test("an application needs a licence certificate", async () => {
+  await assert.rejects(
+    submitApplication({ address: APPLICANT }, { role: "FARMER", profile }),
+    { status: 422 },
+  );
+});
+
+test("the licence certificate must be a stored PDF uploaded by the applicant", async () => {
+  const body = { role: "FARMER", profile, licenseCertificate: certificate };
+  files.findBySha256 = async () => [];
+  await assert.rejects(submitApplication({ address: APPLICANT }, body), {
+    status: 409,
+    message: "licence certificate file is not stored",
+  });
+  files.findBySha256 = async () => [
+    { contentType: "image/png", uploadedBy: APPLICANT.toLowerCase() },
+  ];
+  await assert.rejects(submitApplication({ address: APPLICANT }, body), {
+    status: 400,
+    message: "licence certificate must be a PDF",
+  });
+  files.findBySha256 = async () => [
+    { contentType: "application/pdf", uploadedBy: ADMIN.toLowerCase() },
+  ];
+  await assert.rejects(submitApplication({ address: APPLICANT }, body), {
+    status: 403,
+    message: "licence certificate was uploaded by another wallet",
+  });
+  assert.deepEqual(calls, []);
 });
 
 test("a wallet cannot apply for a role it already holds", async () => {
   reader.hasRole = async () => true;
   await assert.rejects(
-    submitApplication({ address: APPLICANT }, { role: "FARMER", profile }),
+    submitApplication(
+      { address: APPLICANT },
+      { role: "FARMER", profile, licenseCertificate: certificate },
+    ),
     { status: 409, message: "wallet already has this role" },
   );
   assert.deepEqual(calls, []);
@@ -97,7 +148,11 @@ test("a second pending application from one wallet is a conflict", async () => {
   await assert.rejects(
     submitApplication(
       { address: APPLICANT },
-      { role: "MILL", profile: profileFor("MILL") },
+      {
+        role: "MILL",
+        profile: profileFor("MILL"),
+        licenseCertificate: certificate,
+      },
     ),
     {
       status: 409,
@@ -132,6 +187,7 @@ test("the admin prepares the role grant for the applicant", async () => {
 });
 
 test("approving confirms the grant with the stored profile and closes the application", async () => {
+  stored = row({ profile: { ...profile, licenseCertificate: certificate } });
   const { application } = await approveApplication({ address: ADMIN }, "4", {
     txHash: TX,
   });

@@ -106,14 +106,13 @@ test("every record field is required and must not be blank", () => {
   }
 });
 
-test("notes and attachments stay optional", () => {
+test("notes stay optional", () => {
   const farm = { ...route, ...FARM_RECORD };
   assert.ok(farmPreparationSchema.safeParse(farm).success);
   assert.ok(
     farmPreparationSchema.safeParse({
       ...farm,
       farm_notes: "",
-      attachments: [],
     }).success,
   );
   assert.ok(
