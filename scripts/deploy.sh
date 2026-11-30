@@ -12,6 +12,17 @@ until cast chain-id --rpc-url "$RPC" > /dev/null 2>&1; do
   sleep 1
 done
 
+now="$(date +%s)"
+latest="$(cast block latest --field timestamp --rpc-url "$RPC")"
+if [ "$now" -gt "$latest" ]; then
+  if cast rpc evm_setNextBlockTimestamp "$now" --rpc-url "$RPC" > /dev/null 2>&1 \
+    && cast rpc evm_mine --rpc-url "$RPC" > /dev/null 2>&1; then
+    echo "Chain clock set to the current time."
+  else
+    echo "Could not set the chain clock; block times may lag behind." >&2
+  fi
+fi
+
 if [ -n "$DEPLOYMENT_ENV" ] && [ -f "$DEPLOYMENT_ENV" ]; then
   . "$DEPLOYMENT_ENV"
   registry_code="$(cast code "$REGISTRY_ADDRESS" --rpc-url "$RPC")"
