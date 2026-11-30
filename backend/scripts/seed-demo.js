@@ -1,4 +1,4 @@
-import { HDNodeWallet, JsonRpcProvider } from "ethers";
+import { HDNodeWallet, JsonRpcProvider, parseEther } from "ethers";
 
 const API_URL = process.env.API_URL ?? "http://localhost:3000";
 const RPC_URL = process.env.RPC_URL ?? "http://127.0.0.1:8545";
@@ -15,6 +15,9 @@ const ACCOUNT = {
   RETAILER: 7,
   APPLICANT_PENDING: 8,
   APPLICANT_REJECTED: 9,
+  FARMER_AR: 10,
+  APPLICANT_PENDING_AR: 11,
+  APPLICANT_REJECTED_AR: 12,
 };
 
 const provider = new JsonRpcProvider(RPC_URL, undefined, { cacheTimeout: -1 });
@@ -89,6 +92,8 @@ async function session(name) {
 const call = async (name, method, path, body) =>
   api(method, path, { token: (await session(name)).token, body });
 
+let unsavedBatch = null;
+
 async function sendPrepared(label, name, preparePath, body) {
   const { signer } = await session(name);
   const prepared = expect(
@@ -96,6 +101,9 @@ async function sendPrepared(label, name, preparePath, body) {
     await call(name, "POST", preparePath, body),
     200,
   );
+  if (body?.batchId && body.batchId === unsavedBatch) {
+    await dropDrafts(body.batchId);
+  }
   const nonce = await provider.getTransactionCount(signer.address, "latest");
   const tx = await signer.sendTransaction({
     to: prepared.transaction.to,
@@ -107,8 +115,99 @@ async function sendPrepared(label, name, preparePath, body) {
   return tx.hash;
 }
 
-async function record(label, name, preparePath, body, savePath) {
+const ARABIC = {
+  Nablus: "نابلس",
+  Jenin: "جنين",
+  Tulkarm: "طولكرم",
+  Salfit: "سلفيت",
+  Ramallah: "رام الله",
+  Qalqilya: "قلقيلية",
+  Nabali: "نبالي",
+  Souri: "سوري",
+  "Nabali Mohassan": "نبالي محسن",
+  K18: "K18",
+  Rumi: "رومي",
+  "traditional rain-fed": "تقليدية بعلية",
+  organic: "عضوية",
+  "rain-fed": "بعلي",
+  "drip irrigation": "ري بالتنقيط",
+  "sheep manure compost": "سماد روث الأغنام",
+  none: "لا يوجد",
+  "hand-picked with nets": "قطف يدوي مع شباك",
+  "hand-picked": "قطف يدوي",
+  "grade A, low acidity": "درجة أولى، حموضة منخفضة",
+  "premium, hand-sorted": "ممتاز، فرز يدوي",
+  Huwwara: "حوارة",
+  "Za'tara": "زعترة",
+  Qalandia: "قلنديا",
+  Container: "معبر الكونتينر",
+  "crates loaded by hand": "تحميل الصناديق يدويًا",
+  "shaded, ventilated": "مظلل وجيد التهوية",
+  good: "جيدة",
+  fresh: "طازج",
+  "pallets strapped": "منصات مربوطة",
+  "cool, dark": "بارد ومظلم",
+  clear: "صافٍ",
+  sealed: "مختوم",
+  "forklift unloading": "تفريغ بالرافعة الشوكية",
+  "crates unloaded at the press": "تفريغ الصناديق عند المعصرة",
+  A: "أولى",
+  Premium: "ممتازة",
+  "cool hall": "قاعة باردة",
+  "two-phase cold extraction": "استخلاص بارد على مرحلتين",
+  "cold press": "عصر على البارد",
+  "extra virgin": "بكر ممتاز",
+  "stainless steel drums": "براميل من الفولاذ المقاوم للصدأ",
+  "18 C, dark, nitrogen blanket": "18 درجة، مظلم، غطاء نيتروجين",
+  pallets: "منصات",
+  "arrived at the export warehouse": "وصلت إلى مستودع التصدير",
+  "drums intact, seals checked": "البراميل سليمة والأختام مفحوصة",
+  "cleared customs in Amman": "تم التخليص الجمركي في عمّان",
+  "drums intact": "البراميل سليمة",
+  "refrigerated van": "شاحنة مبردة",
+  "bottled, 750 ml": "معبأ في زجاجات 750 مل",
+  "on the shelf": "على الرف",
+};
+
+const ARABIC_PATTERNS = [
+  [/^Truck (\d+)$/, (n) => `شاحنة ${n}`],
+  [
+    /^Container MSKU(\d+) via Allenby crossing$/,
+    (n) => `حاوية MSKU${n} عبر معبر الكرامة`,
+  ],
+];
+
+const KEEP_AS_TYPED = new Set(["batchId", "delay_reason", "qr_code_reference"]);
+const arabicBatches = new Set();
+
+function inArabic(value) {
+  if (typeof value !== "string") return value;
+  if (ARABIC[value] !== undefined) return ARABIC[value];
+  for (const [pattern, make] of ARABIC_PATTERNS) {
+    const match = value.match(pattern);
+    if (match) return make(match[1]);
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value) || /^0x/i.test(value)) return value;
+  throw new Error(`no Arabic text for "${value}"`);
+}
+
+const arabicRecord = (body) =>
+  Object.fromEntries(
+    Object.entries(body).map(([key, value]) => [
+      key,
+      KEEP_AS_TYPED.has(key) ? value : inArabic(value),
+    ]),
+  );
+
+async function record(label, name, preparePath, rawBody, savePath) {
+  const body = arabicBatches.has(rawBody.batchId)
+    ? arabicRecord(rawBody)
+    : rawBody;
   const txHash = await sendPrepared(label, name, preparePath, body);
+  if (body.batchId === unsavedBatch) {
+    console.log(`${body.batchId}: ${label} mined without saving its record.`);
+    return;
+  }
   const {
     batchId,
     destinationAddress: _destination,
@@ -170,26 +269,6 @@ async function openJobIdOrReserved(batchId, action) {
   );
   if (!job) throw new Error(`no reserved job for ${batchId}`);
   return job.id;
-}
-
-async function uploadCertificate(batchId) {
-  const name = `harvest-certificate-${batchId}.pdf`;
-  const bytes = Buffer.from(
-    `%PDF-1.4\n% Demo harvest certificate for ${batchId}\n%%EOF\n`,
-  );
-  const uploaded = expect(
-    `${batchId} certificate upload`,
-    await api("POST", "/attachments", {
-      token: (await session("FARMER")).token,
-      headers: {
-        "Content-Type": "application/pdf",
-        "X-File-Name": encodeURIComponent(name),
-      },
-      raw: bytes,
-    }),
-    201,
-  );
-  return { name, sha256: uploaded.sha256 };
 }
 
 const OLIVE_TYPES = ["Nabali", "Souri", "Nabali Mohassan", "K18", "Rumi"];
@@ -324,23 +403,18 @@ function stepsFor(batchId, index, options) {
   return [
     [
       "farm-listed",
-      async () => {
-        const attachments = options.attachment
-          ? [await uploadCertificate(batchId)]
-          : [];
-        await record(
+      () =>
+        record(
           `${batchId} farm create`,
-          "FARMER",
+          options.farmer ?? "FARMER",
           "/batches/prepare",
           {
             batchId,
             destinationAddress: address("MILL"),
             ...d.harvest,
-            ...(attachments.length ? { attachments } : {}),
           },
           "/batches",
-        );
-      },
+        ),
     ],
     ...(options.releases
       ? [
@@ -355,7 +429,7 @@ function stepsFor(batchId, index, options) {
             "released-by-farmer",
             async () => {
               await reservation(batchId, "reserve");
-              await reservation(batchId, "release", "FARMER");
+              await reservation(batchId, "release", options.farmer ?? "FARMER");
             },
           ],
         ]
@@ -444,7 +518,7 @@ function stepsFor(batchId, index, options) {
 }
 
 const DEMO_BATCHES = [
-  { batchId: "DEMO-01", until: "farm-listed", attachment: true },
+  { batchId: "DEMO-01", until: "farm-listed" },
   { batchId: "DEMO-02", until: "olive-reserved" },
   { batchId: "DEMO-03", until: "olive-claimed" },
   { batchId: "DEMO-04", until: "olive-delivered", delays: true },
@@ -457,7 +531,6 @@ const DEMO_BATCHES = [
   {
     batchId: "DEMO-11",
     until: "retailer-received",
-    attachment: true,
     delays: true,
     releases: true,
   },
@@ -471,7 +544,64 @@ const DEMO_BATCHES = [
   { batchId: "DEMO-19", until: "importer-received" },
   { batchId: "DEMO-20", until: "oil-to-retailer-claimed" },
   { batchId: "DEMO-21", until: "oil-to-retailer-delivered" },
+  { batchId: "DEMO-22", until: "retailer-received", tamper: "mill_outgoing" },
+  { batchId: "DEMO-23", until: "oil-to-exporter-claimed", unsaved: true },
+  {
+    batchId: "DEMO-24",
+    until: "retailer-received",
+    arabic: true,
+    farmer: "FARMER_AR",
+    delays: true,
+    releases: true,
+  },
+  {
+    batchId: "DEMO-25",
+    until: "storage-listed",
+    arabic: true,
+    farmer: "FARMER_AR",
+  },
+  {
+    batchId: "DEMO-26",
+    until: "olive-claimed",
+    arabic: true,
+    farmer: "FARMER_AR",
+  },
 ];
+
+async function withDatabase(work) {
+  const { default: pg } = await import("pg");
+  const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
+  try {
+    await work(client);
+  } finally {
+    await client.end();
+  }
+}
+
+async function tamperRecord(batchId, detailsType) {
+  await withDatabase(async (client) => {
+    const result = await client.query(
+      `UPDATE batch_events
+         SET details = details || '{"oil_quality": "Virgin, acidity 1.2%"}'::jsonb
+       WHERE batch_id = $1 AND details_type = $2`,
+      [batchId, detailsType],
+    );
+    if (result.rowCount !== 1) {
+      throw new Error(`${batchId}: no ${detailsType} record to change`);
+    }
+  });
+  console.log(`${batchId}: ${detailsType} record changed after mining.`);
+}
+
+async function dropDrafts(batchId) {
+  await withDatabase((client) =>
+    client.query(
+      "DELETE FROM pending_saves WHERE batch_id = $1 AND status = 'pending'",
+      [batchId],
+    ),
+  );
+}
 
 async function batchExists(batchId) {
   return (await api("GET", `/batches/${batchId}/chain`)).status === 200;
@@ -482,11 +612,19 @@ async function seedBatch(demo, index) {
     console.log(`${demo.batchId} already exists; skipping.`);
     return;
   }
+  if (demo.arabic) arabicBatches.add(demo.batchId);
   const steps = stepsFor(demo.batchId, index, demo);
   const last = steps.findIndex(([name]) => name === demo.until);
   if (last < 0) throw new Error(`unknown step ${demo.until}`);
-  for (const [, run] of steps.slice(0, last + 1)) await run();
+  for (const [, run] of steps.slice(0, last)) await run();
+  unsavedBatch = demo.unsaved ? demo.batchId : null;
+  try {
+    await steps[last][1]();
+  } finally {
+    unsavedBatch = null;
+  }
   console.log(`${demo.batchId} seeded up to ${demo.until}.`);
+  if (demo.tamper) await tamperRecord(demo.batchId, demo.tamper);
 }
 
 const APPLICATIONS = [
@@ -526,6 +664,82 @@ const APPLICATIONS = [
   },
 ];
 
+const ARABIC_FARM = {
+  account: "FARMER_AR",
+  role: "FARMER",
+  approve: true,
+  profile: {
+    name: "مزرعة بيت جالا للزيتون",
+    location: "بيت جالا",
+    contactPhone: "+970 59 000 0010",
+    email: "farm-ar@example.test",
+    address: "شارع المدارس، بيت جالا",
+    details: {
+      farmName: "مزرعة بيت جالا للزيتون",
+      certificationDetails: "شهادة زراعة عضوية من وزارة الزراعة",
+    },
+  },
+};
+
+APPLICATIONS.push(
+  {
+    account: "APPLICANT_PENDING_AR",
+    role: "STORAGE",
+    profile: {
+      name: "مخازن الأغوار للزيت",
+      location: "أريحا",
+      contactPhone: "+970 59 000 0011",
+      email: "storage-ar@example.test",
+      address: "المنطقة الصناعية، أريحا",
+      details: {
+        facilityName: "مخازن الأغوار للزيت",
+        storageCapacity: 12000,
+        storageConditions: "مستودع مبرد بعيد عن الضوء",
+        certificationDetails: "بانتظار شهادة الجودة",
+      },
+    },
+  },
+  {
+    account: "APPLICANT_REJECTED_AR",
+    role: "TRANSPORTER",
+    profile: {
+      name: "نقليات الشمال",
+      location: "طوباس",
+      contactPhone: "+970 59 000 0012",
+      email: "transport-ar@example.test",
+      address: "الشارع الرئيسي، طوباس",
+      details: {
+        companyName: "نقليات الشمال",
+        vehicleDetails: "شاحنتان بدون تبريد",
+        licenseDetails: "رخصة نقل رقم 4471، انتهت 2026-06-30",
+      },
+    },
+    reject: "رخصة النقل منتهية، يرجى إرفاق رخصة سارية.",
+  },
+);
+
+async function uploadLicence(application) {
+  const name = `licence-${application.role.toLowerCase()}.pdf`;
+  const uploaded = expect(
+    `${application.profile.name} licence upload`,
+    await api("POST", "/attachments", {
+      token: (await session(application.account)).token,
+      headers: {
+        "Content-Type": "application/pdf",
+        "X-File-Name": encodeURIComponent(name),
+      },
+      raw: Buffer.from(
+        `%PDF-1.4
+% Demo licence of ${application.profile.name}
+%%EOF
+`,
+      ),
+    }),
+    201,
+  );
+  return { name, sha256: uploaded.sha256 };
+}
+
 async function seedApplication(application) {
   const existing = await call(
     application.account,
@@ -543,9 +757,27 @@ async function seedApplication(application) {
     await call(application.account, "POST", "/registration-applications", {
       role: application.role,
       profile: application.profile,
+      licenseCertificate: await uploadLicence(application),
     }),
     201,
   );
+  if (application.approve) {
+    const txHash = await sendPrepared(
+      `${application.profile.name} approval`,
+      "ADMIN",
+      `/admin/registration-applications/${submitted.application.id}/prepare-approval`,
+    );
+    expect(
+      `${application.profile.name} approval (save)`,
+      await call(
+        "ADMIN",
+        "POST",
+        `/admin/registration-applications/${submitted.application.id}/approve`,
+        { txHash },
+      ),
+      200,
+    );
+  }
   if (application.reject) {
     expect(
       `${application.profile.name} rejection`,
@@ -559,11 +791,24 @@ async function seedApplication(application) {
     );
   }
   console.log(
-    `${application.profile.name} application ${application.reject ? "rejected" : "pending"}.`,
+    `${application.profile.name} application ${application.approve ? "approved" : application.reject ? "rejected" : "pending"}.`,
   );
 }
 
+async function fundWallet(name) {
+  const target = address(name);
+  if ((await provider.getBalance(target)) > 0n) return;
+  const tx = await wallet("ADMIN").sendTransaction({
+    to: target,
+    value: parseEther("100"),
+  });
+  await tx.wait();
+  console.log(`${name} funded with 100 ETH for gas.`);
+}
+
 await waitForBackend();
+await seedApplication(ARABIC_FARM);
+await fundWallet("FARMER_AR");
 for (const [index, demo] of DEMO_BATCHES.entries())
   await seedBatch(demo, index);
 for (const application of APPLICATIONS) await seedApplication(application);

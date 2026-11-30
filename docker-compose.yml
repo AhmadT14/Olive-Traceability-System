@@ -68,6 +68,7 @@ services:
     environment:
       API_URL: http://backend:3000
       RPC_URL: http://anvil:8545
+      DATABASE_URL: postgres://olive_app:olive_pass@postgres:5432/olive_traceability
     command: ["node", "scripts/seed-demo.js"]
     depends_on:
       backend:

@@ -87,13 +87,13 @@ A new batch is listed for its first pickup when the farmer creates it.
 1. The user fills in the details. The backend checks them, calculates the hash (Keccak-256), simulates the transaction and saves a draft.
 2. The user signs the transaction with their own wallet. Private keys never reach the backend.
 3. After the transaction is mined, the backend checks it on the chain and stores the details.
-4. To verify a batch later, the backend recalculates the hash of each stored record and compares it with the hash on the chain. Attached files are checked the same way, by their SHA-256 hash.
+4. To verify a batch later, the backend recalculates the hash of each stored record and compares it with the hash on the chain.
 
 | Result       | Meaning                                                                                   |
 | ------------ | ----------------------------------------------------------------------------------------- |
-| `verified`   | Every stored record and attached file matches                                             |
-| `mismatch`   | A record or an attached file was changed                                                  |
-| `incomplete` | A check could not be completed, for example when a file is missing or no record was saved |
+| `verified`   | Every stored record matches                                                               |
+| `mismatch`   | A record was changed                                                                      |
+| `incomplete` | A check could not be completed, for example when no record was saved                      |
 
 ## Architecture
 
@@ -109,7 +109,7 @@ flowchart LR
 
 - **Smart contracts:** `ParticipantRegistry` holds the roles. `BatchCustody` holds each batch's stage, holder and destination, and emits events with the record hashes.
 - **Backend:** prepares transactions, checks mined ones, verifies records and serves the API. The chain decides who holds a batch and its stage.
-- **PostgreSQL:** record details, attached files, profiles and transporter jobs.
+- **PostgreSQL:** record details, licence certificates, profiles and transporter jobs.
 - **Redis:** login nonces, sign-outs and the sign-in rate limit.
 - **Frontend:** a dashboard for each role and the public trace page in English and Arabic.
 
@@ -134,7 +134,7 @@ flowchart LR
 - [x] Backend API for the whole batch workflow
 - [x] Applying for a role, and admin approval or rejection (backend)
 - [x] Record hashing and integrity verification
-- [x] File attachments: upload, storage and verification (backend)
+- [x] Licence certificate (PDF) with each role application (backend)
 - [x] Batch search and filters (backend)
 - [x] Saved drafts, so details are not lost if the save call never arrives
 - [x] Batch history, transporter job board, profiles, availability and statistics
@@ -243,15 +243,24 @@ on a real network.
 
 #### Demo batches
 
-`demo-seed` creates batches `DEMO-01` to `DEMO-21` through the API, so each one
-has its records in the database and its hashes on chain, and
-`/batches/:id/verify` reports every one as `verified`. Each batch is stopped at
-a different point of the journey, so every role's inbox has something in each
-section: listed, reserved, picked up, waiting for confirmation, held, and
-delivered to the retailer. `DEMO-11` has the fullest history: an attached
-harvest certificate, released reservations and delivery delays. It also files
-two registration applications: account 8 (pending, MILL) and account 9
-(rejected, STORAGE).
+`demo-seed` creates batches `DEMO-01` to `DEMO-26` through the API, so each one
+has its records in the database and its hashes on chain. Each batch is stopped
+at a different point of the journey, so every role's inbox has something in
+each section: listed, reserved, picked up, waiting for confirmation, held, and
+delivered to the retailer. `DEMO-11` has the fullest history: released
+reservations and delivery delays. Two batches show the failure cases, made
+directly in PostgreSQL: in `DEMO-22` the mill record is changed after mining
+(`mismatch`), and in `DEMO-23` the oil pickup to the exporter is mined but its
+record is never saved.
+
+`DEMO-24` to `DEMO-26` are created by an Arabic farm (account 10, approved
+through its application) and every text field in their records is in Arabic;
+batch IDs, numbers and dates stay in Latin characters. Account 10 gets ETH from
+the admin for gas.
+
+The seed also files registration applications, each with a PDF licence
+certificate: account 8 (pending, MILL), account 9 (rejected, STORAGE), and two
+in Arabic, account 11 (pending, STORAGE) and account 12 (rejected, TRANSPORTER).
 
 To start only the local blockchain:
 
@@ -446,7 +455,7 @@ end-to-end test.
 `npm run test:e2e` signs real transactions with Anvil's dev wallets and takes one
 batch through all six stages, checking after each step what every role sees,
 then confirms every event verifies against the chain. It also exercises login,
-job reservations, file attachments, transport delays, a tampered save, `/tx`,
+job reservations, file storage, transport delays, a tampered save, `/tx`,
 and signing up for a role. It finishes in under a minute and creates its own
 batch on every run so it can be repeated.
 Run it after `docker compose up --build` has settled. It reads `API_URL`
