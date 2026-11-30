@@ -4,6 +4,7 @@ import {
   batchIdParamSchema,
   batchSearchQuerySchema,
   delaysQuerySchema,
+  textQuerySchema,
   destinationRoleQuerySchema,
   jobIdParamSchema,
   jobStatusQuerySchema,
@@ -102,6 +103,14 @@ export function parseSha256(raw) {
   const parsed = sha256ParamSchema.safeParse(raw);
   if (!parsed.success) throw badRequest("invalid file hash");
   return parsed.data;
+}
+
+export function parseTextQuery(raw) {
+  const parsed = textQuerySchema.safeParse(raw);
+  if (!parsed.success) {
+    throw badRequest("query must be a text of at most 100 characters");
+  }
+  return parsed.data || undefined;
 }
 
 export function parseDelaysQuery(query) {

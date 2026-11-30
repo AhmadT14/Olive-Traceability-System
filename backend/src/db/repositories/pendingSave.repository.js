@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { db } from "../db.js";
 import { pendingSaves } from "../schema.js";
 
@@ -70,6 +70,14 @@ export function listForWallet(
   if (limit !== undefined) query = query.limit(limit);
   if (offset > 0) query = query.offset(offset);
   return query;
+}
+
+export async function countForWallet(walletAddress, exec = db) {
+  const [row] = await exec
+    .select({ total: count() })
+    .from(pendingSaves)
+    .where(eq(pendingSaves.walletAddress, walletAddress));
+  return row?.total ?? 0;
 }
 
 export function resolve(

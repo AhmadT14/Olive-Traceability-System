@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { quantitySchema } from "./common.schemas.js";
+import { attachmentSchema, quantitySchema } from "./common.schemas.js";
 
 const filled = (max) =>
   z
@@ -55,6 +55,7 @@ export const profileSchema = z.object({
   location: filled(255),
   availability: z.string().max(32).optional(),
   details: z.record(z.string(), z.unknown()),
+  licenseCertificate: attachmentSchema.optional(),
 });
 
 const availabilityValues = ["available", "unavailable"];

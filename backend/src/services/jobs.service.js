@@ -160,7 +160,9 @@ export async function listJobs(user, query) {
     const found = await findJobs(user.address.toLowerCase(), mine, status);
     const jobs = mine ? pageOf(found, page) : found;
     const views = await buildJobViews(jobs, { listedOnly: !mine });
-    return { jobs: mine ? views : pageOf(views, page) };
+    return mine
+      ? { jobs: views, total: found.length }
+      : { jobs: pageOf(views, page), total: views.length };
   } catch (err) {
     if (err instanceof AppError) throw err;
     throw internalError("job lookup failed", err);

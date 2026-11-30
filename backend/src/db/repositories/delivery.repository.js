@@ -1,5 +1,16 @@
-import { and, asc, desc, eq, gte, ilike, inArray, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  sql,
+} from "drizzle-orm";
 import { db } from "../db.js";
+import { likePattern } from "./like.js";
 import {
   batchEvents,
   participantProfiles,
@@ -23,20 +34,28 @@ const handoverJob = and(
   eq(transporterJobs.handoverTxHash, batchEvents.eventTxHash),
 );
 
-export function listDelayedDeliveries(
-  { reason, minMinutes, transporter, limit, offset = 0 } = {},
-  exec = db,
-) {
+function delayConditions({ reason, minMinutes, transporter }) {
   const conditions = [isDelivery, isDelayed];
-  if (reason) {
-    conditions.push(
-      ilike(delayReason, `%${reason.replace(/[\\%_]/g, "\\$&")}%`),
-    );
-  }
+  if (reason) conditions.push(ilike(delayReason, likePattern(reason)));
   if (minMinutes !== undefined) conditions.push(gte(delayMinutes, minMinutes));
   if (transporter)
     conditions.push(eq(transporterJobs.transporter, transporter));
+  return and(...conditions);
+}
 
+export async function countDelayedDeliveries(filters = {}, exec = db) {
+  const [row] = await exec
+    .select({ total: count() })
+    .from(batchEvents)
+    .leftJoin(transporterJobs, handoverJob)
+    .where(delayConditions(filters));
+  return row?.total ?? 0;
+}
+
+export function listDelayedDeliveries(
+  { limit, offset = 0, ...filters } = {},
+  exec = db,
+) {
   let query = exec
     .select({
       batchId: batchEvents.batchId,
@@ -49,7 +68,7 @@ export function listDelayedDeliveries(
     })
     .from(batchEvents)
     .leftJoin(transporterJobs, handoverJob)
-    .where(and(...conditions))
+    .where(delayConditions(filters))
     .orderBy(desc(batchEvents.recordedAt), asc(batchEvents.eventTxHash))
     .$dynamic();
   if (limit !== undefined) query = query.limit(limit);

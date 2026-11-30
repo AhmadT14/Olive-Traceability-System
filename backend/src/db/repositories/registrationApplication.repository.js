@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 import { db } from "../db.js";
 import { registrationApplications } from "../schema.js";
 
@@ -42,6 +42,14 @@ export function list({ status, limit, offset = 0 } = {}, exec = db) {
   if (limit !== undefined) query = query.limit(limit);
   if (offset > 0) query = query.offset(offset);
   return query;
+}
+
+export async function countAll({ status } = {}, exec = db) {
+  const [row] = await exec
+    .select({ total: count() })
+    .from(registrationApplications)
+    .where(status ? eq(registrationApplications.status, status) : undefined);
+  return row?.total ?? 0;
 }
 
 export function resolve(

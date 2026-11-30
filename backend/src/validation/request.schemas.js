@@ -34,6 +34,8 @@ export const limitQuerySchema = integerQuery
 
 export const offsetQuerySchema = integerQuery.optional();
 
+export const textQuerySchema = z.string().trim().max(100).optional();
+
 export const delaysQuerySchema = z.object({
   reason: z.string().trim().max(100).optional(),
   minMinutes: integerQuery.optional(),

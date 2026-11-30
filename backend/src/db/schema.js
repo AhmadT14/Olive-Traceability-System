@@ -50,18 +50,28 @@ export const batchEvents = p.pgTable(
   ],
 );
 
-export const participantProfiles = p.pgTable("participant_profiles", {
-  walletAddress: wallet("wallet_address")
-    .primaryKey()
-    .references(() => participants.walletAddress, { onDelete: "cascade" }),
-  name: p.varchar("name", { length: 255 }),
-  contactPhone: p.varchar("contact_phone", { length: 64 }),
-  email: p.varchar("email", { length: 255 }),
-  address: p.text("address"),
-  location: p.varchar("location", { length: 255 }),
-  availability: p.varchar("availability", { length: 32 }),
-  details: p.jsonb("details").notNull().default({}),
-});
+export const participantProfiles = p.pgTable(
+  "participant_profiles",
+  {
+    walletAddress: wallet("wallet_address")
+      .primaryKey()
+      .references(() => participants.walletAddress, { onDelete: "cascade" }),
+    name: p.varchar("name", { length: 255 }),
+    contactPhone: p.varchar("contact_phone", { length: 64 }),
+    email: p.varchar("email", { length: 255 }),
+    address: p.text("address"),
+    location: p.varchar("location", { length: 255 }),
+    availability: p.varchar("availability", { length: 32 }),
+    details: p.jsonb("details").notNull().default({}),
+    licenseCertificate: p.jsonb("license_certificate"),
+  },
+  (t) => [
+    p.check(
+      "participant_profiles_license_certificate_check",
+      sql`${t.licenseCertificate} is null or (jsonb_typeof(${t.licenseCertificate}) = 'object' and ${t.licenseCertificate}->>'sha256' ~ '^[0-9a-f]{64}$' and length(${t.licenseCertificate}->>'name') between 1 and 255)`,
+    ),
+  ],
+);
 
 const batchRef = () =>
   p

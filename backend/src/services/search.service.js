@@ -47,11 +47,14 @@ export async function searchBatches(rawQuery) {
 
   try {
     if (!stage) {
-      const rows = await batchEventRepository.searchFarmRecords({
-        ...filters,
-        ...page,
-      });
-      return { batches: await withChainState(rows, () => true) };
+      const [rows, total] = await Promise.all([
+        batchEventRepository.searchFarmRecords({
+          ...filters,
+          ...page,
+        }),
+        batchEventRepository.countFarmRecords(filters),
+      ]);
+      return { batches: await withChainState(rows, () => true), total };
     }
 
     const rows = await batchEventRepository.searchFarmRecords(filters);
@@ -59,7 +62,7 @@ export async function searchBatches(rawQuery) {
       rows,
       (state) => state.stage === stage,
     );
-    return { batches: pageOf(matches, page) };
+    return { batches: pageOf(matches, page), total: matches.length };
   } catch (err) {
     throw internalError("batch search failed", err);
   }

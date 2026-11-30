@@ -1,0 +1,2 @@
+ALTER TABLE "participant_profiles" ADD COLUMN "license_certificate" jsonb;--> statement-breakpoint
+ALTER TABLE "participant_profiles" ADD CONSTRAINT "participant_profiles_license_certificate_check" CHECK ("license_certificate" is null or (jsonb_typeof("license_certificate") = 'object' and "license_certificate"->>'sha256' ~ '^[0-9a-f]{64}$' and length("license_certificate"->>'name') between 1 and 255));

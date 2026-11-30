@@ -16,14 +16,22 @@ test("the received-batches response schema accepts the service output", () => {
   for (const quantityReceived of [null, "99.5", 99.5]) {
     assert.ok(
       receivedBatchesResponseSchema.safeParse({
+        total: 1,
         batches: [{ ...item, quantityReceived }],
       }).success,
     );
   }
-  assert.ok(receivedBatchesResponseSchema.safeParse({ batches: [] }).success);
+  assert.ok(
+    receivedBatchesResponseSchema.safeParse({ total: 0, batches: [] }).success,
+  );
+  assert.equal(
+    receivedBatchesResponseSchema.safeParse({ batches: [] }).success,
+    false,
+  );
   const { receivedAt: _drop, ...incomplete } = item;
   assert.equal(
-    receivedBatchesResponseSchema.safeParse({ batches: [incomplete] }).success,
+    receivedBatchesResponseSchema.safeParse({ total: 1, batches: [incomplete] })
+      .success,
     false,
   );
 });

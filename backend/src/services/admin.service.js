@@ -26,6 +26,7 @@ import {
   pageOf,
   parseBody,
   parsePageQuery,
+  parseTextQuery,
   parseWalletAddress,
 } from "../validation/parse.js";
 import { readRoles } from "./participant.service.js";
@@ -148,21 +149,25 @@ export async function confirmRoleChange(user, body) {
 
 export async function listParticipants(user, query) {
   const page = parsePageQuery(query);
+  const text = parseTextQuery(query?.query);
 
   try {
     if (!(await hasAdminRole(user.address))) {
       throw forbidden("caller is not a registry admin");
     }
 
-    const rows = pageOf(await participantRepository.listDirectory(), page);
+    const matches = await participantRepository.listDirectory({ query: text });
+    const rows = pageOf(matches, page);
     const roles = await Promise.all(rows.map((row) => readRoles(row.address)));
 
     return {
+      total: matches.length,
       participants: rows.map((row, index) => ({
         address: row.address,
         name: row.name ?? null,
         location: row.location ?? null,
         availability: row.availability ?? null,
+        licenseCertificate: row.licenseCertificate ?? null,
         roles: roles[index],
       })),
     };

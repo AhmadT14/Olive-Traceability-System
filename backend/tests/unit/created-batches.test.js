@@ -97,19 +97,24 @@ test("the created-batches response schema accepts the service output", () => {
     createdAt: "2026-10-31T10:00:00.000Z",
   };
   assert.ok(
-    createdBatchesResponseSchema.safeParse({ batches: [item] }).success,
+    createdBatchesResponseSchema.safeParse({ total: 1, batches: [item] })
+      .success,
   );
   for (const quantity of ["120", 120]) {
     assert.ok(
       createdBatchesResponseSchema.safeParse({
+        total: 1,
         batches: [{ ...item, quantity, olive_type: "Nabali" }],
       }).success,
     );
   }
-  assert.ok(createdBatchesResponseSchema.safeParse({ batches: [] }).success);
+  assert.ok(
+    createdBatchesResponseSchema.safeParse({ total: 0, batches: [] }).success,
+  );
   const { createdBlock: _drop, ...incomplete } = item;
   assert.equal(
-    createdBatchesResponseSchema.safeParse({ batches: [incomplete] }).success,
+    createdBatchesResponseSchema.safeParse({ total: 1, batches: [incomplete] })
+      .success,
     false,
   );
 });

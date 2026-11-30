@@ -1639,6 +1639,11 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
                     "batches": {
                       "type": "array",
                       "items": {
@@ -1721,6 +1726,7 @@
                     }
                   },
                   "required": [
+                    "total",
                     "batches"
                   ],
                   "additionalProperties": false
@@ -3083,6 +3089,11 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
                     "jobs": {
                       "type": "array",
                       "items": {
@@ -3236,6 +3247,7 @@
                     }
                   },
                   "required": [
+                    "total",
                     "jobs"
                   ],
                   "additionalProperties": false
@@ -5932,6 +5944,11 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
                     "batches": {
                       "type": "array",
                       "items": {
@@ -6010,6 +6027,7 @@
                     }
                   },
                   "required": [
+                    "total",
                     "batches"
                   ],
                   "additionalProperties": false
@@ -6065,6 +6083,15 @@
               "type": "string",
               "pattern": "^\\d{1,9}$"
             }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
           }
         ],
         "responses": {
@@ -6075,6 +6102,11 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
                     "batches": {
                       "type": "array",
                       "items": {
@@ -6108,6 +6140,7 @@
                     }
                   },
                   "required": [
+                    "total",
                     "batches"
                   ],
                   "additionalProperties": false
@@ -6170,6 +6203,11 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
                     "saves": {
                       "type": "array",
                       "items": {
@@ -6253,6 +6291,7 @@
                     }
                   },
                   "required": [
+                    "total",
                     "saves"
                   ],
                   "additionalProperties": false
@@ -6349,6 +6388,29 @@
                             "type": "string"
                           },
                           "additionalProperties": {}
+                        },
+                        "licenseCertificate": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "sha256": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "sha256"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -6358,7 +6420,8 @@
                         "address",
                         "location",
                         "availability",
-                        "details"
+                        "details",
+                        "licenseCertificate"
                       ],
                       "additionalProperties": false
                     }
@@ -6434,6 +6497,24 @@
                       "type": "string"
                     },
                     "additionalProperties": {}
+                  },
+                  "licenseCertificate": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-fA-F]{64}$"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "sha256"
+                    ]
                   }
                 }
               }
@@ -6502,6 +6583,29 @@
                             "type": "string"
                           },
                           "additionalProperties": {}
+                        },
+                        "licenseCertificate": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "sha256": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "sha256"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -6511,7 +6615,8 @@
                         "address",
                         "location",
                         "availability",
-                        "details"
+                        "details",
+                        "licenseCertificate"
                       ],
                       "additionalProperties": false
                     }
@@ -6940,6 +7045,24 @@
                           "type": "string"
                         },
                         "additionalProperties": {}
+                      },
+                      "licenseCertificate": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 255
+                          },
+                          "sha256": {
+                            "type": "string",
+                            "pattern": "^[0-9a-fA-F]{64}$"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "sha256"
+                        ]
                       }
                     },
                     "required": [
@@ -7329,6 +7452,11 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
                     "applications": {
                       "type": "array",
                       "items": {
@@ -7436,6 +7564,7 @@
                     }
                   },
                   "required": [
+                    "total",
                     "applications"
                   ],
                   "additionalProperties": false
@@ -8190,6 +8319,24 @@
                               "type": "string"
                             },
                             "additionalProperties": {}
+                          },
+                          "licenseCertificate": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 255
+                              },
+                              "sha256": {
+                                "type": "string",
+                                "pattern": "^[0-9a-fA-F]{64}$"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "sha256"
+                            ]
                           }
                         },
                         "required": [
@@ -8394,6 +8541,15 @@
               "type": "string",
               "pattern": "^\\d{1,9}$"
             }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
           }
         ],
         "responses": {
@@ -8404,6 +8560,11 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
                     "participants": {
                       "type": "array",
                       "items": {
@@ -8430,6 +8591,29 @@
                               "null"
                             ]
                           },
+                          "licenseCertificate": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "sha256": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "sha256"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "roles": {
                             "type": "array",
                             "items": {
@@ -8442,6 +8626,7 @@
                           "name",
                           "location",
                           "availability",
+                          "licenseCertificate",
                           "roles"
                         ],
                         "additionalProperties": false
@@ -8449,6 +8634,7 @@
                     }
                   },
                   "required": [
+                    "total",
                     "participants"
                   ],
                   "additionalProperties": false
@@ -8987,6 +9173,11 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
                     "delays": {
                       "type": "array",
                       "items": {
@@ -9045,6 +9236,7 @@
                     }
                   },
                   "required": [
+                    "total",
                     "delays"
                   ],
                   "additionalProperties": false

@@ -1,6 +1,25 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  or,
+  sql,
+} from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { db } from "../db.js";
-import { batchEvents, transporterJobs } from "../schema.js";
+import { likePattern } from "./like.js";
+import {
+  batchEvents,
+  participantProfiles,
+  transporterJobs,
+} from "../schema.js";
+
+const farmEvent = alias(batchEvents, "farm_event");
+const farmJob = alias(transporterJobs, "farm_job");
 
 const jobColumns = {
   id: transporterJobs.id,
@@ -198,15 +217,8 @@ export function listCompletedForTransporter(transporter, exec = db) {
     .orderBy(desc(transporterJobs.createdAt), desc(transporterJobs.id));
 }
 
-export function listReceivedByParty(party, { limit, offset }, exec = db) {
-  let query = exec
-    .select({
-      batchId: transporterJobs.batchId,
-      txHash: transporterJobs.receiptTxHash,
-      receivedAt: batchEvents.recordedAt,
-      details: batchEvents.details,
-    })
-    .from(transporterJobs)
+const withReceiptAndFarm = (query) =>
+  query
     .innerJoin(
       batchEvents,
       and(
@@ -214,12 +226,66 @@ export function listReceivedByParty(party, { limit, offset }, exec = db) {
         eq(batchEvents.eventTxHash, transporterJobs.receiptTxHash),
       ),
     )
-    .where(
+    .leftJoin(
+      farmEvent,
       and(
-        eq(transporterJobs.destinationParty, party),
-        eq(transporterJobs.status, "completed"),
+        eq(farmEvent.batchId, transporterJobs.batchId),
+        eq(farmEvent.detailsType, "farm"),
       ),
     )
+    .leftJoin(
+      farmJob,
+      and(
+        eq(farmJob.batchId, transporterJobs.batchId),
+        eq(farmJob.listingTxHash, farmEvent.eventTxHash),
+      ),
+    )
+    .leftJoin(
+      participantProfiles,
+      eq(participantProfiles.walletAddress, farmJob.sourceParty),
+    );
+
+function receivedConditions(party, query) {
+  const conditions = [
+    eq(transporterJobs.destinationParty, party),
+    eq(transporterJobs.status, "completed"),
+  ];
+  if (query) {
+    const pattern = likePattern(query);
+    conditions.push(
+      or(
+        ilike(transporterJobs.batchId, pattern),
+        ilike(participantProfiles.name, pattern),
+        ilike(sql`${farmEvent.details}->>'olive_type'`, pattern),
+      ),
+    );
+  }
+  return and(...conditions);
+}
+
+export async function countReceivedByParty(party, { query } = {}, exec = db) {
+  const [row] = await withReceiptAndFarm(
+    exec.select({ total: count() }).from(transporterJobs),
+  ).where(receivedConditions(party, query));
+  return row?.total ?? 0;
+}
+
+export function listReceivedByParty(
+  party,
+  { query: text, limit, offset = 0 } = {},
+  exec = db,
+) {
+  let query = withReceiptAndFarm(
+    exec
+      .select({
+        batchId: transporterJobs.batchId,
+        txHash: transporterJobs.receiptTxHash,
+        receivedAt: batchEvents.recordedAt,
+        details: batchEvents.details,
+      })
+      .from(transporterJobs),
+  )
+    .where(receivedConditions(party, text))
     .orderBy(desc(batchEvents.recordedAt), desc(transporterJobs.id))
     .$dynamic();
   if (limit !== undefined) query = query.limit(limit);

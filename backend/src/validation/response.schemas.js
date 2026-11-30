@@ -251,10 +251,12 @@ export const myApplicationResponseSchema = z.object({
 });
 
 export const applicationsResponseSchema = z.object({
+  total: z.number().int().nonnegative(),
   applications: z.array(applicationSchema),
 });
 
 export const pendingSavesResponseSchema = z.object({
+  total: z.number().int().nonnegative(),
   saves: z.array(
     z.object({
       id: z.number(),
@@ -301,6 +303,7 @@ export const delayStatsResponseSchema = z.object({
 });
 
 export const delaysResponseSchema = z.object({
+  total: z.number().int().nonnegative(),
   delays: z.array(
     z.object({
       batchId: z.string(),
@@ -315,6 +318,7 @@ export const delaysResponseSchema = z.object({
 });
 
 export const batchSearchResponseSchema = z.object({
+  total: z.number().int().nonnegative(),
   batches: z.array(
     z.object({
       batchId: z.string(),
@@ -333,6 +337,7 @@ export const batchSearchResponseSchema = z.object({
 });
 
 export const jobsResponseSchema = z.object({
+  total: z.number().int().nonnegative(),
   jobs: z.array(jobResponseSchema),
 });
 
@@ -397,6 +402,10 @@ export const publicProfileResponseSchema = z.object({
   roles,
 });
 
+const licenseCertificateSchema = z
+  .object({ name: z.string(), sha256: z.string() })
+  .nullable();
+
 const profileFieldsSchema = z.object({
   name: z.string().nullable(),
   contactPhone: z.string().nullable(),
@@ -405,6 +414,7 @@ const profileFieldsSchema = z.object({
   location: z.string().nullable(),
   availability: z.string().nullable(),
   details: jsonObject,
+  licenseCertificate: licenseCertificateSchema,
 });
 
 export const myProfileResponseSchema = z.object({
@@ -425,18 +435,21 @@ export const myBatchesResponseSchema = z.object({
 });
 
 export const adminParticipantsResponseSchema = z.object({
+  total: z.number().int().nonnegative(),
   participants: z.array(
     z.object({
       address: z.string(),
       name: z.string().nullable(),
       location: z.string().nullable(),
       availability: z.string().nullable(),
+      licenseCertificate: licenseCertificateSchema,
       roles,
     }),
   ),
 });
 
 export const receivedBatchesResponseSchema = z.object({
+  total: z.number().int().nonnegative(),
   batches: z.array(
     z.object({
       batchId: z.string(),
@@ -452,6 +465,7 @@ export const batchStageStatsResponseSchema = z.object({
 });
 
 export const createdBatchesResponseSchema = z.object({
+  total: z.number().int().nonnegative(),
   batches: z.array(
     chainBatchSchema.extend({
       harvestDate: z.string().nullable(),

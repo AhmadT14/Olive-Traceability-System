@@ -1,5 +1,6 @@
-import { eq, inArray } from "drizzle-orm";
+import { eq, ilike, inArray, or } from "drizzle-orm";
 import { db } from "../db.js";
+import { likePattern } from "./like.js";
 import { participantProfiles, participants } from "../schema.js";
 
 function findByWallet(walletAddress, exec = db) {
@@ -77,18 +78,29 @@ export async function updateProfile(walletAddress, patch, exec = db) {
   return rows[0];
 }
 
-export function listDirectory(exec = db) {
+export function listDirectory({ query } = {}, exec = db) {
+  const pattern = query ? likePattern(query) : null;
   return exec
     .select({
       address: participants.walletAddress,
       name: participantProfiles.name,
       location: participantProfiles.location,
       availability: participantProfiles.availability,
+      licenseCertificate: participantProfiles.licenseCertificate,
     })
     .from(participants)
     .leftJoin(
       participantProfiles,
       eq(participantProfiles.walletAddress, participants.walletAddress),
+    )
+    .where(
+      pattern
+        ? or(
+            ilike(participantProfiles.name, pattern),
+            ilike(participantProfiles.location, pattern),
+            ilike(participants.walletAddress, pattern),
+          )
+        : undefined,
     )
     .orderBy(participants.walletAddress);
 }

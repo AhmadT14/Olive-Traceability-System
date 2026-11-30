@@ -74,11 +74,12 @@ export async function listDelays(user, query) {
 
   try {
     await requireAdmin(user);
-    const rows = await deliveryRepository.listDelayedDeliveries({
-      ...filters,
-      ...page,
-    });
+    const [rows, total] = await Promise.all([
+      deliveryRepository.listDelayedDeliveries({ ...filters, ...page }),
+      deliveryRepository.countDelayedDeliveries(filters),
+    ]);
     return {
+      total,
       delays: rows.map((row) => ({
         batchId: row.batchId,
         txHash: row.txHash,

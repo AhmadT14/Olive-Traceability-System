@@ -27,8 +27,11 @@ export async function listApplications(user, query) {
       throw forbidden("caller is not a registry admin");
     }
 
-    const rows = await applicationRepository.list({ status, ...page });
-    return { applications: rows.map(toApplicationView) };
+    const [rows, total] = await Promise.all([
+      applicationRepository.list({ status, ...page }),
+      applicationRepository.countAll({ status }),
+    ]);
+    return { applications: rows.map(toApplicationView), total };
   } catch (err) {
     if (err instanceof AppError) throw err;
     throw internalError("application lookup failed", err);

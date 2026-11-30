@@ -24,7 +24,13 @@ import {
   updateAvailabilitySchema,
   updateProfileSchema,
 } from "../validation/participant.schemas.js";
-import { pageOf, parseBody, parsePageQuery } from "../validation/parse.js";
+import {
+  pageOf,
+  parseBody,
+  parsePageQuery,
+  parseTextQuery,
+} from "../validation/parse.js";
+import { requireStoredPdf } from "./licenseCertificate.js";
 import { readRoles } from "./participant.service.js";
 
 // The database keeps wallets in lower case.
@@ -42,6 +48,7 @@ function toProfileView(user, roles, row) {
       location: row.location ?? null,
       availability: row.availability ?? null,
       details: row.details ?? {},
+      licenseCertificate: row.licenseCertificate ?? null,
     },
   };
 }
@@ -78,6 +85,12 @@ export async function updateMyProfile(user, body) {
 
     const { details, ...fields } = patch;
     const updates = { ...fields };
+
+    if (fields.licenseCertificate) {
+      await requireStoredPdf(fields.licenseCertificate, {
+        uploadedBy: walletOf(user),
+      });
+    }
 
     if (details !== undefined) {
       // Role-specific details are checked against every role the participant
@@ -169,7 +182,8 @@ export async function listCreatedBatches(user, query) {
     const rows = await batchEventRepository.findFarmEventsByTxHashes(
       events.map((event) => event.txHash),
     );
-    const created = pageOf(matchCreatedBatches(events, rows), page);
+    const matched = matchCreatedBatches(events, rows);
+    const created = pageOf(matched, page);
     const detailsByBatch = new Map(
       rows.map((row) => [row.batchId, row.details]),
     );
@@ -191,7 +205,7 @@ export async function listCreatedBatches(user, query) {
       });
     }
 
-    return { batches };
+    return { batches, total: matched.length };
   } catch (err) {
     if (err instanceof AppError) throw err;
     throw internalError("created batch lookup failed", err);
@@ -200,14 +214,21 @@ export async function listCreatedBatches(user, query) {
 
 export async function listReceivedBatches(user, query) {
   const page = parsePageQuery(query);
+  const text = parseTextQuery(query?.query);
 
   try {
-    const rows = await transporterJobRepository.listReceivedByParty(
-      walletOf(user),
-      page,
-    );
+    const [rows, total] = await Promise.all([
+      transporterJobRepository.listReceivedByParty(walletOf(user), {
+        query: text,
+        ...page,
+      }),
+      transporterJobRepository.countReceivedByParty(walletOf(user), {
+        query: text,
+      }),
+    ]);
 
     return {
+      total,
       batches: rows.map((row) => ({
         batchId: row.batchId,
         txHash: row.txHash,
@@ -225,11 +246,12 @@ export async function listMyPendingSaves(user, query) {
   const page = parsePageQuery(query);
 
   try {
-    const rows = await pendingSaveRepository.listForWallet(
-      walletOf(user),
-      page,
-    );
+    const [rows, total] = await Promise.all([
+      pendingSaveRepository.listForWallet(walletOf(user), page),
+      pendingSaveRepository.countForWallet(walletOf(user)),
+    ]);
     return {
+      total,
       saves: rows.map((row) => ({
         id: row.id,
         batchId: row.batchId,

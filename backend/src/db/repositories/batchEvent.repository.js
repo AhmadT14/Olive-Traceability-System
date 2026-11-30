@@ -1,6 +1,7 @@
 import {
   and,
   asc,
+  count,
   desc,
   eq,
   gte,
@@ -11,6 +12,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { db } from "../db.js";
+import { likePattern } from "./like.js";
 import {
   batchEvents,
   participantProfiles,
@@ -109,12 +111,7 @@ export function findFarmEventsByTxHashes(txHashes, exec = db) {
     );
 }
 
-const likePattern = (text) => `%${text.replace(/[\\%_]/g, "\\$&")}%`;
-
-export function searchFarmRecords(
-  { query, harvestFrom, harvestTo, limit, offset = 0 } = {},
-  exec = db,
-) {
+function farmSearchConditions({ query, harvestFrom, harvestTo }) {
   const harvestDate = sql`${batchEvents.details}->>'harvest_date'`;
   const oliveType = sql`${batchEvents.details}->>'olive_type'`;
   const conditions = [eq(batchEvents.detailsType, "farm")];
@@ -130,16 +127,11 @@ export function searchFarmRecords(
   }
   if (harvestFrom) conditions.push(gte(harvestDate, harvestFrom));
   if (harvestTo) conditions.push(lte(harvestDate, harvestTo));
+  return and(...conditions);
+}
 
-  let search = exec
-    .select({
-      batchId: batchEvents.batchId,
-      details: batchEvents.details,
-      recordedAt: batchEvents.recordedAt,
-      farmer: transporterJobs.sourceParty,
-      farmName: participantProfiles.name,
-    })
-    .from(batchEvents)
+const withFarmer = (query) =>
+  query
     .leftJoin(
       transporterJobs,
       and(
@@ -150,11 +142,34 @@ export function searchFarmRecords(
     .leftJoin(
       participantProfiles,
       eq(participantProfiles.walletAddress, transporterJobs.sourceParty),
-    )
-    .where(and(...conditions))
+    );
+
+export function searchFarmRecords(
+  { limit, offset = 0, ...filters } = {},
+  exec = db,
+) {
+  let search = withFarmer(
+    exec
+      .select({
+        batchId: batchEvents.batchId,
+        details: batchEvents.details,
+        recordedAt: batchEvents.recordedAt,
+        farmer: transporterJobs.sourceParty,
+        farmName: participantProfiles.name,
+      })
+      .from(batchEvents),
+  )
+    .where(farmSearchConditions(filters))
     .orderBy(desc(batchEvents.recordedAt), asc(batchEvents.batchId))
     .$dynamic();
   if (limit !== undefined) search = search.limit(limit);
   if (offset > 0) search = search.offset(offset);
   return search;
+}
+
+export async function countFarmRecords(filters = {}, exec = db) {
+  const [row] = await withFarmer(
+    exec.select({ total: count() }).from(batchEvents),
+  ).where(farmSearchConditions(filters));
+  return row?.total ?? 0;
 }
