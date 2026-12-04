@@ -14,6 +14,8 @@ export const PAGE_SIZE = 20;
 // are short.
 export function usePagedList(load, key, size = PAGE_SIZE) {
   const [at, setAt] = useState({ key, page: 0 });
+  // Forget the old page, so clearing the filters does not bring it back.
+  if (at.key !== key) setAt({ key, page: 0 });
   const result = useAsync(load, key);
   const all = result.data;
   const total = all ? all.length : 0;
