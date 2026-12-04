@@ -13,6 +13,7 @@ import Table from "../../../components/Table";
 import { Loading, ErrorMessage } from "../../../components/State";
 import { batchRows } from "../batchTables";
 import { labelPath, tracePath } from "../flow";
+import { batchesOfRole } from "../roleBatches";
 import { TEXT } from "../strings";
 
 const T = TEXT.inventory;
@@ -26,7 +27,7 @@ export default function Inventory() {
   const mine = useLoad(["me", "batches"], getMyBatches);
   const [picked, setPicked] = useState([]);
   const R = TEXT.roles[ROLE];
-  const list = mine.data ? mine.data.holding : [];
+  const list = mine.data ? batchesOfRole(ROLE, mine.data).holding : [];
   // A refresh can remove a picked batch.
   const chosen = list.map((b) => b.batchId).filter((id) => picked.includes(id));
   const all = list.length > 0 && chosen.length === list.length;

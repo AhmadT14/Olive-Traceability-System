@@ -21,6 +21,7 @@ import { Labeled, SelectInput } from "../../../components/form";
 import { shortAddress } from "../../../utils/format";
 import QrPreview from "../QrPreview";
 import { FACILITIES } from "../config";
+import { isInFacility } from "../roleBatches";
 import {
   batchPath,
   inboxPath,
@@ -110,8 +111,7 @@ export default function ListForPickup({ role }) {
   const batch = chain.data;
   const ready =
     batch &&
-    batch.stage === config.stage &&
-    batch.status === "Created" &&
+    isInFacility(role, batch) &&
     same(batch.custodian, session.address);
   // The route answers only while the batch can still be listed.
   const targets = useLoad(
@@ -148,7 +148,8 @@ export default function ListForPickup({ role }) {
   }
 
   const open = ready || pendingHere || flow.busy;
-  if (chain.loading && (!batch || !open)) return <Loading text={TEXT.loading} />;
+  if (chain.loading && (!batch || !open))
+    return <Loading text={TEXT.loading} />;
   if (!batch) {
     return <ErrorMessage error={chain.error} onRetry={chain.reload} />;
   }
@@ -203,7 +204,9 @@ export default function ListForPickup({ role }) {
           : undefined
       }
       // The QR code reference starts as the public page path.
-      defaults={config.qr ? { qr_code_reference: tracePath(batchId) } : undefined}
+      defaults={
+        config.qr ? { qr_code_reference: tracePath(batchId) } : undefined
+      }
       // One payload object for both prepare and save.
       onRecord={(record) =>
         flow.run({ batchId, destinationAddress: destination, ...record })

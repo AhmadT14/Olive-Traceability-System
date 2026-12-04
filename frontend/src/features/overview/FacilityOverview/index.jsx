@@ -12,6 +12,7 @@ import { perMonth } from "../../../utils/stats";
 import { batchColumns, batchRows } from "../../facility/batchTables";
 import { FACILITIES } from "../../facility/config";
 import { pendingKinds } from "../../facility/flow";
+import { batchesOfRole } from "../../facility/roleBatches";
 import { TEXT as FACILITY_TEXT } from "../../facility/strings";
 import OverviewPage from "../OverviewPage";
 import { TEXT } from "../strings";
@@ -26,12 +27,12 @@ const EMPTY = {
 
 // Counted from GET /me/batches, plus the received total from GET
 // /me/batches/received.
-async function loadBatches() {
+async function loadBatches(role) {
   const [mine, received] = await Promise.all([
     getMyBatches(),
     getReceivedBatches(),
   ]);
-  return { ...mine, received };
+  return { ...batchesOfRole(role, mine), received };
 }
 
 // Everything the facility has to do something with, in one table. Each row
@@ -83,7 +84,9 @@ function BatchTable({ role, data }) {
 
 // Overview for mill, storage, exporter, importer and retailer.
 export default function FacilityOverview({ role }) {
-  const load = useLoad(["me", "facility-overview"], loadBatches);
+  const load = useLoad(["me", "facility-overview", role], () =>
+    loadBatches(role),
+  );
   const data = load.data || EMPTY;
   const received = data.received.batches;
   const inbox = `/${role}/inbox`;

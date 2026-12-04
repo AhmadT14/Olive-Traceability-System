@@ -12,6 +12,7 @@ import { Loading, ErrorMessage } from "../../../components/State";
 import { batchColumns, batchRows } from "../batchTables";
 import { FACILITIES } from "../config";
 import { pendingKinds } from "../flow";
+import { batchesOfRole } from "../roleBatches";
 import { TEXT } from "../strings";
 
 const T = TEXT.inbox;
@@ -21,7 +22,7 @@ const T = TEXT.inbox;
 export default function FacilityInbox({ role }) {
   const R = TEXT.roles[role];
   const mine = useLoad(["me", "batches"], getMyBatches);
-  const data = mine.data;
+  const data = mine.data && batchesOfRole(role, mine.data);
   const sections = [
     ["awaiting", "awaitingMyConfirmation", T.awaiting, T.awaitingEmpty],
     ...(FACILITIES[role].listing

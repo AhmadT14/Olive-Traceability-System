@@ -33,6 +33,17 @@ Who owns what:
   send the list as before, so nothing changes here once it is back.
 - **Needed by:** 10.6b (files on the transporter forms).
 
+### Low: say which role received a batch
+
+- **Now:** `GET /me/batches/received` lists every receipt of the wallet. With
+  two facility roles on one wallet (for example mill and storage), the
+  "received" number, its charts and the history show both together.
+- **Ask:** add `detailsType` (`mill_intake`, `storage_intake`, ...) to each
+  row, and an optional filter by it.
+- **Workaround now:** none. A wallet with one facility role is not affected,
+  also when it is a transporter as well.
+- **Needed by:** no phase.
+
 ### Low: add the example batch to the demo data
 
 - **Now:** the landing page and the search boxes show the code
@@ -68,6 +79,21 @@ Who owns what:
 - **Workaround now:** the participant uploads the PDF again in Settings. The
   admin still sees it on the application.
 - **Needed by:** the demo (10g).
+
+### Medium: do not let a transporter list the batch it is carrying
+
+- **Now:** `postForPickup` checks the custodian, the status `Created` and the
+  role of the current stage. A wallet that is both a transporter and, for
+  example, a mill passes all three while it carries a batch from a mill to a
+  storage, so it can list that batch again as if it were in its own mill.
+  `checkCanPostForPickup` in the backend allows it too. Found by reading the
+  code on 2026-12-04, not tried on chain.
+- **Ask:** also require that the batch has no destination
+  (`destinations[batchId] == address(0)`): it is cleared on receipt and set
+  while the batch is listed or carried.
+- **Workaround now:** the frontend does not show such a batch to the facility
+  role and does not open the listing form for it.
+- **Needed by:** the demo, if one wallet gets two roles.
 
 ## Done
 

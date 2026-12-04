@@ -171,8 +171,7 @@ export const TEXT = {
     notReady: "This batch is not with you, so you cannot list it.",
     intakeFirst:
       "Save the receipt details of this batch before you list it, so its history has no gap.",
-    alreadyListed:
-      "This batch is already listed for pickup.",
+    alreadyListed: "This batch is already listed for pickup.",
     toInbox: "Back to the inbox",
     submit: "List for pickup",
     working: "Working",

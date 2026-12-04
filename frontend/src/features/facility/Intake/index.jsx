@@ -18,6 +18,7 @@ import { Loading, ErrorMessage } from "../../../components/State";
 import RecordSummary from "../RecordSummary";
 import QrPreview from "../QrPreview";
 import { FACILITIES } from "../config";
+import { isInFacility } from "../roleBatches";
 import {
   batchPath,
   inboxPath,
@@ -63,7 +64,9 @@ function JourneyEnd({ role, batchId }) {
     <SuccessScreen
       title={D.title}
       text={D.intro(batchId)}
-      rows={[{ label: D.link, value: <AddressChip address={url} name={url} /> }]}
+      rows={[
+        { label: D.link, value: <AddressChip address={url} name={url} /> },
+      ]}
       actions={
         <>
           <Button to={tracePath(batchId)}>{D.openPublic}</Button>
@@ -135,14 +138,19 @@ export default function Intake({ role }) {
     same(batch.pendingTarget, session.address);
   const open = waitingForMe || pendingHere || flow.busy;
 
-  if (chain.loading && (!batch || !open)) return <Loading text={TEXT.loading} />;
+  if (chain.loading && (!batch || !open))
+    return <Loading text={TEXT.loading} />;
   if (!batch) {
     return <ErrorMessage error={chain.error} onRetry={chain.reload} />;
   }
   if (!open) {
+    const mine = same(batch.custodian, session.address);
+    const canList = mine && config.listing && isInFacility(role, batch);
     const here =
-      batch.stage === config.stage && same(batch.custodian, session.address);
-    const canList = here && config.listing && batch.status === "Created";
+      mine &&
+      (isInFacility(role, batch) ||
+        (batch.stage === config.stage &&
+          ["Listed", "Reserved"].includes(batch.status)));
     return (
       <MessagePage
         {...header}

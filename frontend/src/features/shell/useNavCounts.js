@@ -1,5 +1,6 @@
 import { getApplications, getMyBatches } from "../../api";
 import { FACILITIES } from "../facility/config";
+import { batchesOfRole } from "../facility/roleBatches";
 import { kindsOf } from "../pending/kinds";
 import { useLoad } from "../../hooks/useLoad";
 import { readPendingSave } from "../../wallet/useTxFlow";
@@ -21,7 +22,9 @@ export function useNavCounts(role) {
     { refetchInterval: MINUTE },
   );
   return {
-    inbox: mine.data ? mine.data.awaitingMyConfirmation.length : 0,
+    inbox: mine.data
+      ? batchesOfRole(role, mine.data).awaitingMyConfirmation.length
+      : 0,
     applications: (waiting.data || []).filter((a) => a.status === "pending")
       .length,
     pending: kindsOf(role).filter((k) => readPendingSave(k.key)).length,
