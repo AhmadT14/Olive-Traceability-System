@@ -1,7 +1,8 @@
 import { Box, Paper, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
+import FilledGrid from "../../../components/FilledGrid";
 import { useTexts } from "../../../i18n/useTexts";
-import { columns, list, section } from "./layout";
+import { list, section } from "./layout";
 import { pageEdges } from "../pageEdges";
 import { Count, Title } from "./parts";
 
@@ -20,15 +21,7 @@ export default function How() {
           {t("about.how.text")}
         </Typography>
       </Box>
-      <Box
-        component="ol"
-        sx={{
-          ...list,
-          display: "grid",
-          gridTemplateColumns: columns(160),
-          gap: 1.5,
-        }}
-      >
+      <FilledGrid component="ol" min={160} gap={12} sx={list}>
         {texts("about.how.stages").map(([name, does], i) => (
           <Paper
             variant="outlined"
@@ -45,20 +38,12 @@ export default function How() {
             </Typography>
           </Paper>
         ))}
-      </Box>
+      </FilledGrid>
       <Box sx={{ p: 3.5, borderRadius: "16px", bgcolor: "ui.divider" }}>
         <Typography variant="h3" sx={{ mb: 2, fontSize: 17 }}>
           {t("about.how.legTitle")}
         </Typography>
-        <Box
-          component="ol"
-          sx={{
-            ...list,
-            display: "grid",
-            gridTemplateColumns: columns(180),
-            gap: 2,
-          }}
-        >
+        <FilledGrid component="ol" min={180} gap={16} sx={list}>
           {texts("about.how.steps").map(([name, does], i) => (
             <Box
               component="li"
@@ -73,7 +58,7 @@ export default function How() {
               </Typography>
             </Box>
           ))}
-        </Box>
+        </FilledGrid>
       </Box>
     </Box>
   );
