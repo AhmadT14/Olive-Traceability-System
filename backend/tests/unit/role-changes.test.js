@@ -117,7 +117,10 @@ describe("getRoleChanges", () => {
     );
     assert.equal(changes[2].txHash, tx(6));
     assert.equal(changes[2].at, new Date(1_700_000_006 * 1000).toISOString());
-    assert.ok(roleChangesResponseSchema.safeParse({ changes }).success);
+    assert.ok(
+      roleChangesResponseSchema.safeParse({ total: changes.length, changes })
+        .success,
+    );
 
     const [filter] = requests;
     assert.equal(filter.address, REGISTRY);

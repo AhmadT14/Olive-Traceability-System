@@ -88,6 +88,7 @@ test("only the batches on the asked page are verified", async () => {
     body.events.map((e) => e.batchId),
     ["B-1"],
   );
+  assert.equal(body.total, 2);
   assert.deepEqual(verified, ["B-1"]);
 });
 

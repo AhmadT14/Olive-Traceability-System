@@ -55,6 +55,7 @@ export async function listParticipantEvents(user, rawAddress, query) {
     ]);
 
     return {
+      total: known.length,
       events: shown.map((event) => {
         const stored = checks.get(event.txHash);
         return {

@@ -198,6 +198,7 @@ test("listRoleChanges pages the chain's role changes for an admin", async () => 
   };
 
   assert.deepEqual(await listRoleChanges({ address: ADMIN }, {}), {
+    total: 3,
     changes: [change(3), change(2), change(1)],
   });
   assert.deepEqual(
@@ -205,7 +206,7 @@ test("listRoleChanges pages the chain's role changes for an admin", async () => 
       { address: ADMIN },
       { limit: "1", offset: "1", address: MILL_A },
     ),
-    { changes: [change(2)] },
+    { total: 3, changes: [change(2)] },
   );
   assert.deepEqual(asked, [null, MILL_A]);
 });
