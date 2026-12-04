@@ -16,7 +16,7 @@ const en = {
   signIn: "Sign in",
   dashboard: "Go to my dashboard",
   dashboardShort: "Dashboard",
-  links: { about: "About", trace: "Trace a batch" },
+  traceBatch: "Trace a batch",
   tryAgain: "Try again",
 
   home: {

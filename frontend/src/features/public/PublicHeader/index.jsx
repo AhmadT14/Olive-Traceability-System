@@ -8,16 +8,14 @@ import ThemeToggle from "../../../components/ThemeToggle";
 import { pageEdges } from "../pageEdges";
 import { useLanguageSwitch } from "../PublicLanguage/context";
 
-// The landing page, and the batch search on its own page.
-const LINKS = { about: "/", trace: "/trace" };
-
 // Top of the public pages: the name, the color mode, the language, and sign
-// in (or the dashboard). `nav` goes in the middle, and `link` is the text
-// link before the buttons: "about" or "trace". `sticky` keeps it in view.
+// in (or the dashboard). The name links to the landing page. `nav` goes in the
+// middle, `traceLink` adds a link to the batch search, and `sticky` keeps the
+// header in view.
 export default function PublicHeader({
   nav,
   sticky = false,
-  link = "about",
+  traceLink = false,
   account = true,
 }) {
   const { t } = useTranslation();
@@ -53,15 +51,19 @@ export default function PublicHeader({
         <Brand shrink />
         {nav}
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          {LINKS[link] && (
+          {traceLink && (
             <MuiLink
               component={Link}
-              to={LINKS[link]}
+              to="/trace"
               underline="hover"
               color="text.primary"
-              sx={{ display: { xs: "none", sm: "inline" }, mx: 1, fontSize: 15 }}
+              sx={{
+                display: { xs: "none", sm: "inline" },
+                mx: 1,
+                fontSize: 15,
+              }}
             >
-              {t(`links.${link}`)}
+              {t("traceBatch")}
             </MuiLink>
           )}
           <ThemeToggle />

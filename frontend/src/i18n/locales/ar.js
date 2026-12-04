@@ -1,7 +1,7 @@
 // Arabic copy of en.js, same keys. Draft, to be reviewed by the team.
 const ar = {
   brandName: "زيتونة",
-  brandSuffix: "",
+  brandSuffix: "تريس",
   switchTo: "English",
   switchLanguage: "en",
   copy: "نسخ",
@@ -11,7 +11,7 @@ const ar = {
   signIn: "تسجيل الدخول",
   dashboard: "الذهاب إلى لوحتي",
   dashboardShort: "لوحتي",
-  links: { about: "عن المشروع", trace: "تتبّع دفعة" },
+  traceBatch: "تتبّع دفعة",
   tryAgain: "حاول مرة أخرى",
 
   home: {

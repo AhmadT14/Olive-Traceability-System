@@ -17,7 +17,7 @@ export default function Landing() {
     <>
       <PublicHeader
         sticky
-        link="trace"
+        traceLink
         nav={
           <Box
             component="nav"

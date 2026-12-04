@@ -42,21 +42,19 @@ export default function Brand({
       />
       <span>
         {t("brandName")}
-        {t("brandSuffix") && (
-          <Box
-            component="span"
-            sx={{
-              fontWeight: 500,
-              color: ink ? "inherit" : "primary.main",
-              ...(shrink && {
-                "@media (max-width: 374px)": { display: "none" },
-              }),
-            }}
-          >
-            {" "}
-            {t("brandSuffix")}
-          </Box>
-        )}
+        <Box
+          component="span"
+          sx={{
+            fontWeight: 500,
+            color: ink ? "inherit" : "primary.main",
+            ...(shrink && {
+              "@media (max-width: 374px)": { display: "none" },
+            }),
+          }}
+        >
+          {" "}
+          {t("brandSuffix")}
+        </Box>
       </span>
     </Box>
   );
