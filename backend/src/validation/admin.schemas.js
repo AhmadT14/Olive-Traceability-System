@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { profileSchema } from "./participant.schemas.js";
-import { txHashSchema, walletAddressSchema } from "./common.schemas.js";
+import {
+  attachmentSchema,
+  txHashSchema,
+  walletAddressSchema,
+} from "./common.schemas.js";
 import { RoleNames } from "../chain/enums.js";
 
 export const roleNames = RoleNames;
@@ -9,6 +13,7 @@ export const prepareRoleChangeSchema = z.object({
   address: walletAddressSchema,
   role: z.enum(roleNames),
   action: z.enum(["register", "revoke"]),
+  licenseCertificate: attachmentSchema.optional(),
 });
 
 const roleChangeIdentity = {

@@ -7,6 +7,7 @@ const SHARED_FIELDS = [
   "address",
   "location",
   "availability",
+  "licenseCertificate",
 ];
 
 export function buildRoleProfile(address, role, profile, storedDetails) {

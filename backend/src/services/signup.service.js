@@ -9,7 +9,6 @@ import {
   notFound,
 } from "../errors.js";
 import * as applicationRepository from "../db/repositories/registrationApplication.repository.js";
-import * as attachmentRepository from "../db/repositories/attachment.repository.js";
 import { jobIdParamSchema } from "../validation/request.schemas.js";
 import { parseBody } from "../validation/parse.js";
 import {
@@ -18,6 +17,7 @@ import {
   submitApplicationSchema,
 } from "../validation/signup.schemas.js";
 import { confirmRoleChange, prepareRoleChange } from "./admin.service.js";
+import { requireStoredPdf } from "./licenseCertificate.js";
 import { buildRoleProfile } from "./roleProfile.js";
 import { splitProfile, toApplicationView } from "./applicationView.js";
 
@@ -56,17 +56,6 @@ function withErrors(message, work) {
   });
 }
 
-async function checkCertificate(wallet, certificate) {
-  const [file] = await attachmentRepository.findBySha256(certificate.sha256);
-  if (!file) throw conflict("licence certificate file is not stored");
-  if (file.contentType !== "application/pdf") {
-    throw badRequest("licence certificate must be a PDF");
-  }
-  if (String(file.uploadedBy).toLowerCase() !== wallet) {
-    throw forbidden("licence certificate was uploaded by another wallet");
-  }
-}
-
 export async function submitApplication(user, body) {
   const { role, profile, licenseCertificate } = parseBody(
     submitApplicationSchema,
@@ -79,7 +68,7 @@ export async function submitApplication(user, body) {
     if (await hasRole(role, user.address)) {
       throw conflict("wallet already has this role");
     }
-    await checkCertificate(wallet, licenseCertificate);
+    await requireStoredPdf(licenseCertificate, { uploadedBy: wallet });
     try {
       const [row] = await applicationRepository.insert({
         walletAddress: wallet,
@@ -102,10 +91,12 @@ export async function prepareApproval(user, rawId) {
   return withErrors("application lookup failed", async () => {
     await requireAdmin(user);
     const application = await findPendingApplication(id);
+    const { licenseCertificate } = splitProfile(application.profile);
     return prepareRoleChange(user, {
       address: application.walletAddress,
       role: application.role,
       action: "register",
+      ...(licenseCertificate && { licenseCertificate }),
     });
   });
 }
@@ -117,12 +108,16 @@ export async function approveApplication(user, rawId, body) {
   return withErrors("application approval failed", async () => {
     await requireAdmin(user);
     const application = await findPendingApplication(id);
+    const { profile, licenseCertificate } = splitProfile(application.profile);
     await confirmRoleChange(user, {
       address: application.walletAddress,
       role: application.role,
       action: "register",
       txHash,
-      profile: splitProfile(application.profile).profile,
+      profile: {
+        ...profile,
+        ...(licenseCertificate && { licenseCertificate }),
+      },
     });
     return resolveApplication(id, {
       status: "approved",

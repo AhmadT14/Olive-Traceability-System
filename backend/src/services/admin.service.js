@@ -29,6 +29,7 @@ import {
   parseTextQuery,
   parseWalletAddress,
 } from "../validation/parse.js";
+import { requireStoredPdf } from "./licenseCertificate.js";
 import { readRoles } from "./participant.service.js";
 import { buildRoleProfile } from "./roleProfile.js";
 import { prepareTransaction } from "./transaction.js";
@@ -50,6 +51,9 @@ export async function prepareRoleChange(user, body) {
     }
     if (action === "revoke" && !alreadyHasRole) {
       throw conflict("participant does not have this role");
+    }
+    if (action === "register" && parsed.licenseCertificate) {
+      await requireStoredPdf(parsed.licenseCertificate);
     }
 
     const functionName =
@@ -110,6 +114,9 @@ export async function confirmRoleChange(user, body) {
     }
 
     if (action === "register") {
+      if (parsed.profile.licenseCertificate) {
+        await requireStoredPdf(parsed.profile.licenseCertificate);
+      }
       await runInTransaction(async (exec) => {
         const stored = await participantRepository.findProfile(
           address.toLowerCase(),
@@ -186,7 +193,8 @@ export async function listRoleChanges(user, query) {
     if (!(await hasAdminRole(user.address))) {
       throw forbidden("caller is not a registry admin");
     }
-    return { changes: pageOf(await getRoleChanges(address), page) };
+    const changes = await getRoleChanges(address);
+    return { total: changes.length, changes: pageOf(changes, page) };
   } catch (err) {
     if (err instanceof AppError) throw err;
     throw internalError("role change lookup failed", err);
