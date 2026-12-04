@@ -138,7 +138,7 @@ A transporter reserves an open job before driving to the facility, and signs the
 
 ### File storage
 
-Files are stored by the API and named by the SHA-256 of their bytes. The only file the app sends is the PDF licence certificate of a signup application (its `licenseCertificate`). Batch records take no files.
+Files are stored by the API and named by the SHA-256 of their bytes. That hash is what a batch record's `attachments` list carries, and what the `licenseCertificate` of a signup application carries.
 
 | Method and path | Body | Purpose |
 | --- | --- | --- |
@@ -195,7 +195,7 @@ Drafts: before answering, every batch prepare route above (not the role change, 
 
 If the save call never arrives (for example the browser closed after the transaction was mined), the backend saves the details itself: every `RECONCILE_INTERVAL_MS` (default 30000; `0` turns it off) it looks for each pending draft's mined event (same batch, `dataHash` and wallet), runs the same checks on the mined transaction as the save route, saves the details and marks the draft `confirmed`. It does not check the current chain state, because the batch may have moved on since. A draft with no matching event, or whose save keeps failing, becomes `failed` with a `failureReason` after `PENDING_SAVE_MAX_AGE_HOURS` (default 24). A later save call for a record that is already saved returns `409`.
 
-Every record field listed below is required, except `notes`, `farm_notes` and the three delay fields. A required text field must not be empty or only spaces; a missing or blank field is a `422`, on the prepare route and on the save route alike. Quantity fields (`quantity`, `quantity_received`, `quantity_shipped`, `quantity_released`, `quantity_picked_up`, `quantity_delivered`, `output_quantity`) accept a number or a numeric string greater than 0 (`""`, `0`, negatives and non-numbers are a `422`) and are rounded to two decimal places before hashing, so `12.5`, `"12.5"` and `"12.50"` produce the same hash. `expected_duration` is a whole number above 0. The field names are snake_case because they are part of the canonical hash input.
+Every record field listed below is required, except `notes`, `farm_notes`, `attachments` and the three delay fields. A required text field must not be empty or only spaces; a missing or blank field is a `422`, on the prepare route and on the save route alike. Quantity fields (`quantity`, `quantity_received`, `quantity_shipped`, `quantity_released`, `quantity_picked_up`, `quantity_delivered`, `output_quantity`) accept a number or a numeric string greater than 0 (`""`, `0`, negatives and non-numbers are a `422`) and are rounded to two decimal places before hashing, so `12.5`, `"12.5"` and `"12.50"` produce the same hash. `expected_duration` is a whole number above 0. The field names are snake_case because they are part of the canonical hash input.
 
 - Farm: `harvest_date`, `location`, `olive_type`, `quantity`, `cultivation_method`, `irrigation_method`, `fertilizer_details`, `pesticide_details`, `harvesting_method`, `quality_details`, `farm_notes`.
 - Mill outgoing: `pressing_date`, `extraction_method`, `output_quantity`, `oil_quality`, `packaging_details`, `qr_code_reference`, `notes`.
@@ -209,6 +209,8 @@ Every record field listed below is required, except `notes`, `farm_notes` and th
 - Importer receipt: `quantity_received`, `shipment_arrival_details`, `received_product_details`, `product_condition`, `notes`.
 - Importer outgoing: `quantity_shipped`, `shipment_details`, `product_condition`, `packaging_condition`, `notes`.
 - Retailer receipt: `quantity_received`, `final_receipt_details`, `product_condition`, `notes`.
+
+Every record above also accepts an optional `attachments` list: up to 10 items `{ name, sha256 }`, where `name` is 1 to 255 characters and `sha256` is the SHA-256 hash of the file's bytes as 64 hex characters without `0x`. A file may not appear twice, and anything else is a `422`. The list is part of the hashed record, so send the same list to the prepare route and to the save route (the order and the letter case of `sha256` do not matter). A record without attachments, or with an empty list, hashes as it did before. `/batches/:id/verify` detects a changed list as a `hash_mismatch`. Upload each file first with `POST /attachments` (see [File storage](#file-storage)), which returns its `sha256`, and put that hash in the list. Every prepare route for a record answers `409` (`attachment file is not stored: <sha256>`) when a listed file was not uploaded. `/verify` also recomputes the hash of each stored file (see [Integrity results](#integrity-results)).
 
 The admin role preparation body is `{ "address": "0x…", "role": "FARMER|MILL|TRANSPORTER|STORAGE|EXPORTER|IMPORTER|RETAILER", "action": "register|revoke" }`. Exact supported role names are defined by the contract registry.
 
@@ -245,9 +247,15 @@ Transaction hashes are accepted in any letter case and are stored and returned i
 - `event_not_found_on_chain`: transaction or expected event could not be found.
 - `unverifiable`: no hash definition exists for that event type, or its payload version is unsupported.
 
+Each event also has `attachments`, one `{ name, sha256, status }` per file in its record (an empty list when it has none). `status` is:
+
+- `verified`: the stored file's bytes still have this SHA-256 hash.
+- `mismatch`: the stored file's bytes were changed.
+- `missing`: no file with this hash is stored.
+
 `missingRecords` lists the batch's chain events that carry a data hash (`BatchCreated`, `BatchListed`, `BatchClaimed`, `HandoverInitiated`, `ReceiptConfirmed`, with a hash that is not zero) but have no saved record with the same transaction hash: `[{ txHash, contractEvent, blockNumber }]`, empty when every hashed step is saved.
 
-The overall status is `mismatch` when a hash or metadata mismatch exists; otherwise it is `verified` only when every stored event verifies and `missingRecords` is empty, and `incomplete` in every other case (including when there are no stored details or a hashed chain step was never saved). `POST /batches/verify` returns the same overall status.
+The overall status is `mismatch` when a hash or metadata mismatch exists or a stored file was changed; otherwise it is `verified` only when every stored event and every attachment verifies and `missingRecords` is empty, and `incomplete` in every other case (including when there are no stored details a file is missing, or a hashed chain step was never saved). `POST /batches/verify` returns the same overall status.
 
 The response also has `warnings`, a list of quantity differences along the journey. They never change `integrityStatus` and never block a save. The stored records are put in chain order and split into legs (`Farm → Mill`, `Mill → Storage`, `Storage → Exporter`, `Exporter → Importer`, `Importer → Retailer`). Each leg starts at the sender's listing (`quantity`, `output_quantity`, `quantity_released` or `quantity_shipped`), followed by the transporter's `quantity_picked_up` and `quantity_delivered` and the receiver's `quantity_received`. Each leg is checked three ways:
 

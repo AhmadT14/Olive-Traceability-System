@@ -957,6 +957,34 @@
                                 "additionalProperties": false
                               }
                             ]
+                          },
+                          "attachments": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "sha256": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "verified",
+                                    "missing",
+                                    "mismatch"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "sha256",
+                                "status"
+                              ],
+                              "additionalProperties": false
+                            }
                           }
                         },
                         "required": [
@@ -966,7 +994,8 @@
                           "payloadVersion",
                           "recordedAt",
                           "details",
-                          "integrity"
+                          "integrity",
+                          "attachments"
                         ],
                         "additionalProperties": false
                       }
@@ -1336,6 +1365,28 @@
                   },
                   "farm_notes": {
                     "type": "string"
+                  },
+                  "attachments": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 255
+                        },
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-fA-F]{64}$"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "sha256"
+                      ]
+                    }
                   }
                 },
                 "required": [
@@ -1516,6 +1567,28 @@
                   },
                   "farm_notes": {
                     "type": "string"
+                  },
+                  "attachments": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 255
+                        },
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-fA-F]{64}$"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "sha256"
+                      ]
+                    }
                   }
                 },
                 "required": [
@@ -2006,6 +2079,28 @@
                   },
                   "notes": {
                     "type": "string"
+                  },
+                  "attachments": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 255
+                        },
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-fA-F]{64}$"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "sha256"
+                      ]
+                    }
                   }
                 },
                 "required": [
@@ -2161,6 +2256,28 @@
                   "notes": {
                     "type": "string"
                   },
+                  "attachments": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 255
+                        },
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-fA-F]{64}$"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "sha256"
+                      ]
+                    }
+                  },
                   "loading_details": {
                     "type": "string"
                   }
@@ -2315,6 +2432,28 @@
                   },
                   "notes": {
                     "type": "string"
+                  },
+                  "attachments": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 255
+                        },
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-fA-F]{64}$"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "sha256"
+                      ]
+                    }
                   }
                 },
                 "required": [
@@ -2466,6 +2605,28 @@
                   },
                   "notes": {
                     "type": "string"
+                  },
+                  "attachments": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 255
+                        },
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-fA-F]{64}$"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "sha256"
+                      ]
+                    }
                   }
                 },
                 "required": [
@@ -2628,6 +2789,28 @@
                   "notes": {
                     "type": "string"
                   },
+                  "attachments": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 255
+                        },
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-fA-F]{64}$"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "sha256"
+                      ]
+                    }
+                  },
                   "txHash": {
                     "type": "string",
                     "pattern": "^0x[0-9a-fA-F]{64}$"
@@ -2746,6 +2929,28 @@
                   },
                   "notes": {
                     "type": "string"
+                  },
+                  "attachments": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 255
+                        },
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-fA-F]{64}$"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "sha256"
+                      ]
+                    }
                   },
                   "loading_details": {
                     "type": "string"
@@ -2867,6 +3072,28 @@
                   "notes": {
                     "type": "string"
                   },
+                  "attachments": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 255
+                        },
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-fA-F]{64}$"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "sha256"
+                      ]
+                    }
+                  },
                   "txHash": {
                     "type": "string",
                     "pattern": "^0x[0-9a-fA-F]{64}$"
@@ -2982,6 +3209,28 @@
                   },
                   "notes": {
                     "type": "string"
+                  },
+                  "attachments": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 255
+                        },
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-fA-F]{64}$"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "sha256"
+                      ]
+                    }
                   },
                   "txHash": {
                     "type": "string",
@@ -4336,6 +4585,28 @@
                       "notes": {
                         "type": "string"
                       },
+                      "attachments": {
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-fA-F]{64}$"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "sha256"
+                          ]
+                        }
+                      },
                       "pickup_condition": {
                         "type": "string"
                       },
@@ -4378,6 +4649,28 @@
                       },
                       "notes": {
                         "type": "string"
+                      },
+                      "attachments": {
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-fA-F]{64}$"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "sha256"
+                          ]
+                        }
                       },
                       "oil_condition": {
                         "type": "string"
@@ -4553,6 +4846,28 @@
                       "notes": {
                         "type": "string"
                       },
+                      "attachments": {
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-fA-F]{64}$"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "sha256"
+                          ]
+                        }
+                      },
                       "pickup_condition": {
                         "type": "string"
                       },
@@ -4594,6 +4909,28 @@
                       },
                       "notes": {
                         "type": "string"
+                      },
+                      "attachments": {
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-fA-F]{64}$"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "sha256"
+                          ]
+                        }
                       },
                       "oil_condition": {
                         "type": "string"
@@ -4732,6 +5069,28 @@
                       "delay_location": {
                         "type": "string"
                       },
+                      "attachments": {
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-fA-F]{64}$"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "sha256"
+                          ]
+                        }
+                      },
                       "olive_condition": {
                         "type": "string"
                       },
@@ -4787,6 +5146,28 @@
                       },
                       "delay_location": {
                         "type": "string"
+                      },
+                      "attachments": {
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-fA-F]{64}$"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "sha256"
+                          ]
+                        }
                       },
                       "oil_condition": {
                         "type": "string"
@@ -4983,6 +5364,28 @@
                       "delay_location": {
                         "type": "string"
                       },
+                      "attachments": {
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-fA-F]{64}$"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "sha256"
+                          ]
+                        }
+                      },
                       "olive_condition": {
                         "type": "string"
                       }
@@ -5032,6 +5435,28 @@
                       },
                       "delay_location": {
                         "type": "string"
+                      },
+                      "attachments": {
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-fA-F]{64}$"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "sha256"
+                          ]
+                        }
                       },
                       "oil_condition": {
                         "type": "string"
@@ -5156,6 +5581,28 @@
                       "notes": {
                         "type": "string"
                       },
+                      "attachments": {
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-fA-F]{64}$"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "sha256"
+                          ]
+                        }
+                      },
                       "batchId": {
                         "type": "string",
                         "minLength": 1,
@@ -5197,6 +5644,28 @@
                       "notes": {
                         "type": "string"
                       },
+                      "attachments": {
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-fA-F]{64}$"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "sha256"
+                          ]
+                        }
+                      },
                       "batchId": {
                         "type": "string",
                         "minLength": 1,
@@ -5233,6 +5702,28 @@
                       "notes": {
                         "type": "string"
                       },
+                      "attachments": {
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-fA-F]{64}$"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "sha256"
+                          ]
+                        }
+                      },
                       "batchId": {
                         "type": "string",
                         "minLength": 1,
@@ -5268,6 +5759,28 @@
                       "notes": {
                         "type": "string"
                       },
+                      "attachments": {
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-fA-F]{64}$"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "sha256"
+                          ]
+                        }
+                      },
                       "batchId": {
                         "type": "string",
                         "minLength": 1,
@@ -5299,6 +5812,28 @@
                       },
                       "notes": {
                         "type": "string"
+                      },
+                      "attachments": {
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-fA-F]{64}$"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "sha256"
+                          ]
+                        }
                       },
                       "batchId": {
                         "type": "string",
@@ -5451,6 +5986,28 @@
                   "notes": {
                     "type": "string"
                   },
+                  "attachments": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 255
+                        },
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-fA-F]{64}$"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "sha256"
+                      ]
+                    }
+                  },
                   "txHash": {
                     "type": "string",
                     "pattern": "^0x[0-9a-fA-F]{64}$"
@@ -5575,6 +6132,28 @@
                       "notes": {
                         "type": "string"
                       },
+                      "attachments": {
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-fA-F]{64}$"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "sha256"
+                          ]
+                        }
+                      },
                       "txHash": {
                         "type": "string",
                         "pattern": "^0x[0-9a-fA-F]{64}$"
@@ -5610,6 +6189,28 @@
                       "notes": {
                         "type": "string"
                       },
+                      "attachments": {
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-fA-F]{64}$"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "sha256"
+                          ]
+                        }
+                      },
                       "txHash": {
                         "type": "string",
                         "pattern": "^0x[0-9a-fA-F]{64}$"
@@ -5644,6 +6245,28 @@
                       "notes": {
                         "type": "string"
                       },
+                      "attachments": {
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-fA-F]{64}$"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "sha256"
+                          ]
+                        }
+                      },
                       "txHash": {
                         "type": "string",
                         "pattern": "^0x[0-9a-fA-F]{64}$"
@@ -5674,6 +6297,28 @@
                       },
                       "notes": {
                         "type": "string"
+                      },
+                      "attachments": {
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-fA-F]{64}$"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "sha256"
+                          ]
+                        }
                       },
                       "txHash": {
                         "type": "string",

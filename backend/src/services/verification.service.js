@@ -10,6 +10,7 @@ import * as batchEventRepository from "../db/repositories/batchEvent.repository.
 import { parseBatchId, parseBody } from "../validation/parse.js";
 import { verifyBatchesSchema } from "../validation/batch.schemas.js";
 import { batchExists } from "../chain/enums.js";
+import { createAttachmentChecker } from "./attachmentCheck.service.js";
 
 const VERIFIABLE_EVENT_TYPES = {
   farm: { stageKey: "farm", contractEvent: "BatchCreated" },
@@ -151,11 +152,18 @@ export async function verifyBatch(rawBatchId) {
         integrity: await verifyEvent(batchId, event),
       })),
     );
+    const checkAttachments = createAttachmentChecker();
+    for (const event of events) {
+      event.attachments = await checkAttachments(event.details);
+    }
     const history = await getBatchHistory(batchId);
     const missingRecords = findMissingRecords(history, storedEvents);
-    const statuses = events.map((event) => event.integrity.status);
+    const statuses = events.flatMap((event) => [
+      event.integrity.status,
+      ...event.attachments.map((file) => file.status),
+    ]);
     const integrityStatus = statuses.some((status) =>
-      ["hash_mismatch", "metadata_mismatch"].includes(status),
+      ["hash_mismatch", "metadata_mismatch", "mismatch"].includes(status),
     )
       ? "mismatch"
       : statuses.length > 0 &&

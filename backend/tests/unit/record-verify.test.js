@@ -8,6 +8,10 @@ const reader = stubReader();
 const events = stubModule("db/repositories/batchEvent.repository.js", [
   "findByBatchId",
 ]);
+stubModule("db/repositories/attachment.repository.js", [
+  "findBySha256",
+  "findInfo",
+]);
 
 const { EventNotFoundError, HashMismatchError, verifyRecordAgainstChain } =
   await import("../../src/hashing/verify.js");
