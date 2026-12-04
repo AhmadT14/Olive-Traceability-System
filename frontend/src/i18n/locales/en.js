@@ -217,8 +217,7 @@ const en = {
       "Still on this page after pressing Start? The role may have been removed since.",
     applyAgain: "Apply again",
     rejectedTitle: "Application rejected",
-    rejected:
-      "The ministry rejected your application for the {{role}} role.",
+    rejected: "The ministry rejected your application for the {{role}} role.",
   },
 
   roles: {
@@ -251,6 +250,7 @@ const en = {
       example: "Example",
       verified: "Verified",
       nowAt: "Now at",
+      photo: "Palestinian farmers on ladders picking olives near Jenin",
     },
     problem: {
       title: "Oil passes through many hands. Each keeps its own records.",
@@ -345,6 +345,8 @@ const en = {
       ],
     },
     footer: {
+      photo: "Harvest photo near Jenin by",
+      photoCut: "resized and cropped",
       project:
         "Graduation project: Blockchain-Based Traceability System for the Palestinian Olive Oil Supply Chain.",
       university: "Palestine Technical University - Kadoorie",

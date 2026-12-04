@@ -2,6 +2,7 @@ import { Box, Link as MuiLink, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../../auth/useAuth";
+import harvest from "../../../assets/olive-harvest.webp";
 import Badge from "../../../components/Badge";
 import BatchSearchBox from "../BatchSearchBox";
 import { columns } from "./layout";
@@ -45,7 +46,11 @@ function ExampleBatch() {
       </Box>
       <Box
         aria-hidden
-        sx={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 0.5 }}
+        sx={{
+          display: "grid",
+          gridTemplateColumns: "repeat(6, 1fr)",
+          gap: 0.5,
+        }}
       >
         {STAGES.map((n) => (
           <Box
@@ -91,7 +96,9 @@ export default function Hero() {
         >
           {t("about.hero.title")}
         </Typography>
-        <Typography sx={{ maxWidth: 520, fontSize: 19, color: "text.secondary" }}>
+        <Typography
+          sx={{ maxWidth: 520, fontSize: 19, color: "text.secondary" }}
+        >
           {t("about.hero.text")}
         </Typography>
         <Box sx={{ maxWidth: 520 }}>
@@ -108,7 +115,7 @@ export default function Hero() {
           </MuiLink>
         </Typography>
       </Box>
-      {/* Stripes stand in until the team has a photo of the harvest. */}
+      {/* The footer names the photographer, as the photo's license asks. */}
       <Box
         sx={{
           position: "relative",
@@ -117,10 +124,24 @@ export default function Hero() {
           borderRadius: "20px",
           overflow: "hidden",
           bgcolor: "ui.photo",
-          backgroundImage:
-            "repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 2px, transparent 2px 14px)",
         }}
       >
+        <Box
+          component="img"
+          src={harvest}
+          alt={t("about.hero.photo")}
+          width={1280}
+          height={853}
+          fetchPriority="high"
+          sx={{
+            display: "block",
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            // Keeps both pickers in view when the sides are cut.
+            objectPosition: "36% 0",
+          }}
+        />
         <ExampleBatch />
       </Box>
     </Box>
