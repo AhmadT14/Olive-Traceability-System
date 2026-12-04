@@ -13,5 +13,9 @@ const INTEGRITY = {
 
 export default function IntegrityBadge({ status }) {
   const info = INTEGRITY[status] || { label: status, tone: "neutral" };
-  return <Badge tone={info.tone}>{info.label}</Badge>;
+  return (
+    <Badge tone={info.tone} dot>
+      {info.label}
+    </Badge>
+  );
 }

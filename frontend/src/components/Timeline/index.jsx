@@ -1,50 +1,59 @@
+import { useState } from "react";
+import { Box, Button, Typography } from "@mui/material";
 import AttachmentList from "../AttachmentList";
-import { fileChecksOf } from "../../utils/fileChecks";
+import Badge from "../Badge";
 import IntegrityBadge from "../IntegrityBadge";
 import ParticipantName from "../ParticipantName";
 import TxLink from "../TxLink";
-import Badge from "../Badge";
 import { describeRecord } from "../../forms/fields";
+import { fileChecksOf } from "../../utils/fileChecks";
 import { formatDate } from "../../utils/format";
-import "./style.css";
-
-// Contract events, with the args that name who acted and who receives next.
-const EVENTS = {
-  BatchCreated: {
-    title: "Batch created",
-    actor: "farmer",
-    target: "destinationAddress",
-  },
-  BatchListed: {
-    title: "Listed for pickup",
-    actor: "custodian",
-    target: "destinationAddress",
-  },
-  BatchReserved: { title: "Reserved by transporter", actor: "transporter" },
-  ReservationReleased: { title: "Reservation released", actor: "releasedBy" },
-  BatchClaimed: { title: "Picked up by transporter", actor: "transporter" },
-  HandoverInitiated: {
-    title: "Delivered, waiting for confirmation",
-    actor: "currentCustodian",
-    target: "targetAddress",
-  },
-  ReceiptConfirmed: { title: "Receipt confirmed", actor: "newCustodian" },
-};
+import { EVENTS } from "./events";
 
 function Details({ details, checks }) {
+  const [open, setOpen] = useState(false);
   const values = details.values || {};
   const rows = describeRecord(details.type, values);
   return (
     <>
       {rows.length > 0 && (
-        <dl className="timeline__details">
+        <Button
+          size="small"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          sx={{ mt: 0.5, ml: -0.625, px: 0.625, py: 0 }}
+        >
+          {open ? "Hide the record" : "Show the record"}
+        </Button>
+      )}
+      {open && (
+        <Box
+          component="dl"
+          sx={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
+            gap: "10px 16px",
+            m: 0,
+            mt: 1,
+            p: 2,
+            borderRadius: "10px",
+            bgcolor: "background.default",
+          }}
+        >
           {rows.map((row) => (
-            <div key={row.name} className="timeline__detail">
-              <dt>{row.label}</dt>
-              <dd>{row.value}</dd>
+            <div key={row.name}>
+              <Box component="dt" sx={{ fontSize: 13, color: "text.secondary" }}>
+                {row.label}
+              </Box>
+              <Box
+                component="dd"
+                sx={{ m: 0, fontSize: 14, overflowWrap: "anywhere" }}
+              >
+                {row.value}
+              </Box>
             </div>
           ))}
-        </dl>
+        </Box>
       )}
       <AttachmentList files={values.attachments} checks={checks} />
     </>
@@ -63,48 +72,96 @@ export default function Timeline({ events, verification }) {
   );
 
   return (
-    <ol className="timeline">
-      {events.map((event) => {
+    <Box component="ol" sx={{ m: 0, p: 0, listStyle: "none" }}>
+      {events.map((event, i) => {
         const info = EVENTS[event.name] || { title: event.name };
-        const integrity = integrityByTx.get(event.txHash.toLowerCase());
+        const tx = event.txHash.toLowerCase();
+        const integrity = integrityByTx.get(tx);
+        const last = i === events.length - 1;
         return (
-          <li key={`${event.txHash}-${event.name}`} className="timeline__item">
-            <div className="timeline__head">
-              <strong>{info.title}</strong>
-              {event.details ? (
-                integrity && <IntegrityBadge status={integrity} />
-              ) : (
-                <Badge>No details saved</Badge>
-              )}
-            </div>
-            <p className="timeline__meta">
-              {info.actor && event.args[info.actor] && (
-                <>
-                  By <ParticipantName address={event.args[info.actor]} />
-                </>
-              )}
-              {info.target && event.args[info.target] && (
-                <>
-                  {" "}
-                  to <ParticipantName address={event.args[info.target]} />
-                </>
-              )}
-            </p>
-            <p className="timeline__meta">
-              Block {event.blockNumber}
-              {event.details &&
-                `, saved ${formatDate(event.details.recordedAt)}`}
-              , transaction <TxLink hash={event.txHash} />
-            </p>
-            {event.details && (
-              <Details
-                details={event.details}
-                checks={filesByTx.get(event.txHash.toLowerCase())}
+          <Box
+            component="li"
+            key={`${event.txHash}-${event.name}`}
+            sx={{
+              display: "grid",
+              gridTemplateColumns: "14px minmax(0, 1fr)",
+              columnGap: 2,
+            }}
+          >
+            <Box
+              aria-hidden
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+              }}
+            >
+              <Box
+                sx={{
+                  flexShrink: 0,
+                  width: 12,
+                  height: 12,
+                  mt: 0.75,
+                  borderRadius: "50%",
+                  bgcolor: "primary.main",
+                }}
               />
-            )}
-          </li>
+              {!last && (
+                <Box sx={{ flex: 1, width: 2, bgcolor: "ui.control" }} />
+              )}
+            </Box>
+            <Box sx={{ pb: last ? 0 : 2.5 }}>
+              <Box
+                sx={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 1,
+                }}
+              >
+                <Typography component="h3" sx={{ fontWeight: 600 }}>
+                  {info.title}
+                </Typography>
+                {event.details ? (
+                  integrity && <IntegrityBadge status={integrity} />
+                ) : (
+                  <Badge>No details saved</Badge>
+                )}
+              </Box>
+              <Typography
+                component="div"
+                variant="body2"
+                sx={{ color: "text.secondary" }}
+              >
+                {info.actor && event.args[info.actor] && (
+                  <>
+                    By <ParticipantName address={event.args[info.actor]} />
+                  </>
+                )}
+                {info.target && event.args[info.target] && (
+                  <>
+                    {" to "}
+                    <ParticipantName address={event.args[info.target]} />
+                  </>
+                )}
+              </Typography>
+              <Typography
+                component="div"
+                variant="body2"
+                sx={{ color: "text.secondary" }}
+              >
+                {event.details &&
+                  `Saved ${formatDate(event.details.recordedAt)} · `}
+                block {event.blockNumber} · <TxLink hash={event.txHash} />
+              </Typography>
+              {event.details && (
+                <Details details={event.details} checks={filesByTx.get(tx)} />
+              )}
+            </Box>
+          </Box>
         );
       })}
-    </ol>
+    </Box>
   );
 }

@@ -1,3 +1,4 @@
+import axios from "axios";
 import { API_URL } from "./config";
 
 export const TOKEN_KEY = "olive_token";
@@ -40,39 +41,35 @@ export class ApiError extends Error {
   }
 }
 
+const http = axios.create({
+  baseURL: API_URL,
+  // request() below reads the status itself.
+  validateStatus: () => true,
+});
+
 // `body` is sent as JSON. `file` ({ body, type, headers }) sends raw bytes
 // with their own Content-Type instead, for POST /attachments.
 export async function request(
   path,
   { method = "GET", body, file, auth = false } = {},
 ) {
-  const headers = {};
-  if (file) Object.assign(headers, { "Content-Type": file.type }, file.headers);
-  else if (body !== undefined) headers["Content-Type"] = "application/json";
-  if (auth) {
-    const token = getToken();
-    if (token) headers.Authorization = `Bearer ${token}`;
-  }
-
-  const res = await fetch(`${API_URL}${path}`, {
+  // Read here and not in an interceptor, which runs later: signing out clears
+  // the token right after it asks for this request.
+  const token = auth && getToken();
+  const res = await http.request({
+    url: path,
     method,
-    headers,
-    body: file
-      ? file.body
-      : body !== undefined
-        ? JSON.stringify(body)
-        : undefined,
+    data: file ? file.body : body,
+    headers: {
+      ...(file && { "Content-Type": file.type, ...file.headers }),
+      ...(token && { Authorization: `Bearer ${token}` }),
+    },
   });
-
-  let data = null;
-  try {
-    data = await res.json();
-  } catch {
-    /* empty or non JSON body */
-  }
+  // An empty or non JSON body arrives as text.
+  const data = res.data && typeof res.data === "object" ? res.data : null;
 
   if (res.status === 401) onUnauthorized(data && data.error);
-  if (!res.ok) {
+  if (res.status >= 400) {
     throw new ApiError(
       res.status,
       (data && data.error) || `Request failed with status ${res.status}`,

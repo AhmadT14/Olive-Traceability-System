@@ -1,62 +1,80 @@
-import { describeRecord } from "../../../forms/fields";
+import { Box, Typography } from "@mui/material";
+import { useTranslation } from "react-i18next";
 import AttachmentList from "../../../components/AttachmentList";
-import { useLanguage } from "../language/useLanguage";
-import "./style.css";
-
-const TONE = {
-  verified: "good",
-  hash_mismatch: "bad",
-  metadata_mismatch: "bad",
-  event_not_found_on_chain: "bad",
-};
+import Badge from "../../../components/Badge";
+import { describeRecord } from "../../../forms/fields";
+import { useTexts } from "../../../i18n/useTexts";
+import { CHECK_TONES } from "../tones";
 
 // One saved record (a history event) with its check result.
 export default function RecordBlock({ event, integrity, files }) {
-  const { text: TEXT } = useLanguage();
-  const heading = TEXT.trace.records[event.name] || event.name;
-  const status = integrity && integrity.get(event.txHash.toLowerCase());
+  const { t } = useTranslation();
+  const texts = useTexts();
+  const tx = event.txHash.toLowerCase();
+  const status = integrity.get(tx);
+  const rows = event.details
+    ? describeRecord(event.details.type, event.details.values || {}, {
+        labels: texts("fields"),
+        units: texts("units"),
+        choices: texts("choices"),
+      })
+    : [];
 
-  if (!event.details) {
-    return (
-      <div className="record">
-        <h4 className="record__heading">{heading}</h4>
-        <p className="record__empty">{TEXT.trace.noDetails}</p>
-      </div>
-    );
-  }
-
-  const rows = describeRecord(event.details.type, event.details.values || {}, {
-    labels: TEXT.fields,
-    units: TEXT.units,
-    choices: TEXT.choices,
-  });
   return (
-    <div className="record">
-      <h4 className="record__heading">
-        {heading}
-        {status && (
-          <span
-            className={`record__check record__check--${TONE[status] || "neutral"}`}
-          >
-            {TEXT.integrity.status[status] || status}
-          </span>
+    <Box sx={{ pt: 1.5, borderTop: 1, borderColor: "ui.divider" }}>
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 1,
+          mb: 1,
+        }}
+      >
+        <Typography
+          component="h4"
+          variant="overline"
+          sx={{ letterSpacing: "0.08em", color: "text.secondary" }}
+        >
+          {t(`trace.recordNames.${event.name}`)}
+        </Typography>
+        {event.details && status && (
+          <Badge tone={CHECK_TONES[status]}>
+            {t(`integrity.status.${status}`)}
+          </Badge>
         )}
-      </h4>
-      <dl className="record__list">
+      </Box>
+      {!event.details && (
+        <Typography variant="body2" sx={{ color: "text.secondary" }}>
+          {t("trace.noDetails")}
+        </Typography>
+      )}
+      <Box component="dl" sx={{ display: "grid", gap: 0.75, m: 0, fontSize: 14 }}>
         {rows.map((row) => (
-          <div key={row.name} className="record__row">
-            <dt>{row.label}</dt>
-            <dd>
+          <Box
+            key={row.name}
+            sx={{
+              display: "grid",
+              gridTemplateColumns: "minmax(0, 45%) minmax(0, 1fr)",
+              gap: 1.5,
+            }}
+          >
+            <Box component="dt" sx={{ color: "text.secondary" }}>
+              {row.label}
+            </Box>
+            <Box component="dd" sx={{ m: 0, overflowWrap: "anywhere" }}>
               <bdi>{row.value}</bdi>
-            </dd>
-          </div>
+            </Box>
+          </Box>
         ))}
-      </dl>
-      <AttachmentList
-        files={(event.details.values || {}).attachments}
-        checks={files && files.get(event.txHash.toLowerCase())}
-        text={TEXT.files}
-      />
-    </div>
+      </Box>
+      {event.details && (
+        <AttachmentList
+          files={(event.details.values || {}).attachments}
+          checks={files.get(tx)}
+          text={texts("files")}
+        />
+      )}
+    </Box>
   );
 }

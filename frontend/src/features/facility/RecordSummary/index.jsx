@@ -1,32 +1,25 @@
+import { Typography } from "@mui/material";
 import { describeRecord } from "../../../forms/fields";
 import AttachmentList from "../../../components/AttachmentList";
+import Card from "../../../components/Card";
+import KvList from "../../../components/KvList";
 import { TEXT } from "../strings";
-import "./style.css";
 
-// The saved details of one history event, folded, or a short note when the
-// step has no saved details.
-export default function RecordSummary({ title, event, open = false }) {
-  const rows =
-    event && event.details
-      ? describeRecord(event.details.type, event.details.values)
-      : [];
-  const files = event && event.details && event.details.values.attachments;
+// The saved details of one history event, or a short note when the step has
+// no saved details. `first` is a KvList row above them.
+export default function RecordSummary({ title, event, first }) {
+  const details = event && event.details;
+  const rows = details ? describeRecord(details.type, details.values) : [];
+  const files = details && details.values.attachments;
   return (
-    <details className="record-summary" open={open}>
-      <summary>{title}</summary>
-      {rows.length === 0 && !files ? (
-        <p className="record-summary__none">{TEXT.records.none}</p>
-      ) : (
-        <dl className="record-summary__list">
-          {rows.map((r) => (
-            <div key={r.name} className="record-summary__row">
-              <dt>{r.label}</dt>
-              <dd>{r.value}</dd>
-            </div>
-          ))}
-        </dl>
+    <Card title={title}>
+      <KvList rows={[first, ...rows]} />
+      {rows.length === 0 && !files && (
+        <Typography variant="body2" sx={{ color: "text.secondary" }}>
+          {TEXT.records.none}
+        </Typography>
       )}
       <AttachmentList files={files} />
-    </details>
+    </Card>
   );
 }

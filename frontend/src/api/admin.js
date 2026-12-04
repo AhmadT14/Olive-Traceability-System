@@ -5,6 +5,7 @@ import {
   batchStatsMock,
   delayStatsMock,
   delaysMock,
+  participantEventsMock,
   roleChangesMock,
   signOutParticipantMock,
   prepareRoleChangeMock,
@@ -53,6 +54,17 @@ export async function getDelays(filters = {}) {
 export async function getRoleChanges(params = {}) {
   if (USE_MOCKS) return roleChangesMock(params);
   return request(`/admin/role-changes${queryOf(params)}`, { auth: true });
+}
+
+// The chain steps this wallet took, newest first: { events: [{ batchId,
+// eventName, txHash, blockNumber, at, recordedAt, integrity }] }. `integrity`
+// is the check of that record, or null when none was saved.
+export async function getParticipantEvents(address) {
+  if (USE_MOCKS) return participantEventsMock(address);
+  return request(
+    `/admin/participants/${encodeURIComponent(address)}/events`,
+    { auth: true },
+  );
 }
 
 // Ends every session of this wallet that started before the call. 204.

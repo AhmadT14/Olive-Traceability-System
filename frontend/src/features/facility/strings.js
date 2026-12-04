@@ -15,7 +15,7 @@ export const TEXT = {
       unit: "kilograms",
       unitOne: "kilogram",
       next: "a storage facility",
-      destination: "Storage facility *",
+      destination: "Storage facility",
       list: "Record pressing and list",
       listTitle: (id) => `Press and list batch ${id}`,
       listIntro:
@@ -29,7 +29,7 @@ export const TEXT = {
       unit: "litres",
       unitOne: "litre",
       next: "an exporter",
-      destination: "Exporter *",
+      destination: "Exporter",
       list: "Release and list",
       listTitle: (id) => `Release and list batch ${id}`,
       listIntro:
@@ -43,7 +43,7 @@ export const TEXT = {
       unit: "litres",
       unitOne: "litre",
       next: "an importer",
-      destination: "Importer *",
+      destination: "Importer",
       list: "Ship and list",
       listTitle: (id) => `Ship and list batch ${id}`,
       listIntro:
@@ -57,7 +57,7 @@ export const TEXT = {
       unit: "litres",
       unitOne: "litre",
       next: "a retailer",
-      destination: "Retailer *",
+      destination: "Retailer",
       list: "Ship and list",
       listTitle: (id) => `Ship and list batch ${id}`,
       listIntro:
@@ -88,39 +88,14 @@ export const TEXT = {
     listedEmpty: "Nothing is waiting for a transporter.",
     confirm: "Confirm receipt",
     label: "Print label",
+    retailerNote:
+      "Batches you confirmed are in your inventory, with their labels.",
     toInventory: "Open your inventory",
-    stats: {
-      awaiting: "Waiting for confirmation",
-      listed: "Waiting for a transporter",
-    },
     columns: {
       batchId: "Batch ID",
       broughtBy: "Brought by",
       stage: "Stage",
       goingTo: "Going to",
-      status: "Status",
-      action: "Action",
-    },
-  },
-
-  history: {
-    title: "Batch history",
-    intro:
-      "Every batch you received, newest first, and where it is now. Batches stay here after they leave you.",
-    filter: "Filter",
-    filterHint: "Batch ID, farm or olive variety",
-    loading: "Loading your batch history",
-    empty: "You have not received any batches yet.",
-    noMatch: "No batch matches this filter.",
-    count: (n) => (n === 1 ? "1 batch" : `${n} batches`),
-    unknown: "Not known",
-    columns: {
-      batchId: "Batch ID",
-      farm: "Farm",
-      variety: "Olive variety",
-      received: "You received it on",
-      quantity: "Quantity you received",
-      now: "Now at",
       status: "Status",
     },
   },
@@ -129,9 +104,13 @@ export const TEXT = {
     title: "Inventory",
     intro:
       "Oil you received and that reached the end of its journey. Customers scan the QR code to see where it comes from.",
+    selectAll: "Select all",
+    clear: "Clear selection",
+    select: (batchId) => `Select batch ${batchId}`,
+    printMany: (n) => (n === 1 ? "Print 1 label" : `Print ${n} labels`),
     publicPage: "Public page",
     label: "Print label",
-    columns: { batchId: "Batch ID", page: "Public page", label: "Label" },
+    columns: { batchId: "Batch ID", page: "Public page" },
   },
 
   records: {
@@ -151,6 +130,7 @@ export const TEXT = {
     intro: (product, unit) =>
       `Check the ${product} against the records below, fill in what you received, then sign the receipt in your wallet. Quantities are in ${unit}.`,
     broughtBy: "Brought by",
+    record: "Receipt record",
     notForYou: "This batch is not waiting for your confirmation.",
     alreadyHere: "You already confirmed this batch. It is with you now.",
     toInbox: "Back to the inbox",
@@ -178,7 +158,7 @@ export const TEXT = {
   },
 
   list: {
-    pick: "Pick where it goes.",
+    record: "Outgoing record",
     none: "No facility is available",
     noneHint:
       "No facility for the next step is registered and available right now, so this batch cannot be listed yet. Try again later or contact the ministry.",
@@ -186,13 +166,13 @@ export const TEXT = {
     loadingOptions: "Loading the facilities",
     qrTitle: "QR label",
     qrHint:
-      "Consumers scan this to see the batch journey. The QR code reference below points to it.",
+      "Consumers scan this to see the batch journey. The QR code reference in the form points to it.",
     printLabel: "Print label",
     notReady: "This batch is not with you, so you cannot list it.",
     intakeFirst:
       "Save the receipt details of this batch before you list it, so its history has no gap.",
     alreadyListed:
-      "This batch is already listed for pickup and is waiting for a transporter.",
+      "This batch is already listed for pickup.",
     toInbox: "Back to the inbox",
     submit: "List for pickup",
     working: "Working",
@@ -209,9 +189,9 @@ export const TEXT = {
   },
 
   label: {
-    brand: "Olive Traceability",
+    title: "QR labels",
+    none: "No batch was picked to print.",
     scan: "Scan to see where this olive oil comes from",
-    batch: "Batch",
     print: "Print",
     back: "Back",
   },

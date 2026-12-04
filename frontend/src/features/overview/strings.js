@@ -4,11 +4,7 @@
 export const TEXT = {
   loading: "Loading your numbers",
   refresh: "Refresh",
-  missing: "Not available yet",
-  linksTitle: "Go to",
-  table: "Show as a table",
   noData: "Nothing to show yet.",
-  chartMissing: "This chart will appear once the system can provide the data.",
   batchUnit: { one: "batch", other: "batches" },
   jobUnit: { one: "job", other: "jobs" },
   stages: {
@@ -26,7 +22,7 @@ export const TEXT = {
   },
 
   transporter: {
-    title: "Overview",
+    title: "My jobs",
     open: "Open jobs you can reserve",
     reserved: "Reserved, not picked up yet",
     carrying: "Batches you are carrying",
@@ -41,14 +37,30 @@ export const TEXT = {
       Exporter: "Exporter to importer",
       Importer: "Importer to retailer",
     },
-    links: [
-      { to: "/transporter/jobs", label: "Job board" },
-      { to: "/transporter/active", label: "My active jobs" },
-    ],
+    board: "Open the job board",
+    table: "Jobs",
+    chips: {
+      "": "All",
+      open: "Open",
+      mine: "Mine",
+      completed: "Delivered",
+    },
+    none: "No jobs here.",
   },
 
   facility: {
-    title: "Overview",
+    title: {
+      mill: "My mill",
+      storage: "My storage",
+      exporter: "My exports",
+      importer: "My imports",
+    },
+    shop: "My shop",
+    table: "Batches",
+    all: "All",
+    awaitingChip: "Waiting for you",
+    listedChip: "Listed",
+    none: "No batches here.",
     awaiting: "Waiting for you to confirm",
     holding: {
       mill: "In your mill, not listed yet",
@@ -61,9 +73,8 @@ export const TEXT = {
     received: "Batches received in total",
     receivedPerMonth: "Batches received per month",
     quantityPerMonth: (unit) => `Quantity received per month (${unit})`,
-    inbox: "Inbox",
-    history: "Batch history",
-    inventory: "Inventory",
+    inbox: "Open the inbox",
+    inventory: "Open your inventory",
   },
 
   admin: {
@@ -72,19 +83,19 @@ export const TEXT = {
     available: "Available",
     unavailable: "Marked unavailable",
     applications: "Applications waiting for review",
-    delayed: "Delayed deliveries",
     noRole: "Without a role",
     perRole: "Participants per role",
     perStage: "Batches per stage",
     participantUnit: { one: "participant", other: "participants" },
-    links: [
-      { to: "/admin/participants", label: "Participants" },
-      { to: "/admin/batches", label: "All batches" },
-      { to: "/admin/applications", label: "Applications" },
-      { to: "/admin/delays", label: "Transport delays" },
-      { to: "/admin/role-history", label: "Role history" },
-      { to: "/admin/participants/new", label: "Register participant" },
-      { to: "/admin/participants/revoke", label: "Revoke a role" },
-    ],
+    delaysByReason: "Delivery delays by reason",
+    delayUnit: { one: "delay", other: "delays" },
+    review: "Review applications",
+    recent: "Recent applications",
+    noApplications: "Nobody has applied yet.",
+    openBatches: "Open batches",
+    mismatch: (ids) =>
+      ids.length === 1
+        ? `Batch ${ids[0]} has records that do not match the blockchain.`
+        : `${ids.length} batches have records that do not match the blockchain (${ids.join(", ")}).`,
   },
 };

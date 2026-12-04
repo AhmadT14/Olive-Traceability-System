@@ -244,6 +244,52 @@ export async function verifyMock(batchId) {
 
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 
+// Shape of POST /batches/verify.
+export async function verifyBatchesMock(batchIds) {
+  const results = await Promise.all(
+    batchIds.map(async (batchId) => {
+      try {
+        const { integrityStatus } = await verifyMock(batchId);
+        return { batchId, integrityStatus };
+      } catch {
+        return { batchId, integrityStatus: "not_found" };
+      }
+    }),
+  );
+  return { results };
+}
+
+// The chain steps one wallet took, newest first. Shape of the `events` of
+// GET /admin/participants/:address/events.
+const ACTOR_ARG = {
+  BatchCreated: "farmer",
+  BatchListed: "custodian",
+  HandoverInitiated: "currentCustodian",
+  BatchReserved: "transporter",
+  BatchClaimed: "transporter",
+  ReservationReleased: "releasedBy",
+  ReceiptConfirmed: "newCustodian",
+};
+export function mockWalletEvents(address) {
+  refresh();
+  const list = [];
+  for (const [batchId, { events }] of batches) {
+    for (const e of events) {
+      if (!same(e.args[ACTOR_ARG[e.name]], address)) continue;
+      list.push({
+        batchId,
+        eventName: e.name,
+        txHash: e.txHash,
+        blockNumber: e.blockNumber,
+        at: (e.details && e.details.recordedAt) || new Date().toISOString(),
+        recordedAt: e.details ? e.details.recordedAt : null,
+        integrity: e.details ? integrityOf(e).status : null,
+      });
+    }
+  }
+  return list.sort((a, b) => b.blockNumber - a.blockNumber);
+}
+
 // Shape of GET /me/batches, sorted like backend chain/checks.js.
 export async function myBatchesMock() {
   await wait();

@@ -4,13 +4,15 @@
 export const TEXT = {
   product: { olive: "Olives", oil: "Olive oil" },
   unknownFacility: "Unknown facility",
+  role: "Transporter",
   refresh: "Refresh",
 
   job: {
+    title: "The job",
     product: "Product",
     from: "Pick up from",
     to: "Deliver to",
-    listed: "Listed on",
+    listed: "Listed",
     senderNotes: "What the sender recorded",
     noSenderNotes: "The sender recorded no outgoing details.",
   },
@@ -41,10 +43,10 @@ export const TEXT = {
     loading: "Loading jobs",
     empty: "No jobs are waiting for pickup right now.",
     reserve: "Reserve this job",
+    open: "Open jobs",
     unavailable:
       "You are marked as unavailable, so you cannot reserve jobs. Mark yourself available in Settings first.",
     toSettings: "Open Settings",
-    count: (n) => (n === 1 ? "1 open job" : `${n} open jobs`),
   },
 
   reserve: {
@@ -54,6 +56,7 @@ export const TEXT = {
     loading: "Loading the job",
     gone: "This job is not on the board any more. Another transporter may have reserved it.",
     backToBoard: "Back to the job board",
+    note: "After 48 hours the job goes back on the board.",
     submit: "Reserve",
     working: "Working",
   },
@@ -78,7 +81,7 @@ export const TEXT = {
     expired:
       "Your reservation ran out after 48 hours, so you cannot pick this batch up with it. If the job is still on the board, reserve it again.",
     backToBoard: "Back to the job board",
-    toMyJobs: "My active jobs",
+    record: "Pickup record",
     submit: "Claim and pick up",
     working: "Working",
   },
@@ -103,6 +106,7 @@ export const TEXT = {
     alreadyHanded: (name) =>
       `You already handed this batch over. It is waiting for ${name} to confirm receipt.`,
     myJobs: "Back to my active jobs",
+    record: "Delivery record",
     submit: "Hand over",
     working: "Working",
   },
@@ -124,6 +128,7 @@ export const TEXT = {
     completed: "Completed jobs",
     completedEmpty: "No completed jobs yet.",
     loading: "Loading your jobs",
+    reserve: "Reserve",
     deliver: "Deliver",
     pickUp: "Record pickup",
     release: "Release",
@@ -139,7 +144,6 @@ export const TEXT = {
       to: "To",
       status: "Status",
       listed: "Listed on",
-      action: "Action",
     },
   },
 };

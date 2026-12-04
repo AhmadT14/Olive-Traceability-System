@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { ApiError, readableError, USE_MOCKS } from "../api";
+import { refreshAll } from "../lib/queryClient";
 import { useWallet } from "./useWallet";
 import { sendPreparedTransaction } from "./sendTransaction";
 
@@ -93,6 +94,7 @@ export function useTxFlow({ key, prepare, save }) {
       try {
         const result = await save(payload, txHash);
         writePending(key, null);
+        refreshAll();
         setState({ ...IDLE, step: "done", txHash, result });
         return result;
       } catch (err) {
@@ -100,6 +102,7 @@ export function useTxFlow({ key, prepare, save }) {
           // No answer body: the payload stands in for it (batchId, target).
           const result = { ...payload, txHash, alreadySaved: true };
           writePending(key, null);
+          refreshAll();
           setState({ ...IDLE, step: "done", txHash, result });
           return result;
         }

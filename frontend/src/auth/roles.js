@@ -24,18 +24,28 @@ export const PARTICIPANT_ROLES = [
 export const roleLabel = (role) =>
   ROLE_LABELS[String(role).toLowerCase()] || role;
 
-// Sidebar links per role, taken from the route map in docs/frontend-plan.md.
-// The first link is the role's home.
+// Sidebar links per role. The first link is the role's home. `badge` names a
+// count shown next to the link (features/shell/useNavCounts).
+const facility = (role, extra = []) => [
+  { path: `/${role}`, label: "Overview" },
+  { path: `/${role}/inbox`, label: "Inbox", badge: "inbox" },
+  ...extra,
+];
+
 export const ROLE_NAV = {
   admin: [
     { path: "/admin", label: "Overview" },
+    { path: "/admin/batches", label: "Batches" },
+    { path: "/admin/delays", label: "Delivery delays" },
     { path: "/admin/participants", label: "Participants" },
-    { path: "/admin/batches", label: "All batches" },
-    { path: "/admin/applications", label: "Applications" },
-    { path: "/admin/delays", label: "Delays" },
+    {
+      path: "/admin/applications",
+      label: "Applications",
+      badge: "applications",
+    },
     { path: "/admin/participants/new", label: "Register participant" },
     { path: "/admin/participants/revoke", label: "Revoke a role" },
-    { path: "/admin/role-history", label: "Role history" },
+    { path: "/admin/role-history", label: "Role change history" },
   ],
   farmer: [
     { path: "/farmer", label: "Overview" },
@@ -46,40 +56,24 @@ export const ROLE_NAV = {
     { path: "/transporter/jobs", label: "Job board" },
     { path: "/transporter/active", label: "My active jobs" },
   ],
-  mill: [
-    { path: "/mill", label: "Overview" },
-    { path: "/mill/inbox", label: "Inbox" },
-    { path: "/mill/history", label: "Batch history" },
-  ],
-  storage: [
-    { path: "/storage", label: "Overview" },
-    { path: "/storage/inbox", label: "Inbox" },
-    { path: "/storage/history", label: "Batch history" },
-  ],
-  exporter: [
-    { path: "/exporter", label: "Overview" },
-    { path: "/exporter/inbox", label: "Inbox" },
-    { path: "/exporter/history", label: "Batch history" },
-  ],
-  importer: [
-    { path: "/importer", label: "Overview" },
-    { path: "/importer/inbox", label: "Inbox" },
-    { path: "/importer/history", label: "Batch history" },
-  ],
-  retailer: [
-    { path: "/retailer", label: "Overview" },
-    { path: "/retailer/inbox", label: "Inbox" },
+  mill: facility("mill"),
+  storage: facility("storage"),
+  exporter: facility("exporter"),
+  importer: facility("importer"),
+  retailer: facility("retailer", [
     { path: "/retailer/inventory", label: "Inventory" },
-    { path: "/retailer/history", label: "Batch history" },
-  ],
+  ]),
 };
 
 export const ROLE_HOME = Object.fromEntries(
   Object.entries(ROLE_NAV).map(([role, links]) => [role, links[0].path]),
 );
 
-// Links every signed in role sees under its own links.
-export const SHARED_NAV = [
+// The "General" links under the role's own ones. The admin holds no batches,
+// so it has no history.
+export const sharedNav = (role) => [
   { path: "/batches", label: "Find a batch" },
+  ...(role === "admin" ? [] : [{ path: `/${role}/history`, label: "History" }]),
+  { path: "/pending", label: "Waiting to save", badge: "pending" },
   { path: "/settings", label: "Settings" },
 ];

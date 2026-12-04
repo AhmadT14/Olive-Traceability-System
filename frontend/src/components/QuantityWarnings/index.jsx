@@ -1,6 +1,6 @@
+import { Box, Paper, Typography } from "@mui/material";
 import { fieldUnit } from "../../forms/fields";
 import { QUANTITY_TEXT } from "./strings";
-import "./style.css";
 
 const NO_UNITS = {};
 
@@ -14,10 +14,22 @@ export default function QuantityWarnings({
 }) {
   if (!warnings || warnings.length === 0) return null;
   return (
-    <section className="quantity-warnings">
-      <h2 className="quantity-warnings__title">{text.title}</h2>
-      <p className="quantity-warnings__intro">{text.intro}</p>
-      <ul className="quantity-warnings__list">
+    <Paper
+      component="section"
+      sx={{
+        px: 2.25,
+        py: 2,
+        borderRadius: "14px",
+        bgcolor: "ui.warningBg",
+        color: "ui.warningInk",
+      }}
+    >
+      <Typography variant="h2">{text.title}</Typography>
+      <Typography variant="body2">{text.intro}</Typography>
+      <Box
+        component="ul"
+        sx={{ display: "grid", gap: 1.5, m: 0, mt: 1.5, p: 0, listStyle: "none" }}
+      >
         {warnings.map(({ leg, check, earlier, later }) => {
           const unit = fieldUnit(earlier.detailsType, earlier.field);
           // Values come as "1200.00"; Number drops the empty decimals.
@@ -34,21 +46,28 @@ export default function QuantityWarnings({
           ];
           return (
             <li key={`${later.txHash}-${check}`}>
-              <strong>{text.legs[leg] || leg}</strong>
-              <dl className="quantity-warnings__values">
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                {text.legs[leg] || leg}
+              </Typography>
+              <Box
+                component="dl"
+                sx={{ display: "flex", flexWrap: "wrap", gap: "4px 24px", m: 0 }}
+              >
                 {rows.map(([label, value], i) => (
                   <div key={i}>
-                    <dt>{label}</dt>
-                    <dd>
+                    <Box component="dt" sx={{ fontSize: 13 }}>
+                      {label}
+                    </Box>
+                    <Box component="dd" sx={{ m: 0, fontWeight: 600 }}>
                       <bdi>{value}</bdi>
-                    </dd>
+                    </Box>
                   </div>
                 ))}
-              </dl>
+              </Box>
             </li>
           );
         })}
-      </ul>
-    </section>
+      </Box>
+    </Paper>
   );
 }

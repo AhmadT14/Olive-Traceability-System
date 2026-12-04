@@ -2,6 +2,7 @@
 // added later without touching the components.
 
 export const TEXT = {
+  general: "General",
   title: "Settings",
   loading: "Loading your profile",
   noProfile:
@@ -18,8 +19,6 @@ export const TEXT = {
 
   availability: {
     title: "Availability",
-    available: "Available",
-    unavailable: "Unavailable",
     makeUnavailable: "Mark me as unavailable",
     makeAvailable: "Mark me as available",
     working: "Saving",
@@ -42,17 +41,10 @@ export const TEXT = {
 
   profile: {
     title: "Profile",
-    intro:
-      "Every field is required. If some are empty, fill them in first: your other changes are saved only once the profile is complete.",
-    name: "Name *",
     nameHint: "Shown to other participants and on the public batch page.",
-    location: "Location *",
     locationHint: "Town or city, also shown on the public batch page.",
-    contactPhone: "Phone *",
-    email: "Email *",
-    postal: "Postal address *",
-    contactHint: "Only you and the admin can see these.",
     details: "Business details",
+    note: "Every field is required. Only you and the admin can see the contact details.",
     save: "Save changes",
     saving: "Saving",
     saved: "Your profile is saved.",

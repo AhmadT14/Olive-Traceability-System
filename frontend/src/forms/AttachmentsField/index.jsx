@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Box, FormHelperText, Typography } from "@mui/material";
 import {
   ATTACHMENT_TYPES,
   MAX_ATTACHMENT_BYTES,
@@ -6,25 +7,20 @@ import {
   readableError,
   uploadAttachment,
 } from "../../api";
-import "./style.css";
+import FileDrop from "../../components/FileDrop";
+import FileRow from "../../components/FileRow";
 
 const T = {
-  label: "Attached files",
-  hint: "Certificates, lab reports or photos. PDF, PNG, JPEG or WebP, up to 5 MB each and 10 files. They are uploaded at once and become part of the signed record.",
-  add: "Attach files",
+  label: "Attachments",
+  hint: "PDF, PNG, JPEG or WebP, up to 5 MB each and 10 files. Each file's fingerprint is saved with this step, so a later change to the file shows up as a mismatch.",
+  drop: "Drop a lab report, certificate or photo here",
+  add: "Choose file",
   uploading: (name) => `Uploading ${name}`,
-  remove: "Remove",
   tooBig: (name) => `${name} is larger than 5 MB.`,
   badType: (name) => `${name} is not a PDF, PNG, JPEG or WebP file.`,
   tooMany: "A record can have up to 10 files.",
   twice: (name) => `${name} is already attached.`,
 };
-
-function size(bytes) {
-  if (!bytes) return "";
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
 
 // Picks files, uploads each one (POST /attachments) and keeps the list as
 // [{ name, sha256, size }] through onChange. `onBusy(true)` while uploading,
@@ -38,9 +34,7 @@ export default function AttachmentsField({
   const [uploading, setUploading] = useState("");
   const [errors, setErrors] = useState([]);
 
-  async function add(event) {
-    const picked = [...event.target.files];
-    event.target.value = "";
+  async function add(picked) {
     const problems = [];
     let list = value;
     setErrors([]);
@@ -79,54 +73,43 @@ export default function AttachmentsField({
     onBusy(false);
   }
 
-  function remove(sha256) {
-    onChange(value.filter((f) => f.sha256 !== sha256));
-  }
-
   const locked = disabled || Boolean(uploading);
+  // A locked form without files has nothing to show here.
+  if (disabled && value.length === 0) return null;
   return (
-    <div className="field attachments">
-      <span className="field__label" id="attachments-label">
+    <Box role="group" aria-label={T.label} sx={{ gridColumn: "1 / -1" }}>
+      <Typography sx={{ mb: 0.75, fontSize: 14, fontWeight: 600 }}>
         {T.label}
-      </span>
-      {value.length > 0 && (
-        <ul className="attachments__list" aria-labelledby="attachments-label">
-          {value.map((f) => (
-            <li key={f.sha256} className="attachments__item">
-              <span className="attachments__name">{f.name}</span>
-              <span className="attachments__size">{size(f.size)}</span>
-              {!disabled && (
-                <button
-                  type="button"
-                  className="attachments__remove"
-                  onClick={() => remove(f.sha256)}
-                  disabled={locked}
-                >
-                  {T.remove}
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {!disabled && value.length < MAX_ATTACHMENTS && (
-        <label className={`attachments__add${locked ? " is-disabled" : ""}`}>
-          {uploading ? T.uploading(uploading) : T.add}
-          <input
-            type="file"
-            multiple
-            accept={ATTACHMENT_TYPES.join(",")}
-            onChange={add}
-            disabled={locked}
-          />
-        </label>
-      )}
-      <p className="field__hint">{T.hint}</p>
-      {errors.map((e) => (
-        <p key={e} className="field__error">
-          {e}
-        </p>
+      </Typography>
+      {value.map((f) => (
+        <FileRow
+          key={f.sha256}
+          file={f}
+          onRemove={
+            disabled
+              ? undefined
+              : () => onChange(value.filter((x) => x.sha256 !== f.sha256))
+          }
+          locked={locked}
+        />
       ))}
-    </div>
+      {!disabled && value.length < MAX_ATTACHMENTS && (
+        <FileDrop
+          id="attachments"
+          text={uploading ? T.uploading(uploading) : T.drop}
+          button={T.add}
+          accept={ATTACHMENT_TYPES.join(",")}
+          multiple
+          disabled={locked}
+          onFiles={add}
+        />
+      )}
+      <FormHelperText>{T.hint}</FormHelperText>
+      {errors.map((e) => (
+        <FormHelperText key={e} error role="alert">
+          {e}
+        </FormHelperText>
+      ))}
+    </Box>
   );
 }

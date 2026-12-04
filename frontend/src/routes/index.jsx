@@ -1,22 +1,22 @@
 import { lazy } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
-import { ROLE_HOME, ROLE_LABELS, ROLE_NAV, SHARED_NAV } from "../auth/roles";
+import { ROLE_HOME } from "../auth/roles";
 import RequireRole from "../auth/RequireRole";
 import LoadBoundary from "../components/LoadBoundary";
-import Home from "../features/public/Home";
+import Landing from "../features/public/Landing";
 import Trace from "../features/consumer/Trace";
-import PublicLanguage from "../features/consumer/language";
-import Login from "../features/public/Login";
-import NoRole from "../features/public/NoRole";
+import PublicLanguage from "../features/public/PublicLanguage";
 import NotFound from "../features/public/NotFound";
+import TraceSearch from "../features/public/TraceSearch";
 import { FACILITIES } from "../features/facility/config";
 import { TEXT as RESERVATION_TEXT } from "../features/reservation/strings";
 
 // The public pages above load at once, since QR scans come from phones.
 // Everything behind sign in loads when it is opened.
+const Login = lazy(() => import("../features/public/Login"));
+const NoRole = lazy(() => import("../features/public/NoRole"));
 const AppShell = lazy(() => import("../features/shell/AppShell"));
-const RolePlaceholder = lazy(() => import("../features/shell/RolePlaceholder"));
 const FindBatch = lazy(() => import("../features/batch/FindBatch"));
 const BatchDetail = lazy(() => import("../features/batch/BatchDetail"));
 const FarmerOverview = lazy(() => import("../features/farmer/Overview"));
@@ -35,9 +35,14 @@ const Intake = lazy(() => import("../features/facility/Intake"));
 const ListForPickup = lazy(() => import("../features/facility/ListForPickup"));
 const Label = lazy(() => import("../features/facility/Label"));
 const Inventory = lazy(() => import("../features/facility/Inventory"));
-const History = lazy(() => import("../features/facility/History"));
+const History = lazy(() => import("../features/history"));
+const PendingPage = lazy(() => import("../features/pending/PendingPage"));
 const Participants = lazy(() => import("../features/admin/Participants"));
-const RoleChange = lazy(() => import("../features/admin/RoleChange"));
+const ParticipantDetail = lazy(
+  () => import("../features/admin/ParticipantDetail"),
+);
+const Register = lazy(() => import("../features/admin/Register"));
+const Revoke = lazy(() => import("../features/admin/Revoke"));
 const Applications = lazy(() => import("../features/admin/Applications"));
 const Delays = lazy(() => import("../features/admin/Delays"));
 const RoleHistory = lazy(() => import("../features/admin/RoleHistory"));
@@ -56,120 +61,72 @@ const FacilityOverview = lazy(
 
 const facilityRoles = Object.keys(FACILITIES);
 
-// Nav paths that have a real page. The rest show a placeholder.
-const PAGES = {
-  "/batches": <FindBatch />,
-  "/settings": <Settings />,
-  "/farmer": <FarmerOverview />,
-  "/farmer/batches/new": <CreateBatch />,
-  "/transporter": <TransporterOverview />,
-  "/transporter/jobs": <JobBoard />,
-  "/transporter/active": <MyJobs />,
-  "/retailer/inventory": <Inventory />,
-  "/admin": <AdminOverview />,
-  "/admin/participants": <Participants />,
-  "/admin/participants/new": <RoleChange key="register" mode="register" />,
-  "/admin/participants/revoke": <RoleChange key="revoke" mode="revoke" />,
-  "/admin/applications": <Applications />,
-  "/admin/delays": <Delays />,
-  "/admin/role-history": <RoleHistory />,
-  "/admin/batches": <AllBatches />,
+const RELEASE_BACK = RESERVATION_TEXT.back;
+
+// Pages of the app shell that belong to one role: [path, element]. The
+// facility pages take the role, so each role keeps its own form state.
+const ROLE_PAGES = {
+  admin: [
+    ["/admin", <AdminOverview />],
+    ["/admin/batches", <AllBatches />],
+    ["/admin/delays", <Delays />],
+    ["/admin/participants", <Participants />],
+    ["/admin/participants/new", <Register />],
+    ["/admin/participants/revoke", <Revoke />],
+    ["/admin/participants/:address", <ParticipantDetail />],
+    ["/admin/applications", <Applications />],
+    ["/admin/applications/:id", <ApplicationReview />],
+    ["/admin/role-history", <RoleHistory />],
+  ],
+  farmer: [
+    ["/farmer", <FarmerOverview />],
+    ["/farmer/batches/new", <CreateBatch />],
+    ["/farmer/history", <History role="farmer" />],
+    [
+      "/farmer/batches/:batchId/release",
+      <ListerRelease
+        role="farmer"
+        back={{ to: "/farmer", label: RELEASE_BACK }}
+      />,
+    ],
+  ],
+  transporter: [
+    ["/transporter", <TransporterOverview />],
+    ["/transporter/jobs", <JobBoard />],
+    ["/transporter/jobs/:batchId/reserve", <ReserveJob />],
+    ["/transporter/jobs/:batchId/claim", <ClaimJob />],
+    ["/transporter/active", <MyJobs />],
+    ["/transporter/active/:batchId/deliver", <DeliverJob />],
+    ["/transporter/active/:batchId/release", <ReleaseJob />],
+    ["/transporter/history", <History role="transporter" />],
+  ],
   ...Object.fromEntries(
     facilityRoles.map((role) => [
-      `/${role}`,
-      <FacilityOverview key={role} role={role} />,
-    ]),
-  ),
-  ...Object.fromEntries(
-    facilityRoles.map((role) => [
-      `/${role}/inbox`,
-      <FacilityInbox key={role} role={role} />,
-    ]),
-  ),
-  ...Object.fromEntries(
-    facilityRoles.map((role) => [
-      `/${role}/history`,
-      <History key={role} role={role} />,
+      role,
+      [
+        [`/${role}`, <FacilityOverview role={role} />],
+        [`/${role}/inbox`, <FacilityInbox role={role} />],
+        [`/${role}/history`, <History role={role} />],
+        [`/${role}/batches/:batchId/intake`, <Intake role={role} />],
+        ...(FACILITIES[role].listing
+          ? [
+              [`/${role}/batches/:batchId/list`, <ListForPickup role={role} />],
+              [
+                `/${role}/batches/:batchId/release`,
+                <ListerRelease
+                  role={role}
+                  back={{ to: `/${role}/inbox`, label: RELEASE_BACK }}
+                />,
+              ],
+            ]
+          : [["/retailer/inventory", <Inventory />]]),
+      ],
     ]),
   ),
 };
 
-const RELEASE_BACK = RESERVATION_TEXT.back;
-
-// Role pages that are not in the sidebar. The facility pages take the role,
-// so each role keeps its own form state.
-const ROLE_PAGES = [
-  {
-    role: "admin",
-    path: "/admin/applications/:id",
-    element: <ApplicationReview />,
-  },
-  {
-    role: "transporter",
-    path: "/transporter/jobs/:batchId/reserve",
-    element: <ReserveJob />,
-  },
-  {
-    role: "transporter",
-    path: "/transporter/active/:batchId/release",
-    element: <ReleaseJob />,
-  },
-  {
-    role: "farmer",
-    path: "/farmer/batches/:batchId/release",
-    element: (
-      <ListerRelease
-        key="farmer"
-        role="farmer"
-        back={{ to: "/farmer", text: RELEASE_BACK }}
-      />
-    ),
-  },
-  {
-    role: "transporter",
-    path: "/transporter/jobs/:batchId/claim",
-    element: <ClaimJob />,
-  },
-  {
-    role: "transporter",
-    path: "/transporter/active/:batchId/deliver",
-    element: <DeliverJob />,
-  },
-  ...facilityRoles.flatMap((role) => [
-    {
-      role,
-      path: `/${role}/batches/:batchId/intake`,
-      element: <Intake key={role} role={role} />,
-    },
-    ...(FACILITIES[role].listing
-      ? [
-          {
-            role,
-            path: `/${role}/batches/:batchId/list`,
-            element: <ListForPickup key={role} role={role} />,
-          },
-          {
-            role,
-            path: `/${role}/batches/:batchId/release`,
-            element: (
-              <ListerRelease
-                key={role}
-                role={role}
-                back={{ to: `/${role}/inbox`, text: RELEASE_BACK }}
-              />
-            ),
-          },
-        ]
-      : []),
-  ]),
-];
-
 // Print views, so they have no app shell around them.
 const LABEL_ROLES = facilityRoles.filter((role) => FACILITIES[role].qr);
-
-function page(path, title) {
-  return PAGES[path] || <RolePlaceholder title={title} />;
-}
 
 function AppHome() {
   const { session } = useAuth();
@@ -183,24 +140,28 @@ export default function AppRoutes() {
     <LoadBoundary>
       <Routes>
         <Route element={<PublicLanguage />}>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<Landing />} />
+          <Route path="/trace" element={<TraceSearch />} />
           <Route path="/trace/:batchId" element={<Trace />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/no-role" element={<NoRole />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
-        <Route path="/trace" element={<Navigate to="/" replace />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/no-role" element={<NoRole />} />
+        <Route path="/about" element={<Navigate to="/" replace />} />
         <Route path="/app" element={<AppHome />} />
-        {LABEL_ROLES.map((role) => (
-          <Route
-            key={role}
-            path={`/${role}/batches/:batchId/label`}
-            element={
-              <RequireRole role={role}>
-                <Label role={role} />
-              </RequireRole>
-            }
-          />
-        ))}
+        {LABEL_ROLES.flatMap((role) =>
+          [`/${role}/batches/:batchId/label`, `/${role}/labels`].map((path) => (
+            <Route
+              key={path}
+              path={path}
+              element={
+                <RequireRole role={role}>
+                  <Label role={role} />
+                </RequireRole>
+              }
+            />
+          )),
+        )}
         <Route
           element={
             <RequireRole>
@@ -208,36 +169,25 @@ export default function AppRoutes() {
             </RequireRole>
           }
         >
-          {Object.entries(ROLE_NAV).flatMap(([role, links]) =>
-            links.map((link) => (
+          {Object.entries(ROLE_PAGES).flatMap(([role, pages]) =>
+            pages.map(([path, element]) => (
               <Route
-                key={link.path}
-                path={link.path}
+                key={path}
+                path={path}
                 element={
-                  <RequireRole role={role}>
-                    {page(link.path, `${ROLE_LABELS[role]}: ${link.label}`)}
+                  // The key gives every role its own copy of a shared page.
+                  <RequireRole key={path} role={role}>
+                    {element}
                   </RequireRole>
                 }
               />
             )),
           )}
-          {ROLE_PAGES.map(({ role, path, element }) => (
-            <Route
-              key={path}
-              path={path}
-              element={<RequireRole role={role}>{element}</RequireRole>}
-            />
-          ))}
-          {SHARED_NAV.map((link) => (
-            <Route
-              key={link.path}
-              path={link.path}
-              element={page(link.path, link.label)}
-            />
-          ))}
+          <Route path="/batches" element={<FindBatch />} />
           <Route path="/batches/:batchId" element={<BatchDetail />} />
+          <Route path="/pending" element={<PendingPage />} />
+          <Route path="/settings" element={<Settings />} />
         </Route>
-        <Route path="*" element={<NotFound />} />
       </Routes>
     </LoadBoundary>
   );

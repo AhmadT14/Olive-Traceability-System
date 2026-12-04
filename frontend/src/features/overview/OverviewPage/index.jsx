@@ -1,50 +1,58 @@
-import { Link } from "react-router-dom";
-import Card from "../../../components/Card";
+import { useAuth } from "../../../auth/useAuth";
+import { useParticipant } from "../../../hooks/useParticipant";
+import Page from "../../../components/Page";
 import RefreshButton from "../../../components/RefreshButton";
 import StatTiles from "../../../components/StatTiles";
 import { Loading, ErrorMessage } from "../../../components/State";
 import ChartGrid from "../ChartGrid";
 import { TEXT } from "../strings";
-import "./style.css";
 
-// Shared layout of the role Overview pages: title, key numbers, charts,
-// links. `stats` and `charts` are null until the data is loaded.
+function greeting(name) {
+  const hour = new Date().getHours();
+  const part = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
+  return name ? `Good ${part}, ${name}` : `Good ${part}`;
+}
+
+// Shared layout of the role Overview pages: greeting, key numbers, charts,
+// then the page's own tables (children). `notice` shows before the data is
+// there; the rest waits for it.
 export default function OverviewPage({
   title,
   load,
+  action,
+  notice,
   stats,
   charts,
-  note,
-  links,
   children,
 }) {
+  const { session } = useAuth();
+  const me = useParticipant(session.address);
+  const name =
+    (me.data && me.data.name) ||
+    (session.activeRole === "admin" ? "Admin" : "");
   return (
-    <div className="overview">
-      <div className="overview__head">
-        <h1 className="overview__title">{title}</h1>
-        <RefreshButton loading={load.loading} onClick={load.reload}>
-          {TEXT.refresh}
-        </RefreshButton>
-      </div>
-
+    <Page
+      greeting={greeting(name)}
+      title={title}
+      actions={
+        <>
+          <RefreshButton loading={load.loading} onClick={load.reload}>
+            {TEXT.refresh}
+          </RefreshButton>
+          {action}
+        </>
+      }
+    >
+      {notice}
       {load.loading && !load.data && <Loading text={TEXT.loading} />}
       <ErrorMessage error={load.error} onRetry={load.reload} />
-      {stats && <StatTiles items={stats} missing={TEXT.missing} />}
-      {stats && note && <p className="overview__note">{note}</p>}
-      {children}
-      {charts && <ChartGrid charts={charts} />}
-
-      {links && (
-        <Card title={TEXT.linksTitle}>
-          <ul className="overview__links">
-            {links.map((link) => (
-              <li key={link.to}>
-                <Link to={link.to}>{link.label}</Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
+      {load.data && (
+        <>
+          <StatTiles items={stats} />
+          <ChartGrid charts={charts} />
+          {children}
+        </>
       )}
-    </div>
+    </Page>
   );
 }

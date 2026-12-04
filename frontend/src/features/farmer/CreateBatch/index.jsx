@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import {
   getMillDestinations,
   getMyProfile,
@@ -7,24 +6,20 @@ import {
   prepareBatch,
   saveBatch,
 } from "../../../api";
-import { useAsync } from "../../../hooks/useAsync";
+import { useLoad } from "../../../hooks/useLoad";
 import { useTxFlow } from "../../../wallet/useTxFlow";
 import { RECORD_FIELDS } from "../../../forms/fields";
-import { buildRecord, validateRecord } from "../../../forms/record";
-import RecordFields from "../../../forms/RecordFields";
-import AttachmentsField from "../../../forms/AttachmentsField";
-import Card from "../../../components/Card";
-import Field from "../../../components/Field";
-import Button from "../../../components/Button";
+import RecordForm from "../../../forms/RecordForm";
 import AddressChip from "../../../components/AddressChip";
-import TxProgress from "../../../components/TxProgress";
+import Button from "../../../components/Button";
+import Page from "../../../components/Page";
+import SuccessScreen from "../../../components/SuccessScreen";
 import { Loading, ErrorMessage } from "../../../components/State";
+import { SelectInput, TextInput } from "../../../components/form";
 import { makeBatchId, randomSuffix } from "../../../utils/batchId";
 import { shortAddress } from "../../../utils/format";
 import { TEXT } from "../strings";
-import "./style.css";
 
-const FIELDS = RECORD_FIELDS.farm;
 const T = TEXT.create;
 const MAX_ID_TRIES = 5;
 
@@ -35,44 +30,59 @@ function saveFarmBatch(payload, txHash) {
   return saveBatch(body);
 }
 
+function keptRecord(payload) {
+  const record = { ...payload };
+  delete record.batchId;
+  delete record.destinationAddress;
+  return record;
+}
+
+const idFor = (values, suffix) =>
+  makeBatchId({
+    location: values.location,
+    harvestDate: values.harvest_date,
+    suffix,
+  });
+
 function Created({ batchId, onAnother }) {
   const D = TEXT.done;
   const path = `/trace/${encodeURIComponent(batchId)}`;
   const publicUrl = `${window.location.origin}${path}`;
   return (
-    <Card page title={D.title}>
-      <p>{D.intro}</p>
-      <dl className="create-batch__done">
-        <dt>{D.batchId}</dt>
-        <dd className="create-batch__id">{batchId}</dd>
-        <dt>{D.publicLink}</dt>
-        <dd>
-          <AddressChip address={publicUrl} name={publicUrl} />
-        </dd>
-      </dl>
-      <div className="create-batch__actions">
-        <Link to={`/batches/${encodeURIComponent(batchId)}`}>
-          {D.openBatch}
-        </Link>
-        <Link to={path}>{D.publicLink}</Link>
-        <Link to="/farmer">{D.overview}</Link>
-        <Button variant="secondary" onClick={onAnother}>
-          {D.another}
-        </Button>
-      </div>
-    </Card>
+    <SuccessScreen
+      title={D.title}
+      text={D.intro}
+      rows={[
+        { label: D.batchId, value: batchId, mono: true },
+        {
+          label: D.publicLink,
+          value: <AddressChip address={publicUrl} name={publicUrl} />,
+        },
+      ]}
+      actions={
+        <>
+          <Button to={`/batches/${encodeURIComponent(batchId)}`}>
+            {D.openBatch}
+          </Button>
+          <Button variant="secondary" onClick={onAnother}>
+            {D.another}
+          </Button>
+          <Button variant="secondary" to="/farmer">
+            {D.overview}
+          </Button>
+        </>
+      }
+    />
   );
 }
 
 export default function CreateBatch() {
-  const mills = useAsync(getMillDestinations, "mills");
-  const profile = useAsync(getMyProfile, "me-profile");
+  const mills = useLoad(["destinations", "mill"], getMillDestinations);
+  const profile = useLoad(["me", "profile"], getMyProfile);
+  const [round, setRound] = useState(0);
   const [suffix, setSuffix] = useState(randomSuffix);
   const [mill, setMill] = useState("");
-  const [values, setValues] = useState({});
-  const [errors, setErrors] = useState({});
   const [checking, setChecking] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [checkError, setCheckError] = useState(null);
   const flow = useTxFlow({
     key: "farmer-create-batch",
@@ -81,164 +91,107 @@ export default function CreateBatch() {
   });
 
   // A save waiting for retry shows the kept values: they are what gets saved.
-  const pendingPayload = flow.pending ? flow.pending.payload : null;
-  const keptRecord = pendingPayload
-    ? Object.fromEntries(
-        Object.entries(pendingPayload).filter(
-          ([name]) => name !== "batchId" && name !== "destinationAddress",
-        ),
-      )
-    : null;
-
-  // Location starts as the farm profile location until the farmer edits it.
-  const profileLocation =
-    (profile.data && profile.data.profile.location) || undefined;
-  const formValues =
-    keptRecord ||
-    (values.location === undefined && profileLocation
-      ? { ...values, location: profileLocation }
-      : values);
-
-  const idFor = (s) =>
-    makeBatchId({
-      location: formValues.location,
-      harvestDate: formValues.harvest_date,
-      suffix: s,
-    });
-  const batchId = pendingPayload ? pendingPayload.batchId : idFor(suffix);
-
-  const millOptions = (mills.data && mills.data.destinations) || [];
-  const noMills = mills.data && millOptions.length === 0;
-  const destination =
-    (pendingPayload && pendingPayload.destinationAddress) ||
-    mill ||
-    (millOptions[0] && millOptions[0].address) ||
-    "";
-  const fieldErrors = {
-    ...errors,
-    ...((flow.error && flow.error.fieldErrors) || {}),
-  };
+  const kept = flow.pending ? flow.pending.payload : null;
+  const options = (mills.data && mills.data.destinations) || [];
+  const destination = kept
+    ? kept.destinationAddress
+    : mill || (options[0] && options[0].address) || "";
+  const serverErrors = (flow.error && flow.error.fieldErrors) || {};
 
   // Tries new random parts until the chain has no batch with that ID.
-  async function freeBatchId() {
+  async function freeBatchId(record) {
     let s = suffix;
     for (let i = 0; i < MAX_ID_TRIES; i += 1) {
-      if (!(await isBatchIdTaken(idFor(s)))) {
+      if (!(await isBatchIdTaken(idFor(record, s)))) {
         setSuffix(s);
-        return idFor(s);
+        return idFor(record, s);
       }
       s = randomSuffix();
     }
     throw new Error(T.idFailed);
   }
 
-  async function submit(event) {
-    event.preventDefault();
-    const next = validateRecord(FIELDS, formValues);
-    if (!destination) next.destinationAddress = T.pickMill;
-    setErrors(next);
-    if (Object.keys(next).length) return;
-
+  async function create(record) {
     setCheckError(null);
     setChecking(true);
-    let id;
+    let batchId;
     try {
-      id = await freeBatchId();
+      batchId = await freeBatchId(record);
     } catch (err) {
       setCheckError(err);
       return;
     } finally {
       setChecking(false);
     }
-
     // One payload object for both prepare and save.
-    await flow.run({
-      batchId: id,
-      destinationAddress: destination,
-      ...buildRecord(FIELDS, formValues),
-    });
+    await flow.run({ batchId, destinationAddress: destination, ...record });
   }
 
   function startAnother() {
     flow.reset();
-    setValues({});
-    setErrors({});
     setMill("");
     setSuffix(randomSuffix());
+    setRound((n) => n + 1);
   }
 
   if (flow.step === "done" && flow.result) {
     return <Created batchId={flow.result.batchId} onAnother={startAnother} />;
   }
 
-  const locked = checking || flow.busy || Boolean(flow.pending);
+  let noMills = T.loadingMills;
+  if (mills.error) noMills = T.millsFailed;
+  else if (mills.data) noMills = T.noMills;
 
   return (
-    <Card page title={T.title}>
-      <p>{T.intro}</p>
-      <form onSubmit={submit} noValidate>
-        <Field label={T.batchId} name="batchId" hint={T.batchIdHint}>
-          <input id="batchId" value={batchId} readOnly />
-        </Field>
-        <Field
-          label={T.mill}
-          name="destinationAddress"
-          error={fieldErrors.destinationAddress}
-          hint={noMills ? T.noMillsHint : undefined}
-        >
-          <select
-            id="destinationAddress"
-            value={destination}
-            onChange={(e) => setMill(e.target.value)}
-            disabled={locked || millOptions.length === 0}
-          >
-            {millOptions.length === 0 && (
-              <option value="">
-                {mills.error
-                  ? T.millsFailed
-                  : mills.data
-                    ? T.noMills
-                    : T.loadingMills}
-              </option>
-            )}
-            {millOptions.map((m) => (
-              <option key={m.address} value={m.address}>
-                {m.name || shortAddress(m.address)}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <ErrorMessage error={mills.error} onRetry={mills.reload} />
-
-        <RecordFields
-          fields={FIELDS}
-          values={formValues}
-          errors={fieldErrors}
-          onChange={(name, value) =>
-            setValues((v) => ({ ...formValues, ...v, [name]: value }))
-          }
-          disabled={locked}
-        />
-        <AttachmentsField
-          value={formValues.attachments}
-          onChange={(list) =>
-            setValues((v) => ({ ...formValues, ...v, attachments: list }))
-          }
-          onBusy={setUploading}
-          disabled={locked}
-        />
-
-        {checking && <Loading text={T.checking} />}
-        <ErrorMessage error={checkError} />
-
-        {!flow.pending && (
-          <Button type="submit" disabled={locked || uploading || !destination}>
-            {locked ? T.working : T.submit}
-          </Button>
+    <Page eyebrow={TEXT.role} title={T.title} intro={T.intro}>
+      <ErrorMessage error={mills.error} onRetry={mills.reload} />
+      <RecordForm
+        key={round}
+        title={T.record}
+        fields={RECORD_FIELDS.farm}
+        flow={{ ...flow, busy: flow.busy || checking }}
+        kept={kept ? keptRecord(kept) : undefined}
+        // The farm's own location, until the farmer edits it.
+        defaults={{
+          location: (profile.data && profile.data.profile.location) || "",
+        }}
+        onRecord={create}
+        attachments
+        disabled={!destination}
+        submit={T.submit}
+        working={T.working}
+        top={(values, locked) => (
+          <>
+            <TextInput
+              id="batchId"
+              label={T.batchId}
+              hint={T.batchIdHint}
+              value={kept ? kept.batchId : idFor(values, suffix)}
+              readOnly
+              mono
+            />
+            <SelectInput
+              id="destinationAddress"
+              label={T.mill}
+              required
+              value={destination}
+              onChange={setMill}
+              disabled={locked || options.length === 0}
+              error={serverErrors.destinationAddress}
+              hint={
+                mills.data && options.length === 0 ? T.noMillsHint : undefined
+              }
+              options={options.map((m) => ({
+                value: m.address,
+                label: m.name || shortAddress(m.address),
+              }))}
+              placeholder={options.length === 0 ? noMills : undefined}
+            />
+          </>
         )}
-      </form>
-
-      <TxProgress flow={flow} />
-    </Card>
+      />
+      {checking && <Loading text={T.checking} />}
+      <ErrorMessage error={checkError} />
+    </Page>
   );
 }

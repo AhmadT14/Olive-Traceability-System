@@ -1,8 +1,8 @@
-# Olive Traceability frontend
+# Zaytuna Trace frontend
 
 React app for the Palestinian olive oil traceability system: a public batch trace page and wallet-based dashboards for each supply chain role.
 
-Stack: React 19, Vite, react-router-dom 7, ethers 6, plain JavaScript and plain CSS.
+Stack: React 19, Vite, react-router-dom 7 and ethers 6 in plain JavaScript. MUI for the interface, React Query and Axios for data, React Hook Form and Zod for forms, i18next for the Arabic and English texts of the public pages.
 
 ## Run it
 
@@ -26,7 +26,7 @@ The dev server proxies `/api` to `http://localhost:3000` and strips the prefix, 
 
 ## Testing by hand
 
-What is built so far: wallet login with role areas (Phase 1), the shared transaction flow with batch pages (Phase 2), the public landing and trace page (Phase 3), and the farmer pages (Phase 4). Other role screens are placeholders.
+Every role has its pages. The checklist below covers the main ones.
 
 ### Mock mode or real backend
 
@@ -35,7 +35,7 @@ Set `VITE_USE_MOCKS` in `.env`, then stop and restart `npm run dev`. Vite reads 
 - `true`: no backend or Docker needed. MetaMask is still used to sign in (it signs a message, no transaction), but transactions are faked and nothing is sent to the chain.
 - `false`: calls the real API through the proxy. See [Real backend](#real-backend) for what works there today.
 
-In mock mode the fake chain is shared by every tab and survives a reload and a browser restart, so a copied link works in a new tab. "Reset mock data" in the app header (mock mode only) goes back to the demo batches.
+In mock mode the fake chain is shared by every tab and survives a reload and a browser restart, so a copied link works in a new tab. "Reset mock" at the bottom of the sidebar (mock mode only) goes back to the demo batches.
 
 ### Wallets
 
@@ -47,7 +47,7 @@ The same roles and names are used in mock mode and on the real backend (`seed.sh
 
 | Account | Role | Name |
 | --- | --- | --- |
-| 0 | Admin | (no profile, the header shows the address) |
+| 0 | Admin | (no profile) |
 | 1 | Farmer | Nablus Hills Farm |
 | 2 | Mill | Al-Salam Olive Mill |
 | 3 | Transporter | Al-Amal Transport |
@@ -105,34 +105,34 @@ Address and private key of each account:
 
 **Public pages (no sign in)**
 
-1. Open `/`. You see the title, the batch code box, and the system status. Submitting an empty box shows an error.
-2. Trace `DEMO-1`: "Olive oil", "Now at Green Table Market", a green "Verified on the blockchain" banner, all six stages filled, each record marked "Matches". "Show the blockchain proof" opens a table of blocks and transactions, and "Transport details" opens each transport leg.
-3. Trace `DEMO-2`: two stages filled, the other four say "Not yet" with a dashed line.
-4. Trace `DEMO-3`: a red "Records do not match" banner, and the mill "On arrival" record is marked "Changed".
+1. Open `/`: the landing page, with the batch code box at the top. Submitting an empty box shows an error. The language button switches to Arabic (right to left), and the moon button to dark mode. "Trace a batch" in the header opens `/trace`, the same search on its own page with the system status.
+2. Trace `DEMO-1`: "Olive oil", "Now at Green Table Market", a green "Verified on the blockchain" card, "6 of 6 stages". A stage opens when you click it, with each record marked "Matches". "Show the blockchain proof" lists blocks and transactions, and "Transport details" opens each transport leg. From 900 px wide the stages are in a row and the picked one shows its records under it; on a phone they are under each other.
+3. Trace `DEMO-2`: two stages filled, the other four say "Not yet" with a dashed line, and a yellow box shows a quantity difference.
+4. Trace `DEMO-3`: a red "Records do not match" card, and the mill "On arrival" record is marked "Changed".
 5. Open `/trace/XYZ`: "Batch not found" with a box to search again.
-6. In DevTools device mode at 375 px wide, the trace page has no sideways scroll.
+6. In DevTools device mode at 375 px wide, no page scrolls sideways.
 
 **Sign in and roles**
 
-1. Sign in with each account. Each lands on its own area with its own sidebar links: farmer on `/farmer`, mill on `/mill/inbox`, admin on `/admin`.
+1. Sign in with each account. Each lands on its own area with its own sidebar links: farmer on `/farmer`, mill on `/mill`, admin on `/admin`. Under 900 px the sidebar is behind a Menu button.
 2. As the farmer, type `/mill/inbox` in the address bar. You are sent back to `/farmer`.
 3. Reload, or close the tab and open the app in a new one. You stay signed in until the session ends (one hour after signing in). Sign out in one tab and the other tabs sign out too.
 4. Switch account in MetaMask. You are signed out with a message.
-5. In MetaMask, disconnect `localhost:5173`. You stay signed in and a yellow bar says MetaMask is not connected, with a "Connect wallet" button. (Locking MetaMask shows nothing; it asks for the password when you sign.)
-6. Switch MetaMask to another network. A yellow bar offers "Switch network".
+5. In MetaMask, disconnect `localhost:5173`. You stay signed in and a yellow notice says MetaMask is not connected, with a "Connect wallet" button. (Locking MetaMask shows nothing; it asks for the password when you sign.)
+6. Switch MetaMask to another network. A yellow notice offers "Switch network".
 
 **Farmer pages (sign in as account 1)**
 
-1. "Overview" (`/farmer`) lists the farmer's batches with stage, status and who holds them. In mock mode that is `B1` and `DEMO-1` to `DEMO-3`; on the real backend only batches still waiting for pickup (a note says so).
+1. "Overview" (`/farmer`) shows the numbers, two charts and the farmer's batches with stage, status and who holds them. In mock mode that is `B1` and `DEMO-1` to `DEMO-3`.
 2. "Create batch": the batch ID is filled in and cannot be edited, and Farm location starts as the farm profile location ("Nablus", so the ID starts with `NAB-`). Changing the location or harvest year changes the ID.
-3. Submitting empty marks harvest date and olive variety (and location if you cleared it).
+3. Submitting empty marks every required field.
 4. Fill the required fields and submit. The four steps (Preparing, Waiting for wallet, Mining, Saving details) turn green, then the success screen shows the batch ID, a copyable public link, and links to the batch page and the public page. The new batch is now on "Overview".
-5. Retry test (mock mode): Farm notes exactly `mock: fail save once`. Saving fails and "Retry saving details" appears. Reload: the button is still there. Click it: it saves without asking to sign.
-6. "Find a batch", then `B1`: status card, integrity, and timeline. `NOPE` shows "Batch not found on chain".
+5. Retry test (mock mode): Farm notes exactly `mock: fail save once`. Saving fails and "Retry saving details" appears. "Waiting to save" in the sidebar shows 1. Reload: the button is still there. Click it: it saves without asking to sign.
+6. "Find a batch" searches every batch. Open `B1`: the check, the status and the timeline. A search without a result offers to open the exact ID.
 
 ### Real backend
 
-From the repo root, run `docker compose down -v`, then `docker compose up --build`. The `migrate` service creates the tables and stores the participant profiles, and `seed.sh` registers all seven roles on chain. After that, everything above works on the real backend too, except the mock demo batches (`DEMO-1` to `DEMO-3`) and the save retry test, which only exist in mock mode.
+From the repo root, run `docker compose down -v`, then `docker compose up --build`. The `migrate` service creates the tables and stores the participant profiles, and `seed.sh` registers all seven roles on chain. After that, everything above works on the real backend too, except the mock demo batches and the save retry test, which only exist in mock mode. The real demo batches are `DEMO-01` to `DEMO-26`.
 
 ## Scripts
 
@@ -149,4 +149,10 @@ From the repo root, run `docker compose down -v`, then `docker compose up --buil
 - `src/components`: shared UI pieces
 - `src/features`: pages, grouped by area
 - `src/routes`: the route table
-- `src/styles`: design tokens and base styles
+- `src/theme`: the MUI theme, light and dark, and the fonts
+- `src/i18n`: i18next and the public texts in English and Arabic
+- `src/forms`: form fields, their Zod schemas and the shared forms
+- `src/hooks`, `src/lib`: React Query helpers and the query client
+- `src/app`: the providers around the app
+
+Texts behind sign in are in a `strings.js` per area and are only in English for now.

@@ -1,20 +1,23 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Box } from "@mui/material";
+import { useParams } from "react-router-dom";
 import { getBatchChain, getBatchDestinations } from "../../../api";
+import { ROLE_LABELS } from "../../../auth/roles";
 import { useAuth } from "../../../auth/useAuth";
-import { useAsync } from "../../../hooks/useAsync";
+import { useLoad } from "../../../hooks/useLoad";
 import { readPendingSave, useTxFlow } from "../../../wallet/useTxFlow";
 import { RECORD_FIELDS } from "../../../forms/fields";
-import { buildRecord, validateRecord } from "../../../forms/record";
-import RecordFields from "../../../forms/RecordFields";
-import AttachmentsField from "../../../forms/AttachmentsField";
-import Card from "../../../components/Card";
-import Field from "../../../components/Field";
+import RecordForm from "../../../forms/RecordForm";
 import Button from "../../../components/Button";
+import Card from "../../../components/Card";
+import KvList from "../../../components/KvList";
+import MessagePage from "../../../components/MessagePage";
+import Page from "../../../components/Page";
 import ParticipantName from "../../../components/ParticipantName";
 import PendingNotice from "../../../components/PendingNotice";
-import TxProgress from "../../../components/TxProgress";
+import SuccessScreen from "../../../components/SuccessScreen";
 import { Loading, ErrorMessage } from "../../../components/State";
+import { Labeled, SelectInput } from "../../../components/form";
 import { shortAddress } from "../../../utils/format";
 import QrPreview from "../QrPreview";
 import { FACILITIES } from "../config";
@@ -30,67 +33,66 @@ import {
   tracePath,
 } from "../flow";
 import { TEXT } from "../strings";
-import "../../../forms/form-page.css";
 
 const T = TEXT.list;
 
-function LabelLink({ role, batchId, className }) {
-  return (
-    <a
-      href={labelPath(role, batchId)}
-      target="_blank"
-      rel="noreferrer"
-      className={className}
-    >
-      {T.printLabel}
-    </a>
-  );
-}
+const LabelButton = ({ role, batchId, ...rest }) => (
+  <Button
+    to={labelPath(role, batchId)}
+    target="_blank"
+    rel="noreferrer"
+    {...rest}
+  >
+    {T.printLabel}
+  </Button>
+);
 
 // Reads the batch again: the save answer does not name the destination.
 function Listed({ role, batchId }) {
   const D = TEXT.listed;
-  const chain = useAsync(
-    () => getBatchChain(batchId),
-    `chain-listed:${batchId}`,
+  const chain = useLoad(["batch", batchId, "chain"], () =>
+    getBatchChain(batchId),
   );
   return (
-    <Card page title={D.title}>
-      <p>{D.intro(batchId)}</p>
-      <dl className="form-page__facts">
-        <dt>{D.goingTo}</dt>
-        <dd>
-          {chain.data && <ParticipantName address={chain.data.destination} />}
-        </dd>
-      </dl>
-      <div className="form-page__links">
-        {FACILITIES[role].qr && (
-          <LabelLink
-            role={role}
-            batchId={batchId}
-            className="button button--primary"
-          />
-        )}
-        <Link to={batchPath(batchId)}>{D.openBatch}</Link>
-        <Link to={inboxPath(role)}>{D.toInbox}</Link>
-      </div>
-    </Card>
+    <SuccessScreen
+      title={D.title}
+      text={D.intro(batchId)}
+      rows={[
+        {
+          label: D.goingTo,
+          value: chain.data ? (
+            <ParticipantName address={chain.data.destination} />
+          ) : (
+            "..."
+          ),
+        },
+      ]}
+      actions={
+        <>
+          {FACILITIES[role].qr && <LabelButton role={role} batchId={batchId} />}
+          <Button variant="secondary" to={batchPath(batchId)}>
+            {D.openBatch}
+          </Button>
+          <Button variant="secondary" to={inboxPath(role)}>
+            {D.toInbox}
+          </Button>
+        </>
+      }
+    />
   );
 }
 
 // Record the outgoing details and list the batch for the next role.
 export default function ListForPickup({ role }) {
   const config = FACILITIES[role];
-  const FIELDS = RECORD_FIELDS[config.listing.fields];
   const R = TEXT.roles[role];
   const key = listKey(role);
   const { batchId } = useParams();
   const { session } = useAuth();
-  const chain = useAsync(() => getBatchChain(batchId), `chain:${batchId}`);
+  const chain = useLoad(["batch", batchId, "chain"], () =>
+    getBatchChain(batchId),
+  );
   const [picked, setPicked] = useState("");
-  const [values, setValues] = useState({});
-  const [errors, setErrors] = useState({});
-  const [uploading, setUploading] = useState(false);
   const flow = useTxFlow({
     key,
     prepare: config.listing.prepare,
@@ -112,10 +114,16 @@ export default function ListForPickup({ role }) {
     batch.status === "Created" &&
     same(batch.custodian, session.address);
   // The route answers only while the batch can still be listed.
-  const targets = useAsync(
+  const targets = useLoad(
+    ready && !pendingHere ? ["batch", batchId, "destinations"] : null,
     () => getBatchDestinations(batchId),
-    ready && !pendingHere ? `destinations:${batchId}` : null,
   );
+
+  const header = {
+    eyebrow: ROLE_LABELS[role],
+    title: R.listTitle(batchId),
+    back: { to: inboxPath(role), label: T.toInbox },
+  };
 
   if (flow.step === "done") return <Listed role={role} batchId={batchId} />;
 
@@ -124,48 +132,53 @@ export default function ListForPickup({ role }) {
   const intakePending = readPendingSave(intakeKey(role));
   if (intakePending && intakePending.payload.batchId === batchId) {
     return (
-      <Card page title={R.listTitle(batchId)}>
-        <p>{T.intakeFirst}</p>
+      <Page {...header} intro={T.intakeFirst}>
         <PendingNotice kinds={pendingKinds(role)} only={intakeKey(role)} />
-      </Card>
+      </Page>
     );
   }
 
   // Another listing still needs its details saved; that comes first.
   if (pending && !pendingHere) {
     return (
-      <Card page title={R.listTitle(batchId)}>
+      <Page {...header}>
         <PendingNotice kinds={pendingKinds(role)} only={key} blocked />
-      </Card>
+      </Page>
     );
   }
 
-  if (chain.loading && !batch) return <Loading text={TEXT.loading} />;
-  if (chain.error) {
+  const open = ready || pendingHere || flow.busy;
+  if (chain.loading && (!batch || !open)) return <Loading text={TEXT.loading} />;
+  if (!batch) {
     return <ErrorMessage error={chain.error} onRetry={chain.reload} />;
   }
-
-  if (!ready && !pendingHere && !flow.busy) {
+  if (!open) {
     const listed =
       batch.stage === config.stage &&
-      batch.status === "Listed" &&
+      ["Listed", "Reserved"].includes(batch.status) &&
       same(batch.custodian, session.address);
     return (
-      <Card page title={R.listTitle(batchId)}>
-        <p>{listed ? T.alreadyListed : T.notReady}</p>
+      <MessagePage
+        {...header}
+        text={listed ? T.alreadyListed : T.notReady}
+        actions={
+          listed &&
+          config.qr && (
+            <LabelButton role={role} batchId={batchId} variant="secondary" />
+          )
+        }
+      >
         {listed && (
-          <dl className="form-page__facts">
-            <dt>{TEXT.listed.goingTo}</dt>
-            <dd>
-              <ParticipantName address={batch.destination} />
-            </dd>
-          </dl>
+          <KvList
+            rows={[
+              {
+                label: TEXT.listed.goingTo,
+                value: <ParticipantName address={batch.destination} />,
+              },
+            ]}
+          />
         )}
-        <div className="form-page__links">
-          {listed && config.qr && <LabelLink role={role} batchId={batchId} />}
-          <Link to={inboxPath(role)}>{T.toInbox}</Link>
-        </div>
-      </Card>
+      </MessagePage>
     );
   }
 
@@ -173,103 +186,83 @@ export default function ListForPickup({ role }) {
   const destination = pendingHere
     ? pending.payload.destinationAddress
     : picked || (options[0] && options[0].address) || "";
-  // With a QR, the QR code reference starts as the public page path until
-  // edited.
-  const formValues = pendingHere
-    ? keptValues(pending.payload, "destinationAddress")
-    : config.qr && values.qr_code_reference === undefined
-      ? { ...values, qr_code_reference: tracePath(batchId) }
-      : values;
-  const fieldErrors = {
-    ...errors,
-    ...((flow.error && flow.error.fieldErrors) || {}),
-  };
-  const locked = flow.busy || Boolean(pending);
+  const serverErrors = (flow.error && flow.error.fieldErrors) || {};
 
-  async function submit(event) {
-    event.preventDefault();
-    const next = validateRecord(FIELDS, formValues);
-    if (!destination) next.destinationAddress = T.pick;
-    setErrors(next);
-    if (Object.keys(next).length) return;
-    // One payload object for both prepare and save.
-    await flow.run({
-      batchId,
-      destinationAddress: destination,
-      ...buildRecord(FIELDS, formValues),
-    });
-  }
+  let noOptions = T.loadingOptions;
+  if (targets.error) noOptions = T.optionsFailed;
+  else if (targets.data) noOptions = T.none;
+
+  const form = (
+    <RecordForm
+      title={T.record}
+      fields={RECORD_FIELDS[config.listing.fields]}
+      flow={flow}
+      kept={
+        pendingHere
+          ? keptValues(pending.payload, "destinationAddress")
+          : undefined
+      }
+      // The QR code reference starts as the public page path.
+      defaults={config.qr ? { qr_code_reference: tracePath(batchId) } : undefined}
+      // One payload object for both prepare and save.
+      onRecord={(record) =>
+        flow.run({ batchId, destinationAddress: destination, ...record })
+      }
+      attachments={config.attachments}
+      disabled={!destination}
+      submit={T.submit}
+      working={T.working}
+      top={(values, locked) =>
+        pendingHere ? (
+          <Labeled id="destination" label={R.destination}>
+            <div>
+              <ParticipantName address={destination} />
+            </div>
+          </Labeled>
+        ) : (
+          <SelectInput
+            id="destinationAddress"
+            label={R.destination}
+            required
+            value={destination}
+            onChange={setPicked}
+            disabled={locked || options.length === 0}
+            error={serverErrors.destinationAddress}
+            hint={targets.data && options.length === 0 ? T.noneHint : undefined}
+            options={options.map((o) => ({
+              value: o.address,
+              label: o.name || shortAddress(o.address),
+            }))}
+            placeholder={options.length === 0 ? noOptions : undefined}
+          />
+        )
+      }
+    />
+  );
 
   return (
-    <Card page title={R.listTitle(batchId)}>
-      <p className="form-page__intro">{R.listIntro}</p>
-      {config.qr && <QrPreview role={role} batchId={batchId} />}
-      <form onSubmit={submit} noValidate>
-        {pendingHere ? (
-          <dl className="form-page__facts">
-            <dt>{R.destination}</dt>
-            <dd className="form-page__strong">
-              <ParticipantName address={destination} />
-            </dd>
-          </dl>
-        ) : (
-          <Field
-            label={R.destination}
-            name="destinationAddress"
-            error={fieldErrors.destinationAddress}
-            hint={targets.data && options.length === 0 ? T.noneHint : undefined}
-          >
-            <select
-              id="destinationAddress"
-              value={destination}
-              onChange={(e) => setPicked(e.target.value)}
-              disabled={locked || options.length === 0}
-            >
-              {options.length === 0 && (
-                <option value="">
-                  {targets.error
-                    ? T.optionsFailed
-                    : targets.data
-                      ? T.none
-                      : T.loadingOptions}
-                </option>
-              )}
-              {options.map((s) => (
-                <option key={s.address} value={s.address}>
-                  {s.name || shortAddress(s.address)}
-                </option>
-              ))}
-            </select>
-          </Field>
-        )}
-        <ErrorMessage error={targets.error} onRetry={targets.reload} />
-
-        <RecordFields
-          fields={FIELDS}
-          values={formValues}
-          errors={fieldErrors}
-          onChange={(name, value) =>
-            setValues((v) => ({ ...formValues, ...v, [name]: value }))
-          }
-          disabled={locked}
-        />
-        {config.attachments && (
-          <AttachmentsField
-            value={formValues.attachments}
-            onChange={(list) =>
-              setValues((v) => ({ ...formValues, ...v, attachments: list }))
-            }
-            onBusy={setUploading}
-            disabled={locked}
-          />
-        )}
-        {!pending && (
-          <Button type="submit" disabled={locked || uploading || !destination}>
-            {locked ? T.working : T.submit}
-          </Button>
-        )}
-      </form>
-      <TxProgress flow={flow} />
-    </Card>
+    <Page {...header} intro={R.listIntro}>
+      <ErrorMessage error={targets.error} onRetry={targets.reload} />
+      {config.qr ? (
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "minmax(0, 1fr)",
+              lg: "minmax(0, 1fr) 300px",
+            },
+            alignItems: "start",
+            gap: 2,
+          }}
+        >
+          {form}
+          <Card title={T.qrTitle}>
+            <QrPreview role={role} batchId={batchId} />
+          </Card>
+        </Box>
+      ) : (
+        form
+      )}
+    </Page>
   );
 }

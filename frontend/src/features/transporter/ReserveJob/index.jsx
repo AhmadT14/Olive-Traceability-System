@@ -1,20 +1,23 @@
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { getTransporterJobs, prepareReserve, saveReserve } from "../../../api";
-import { useAsync } from "../../../hooks/useAsync";
+import { useLoad } from "../../../hooks/useLoad";
 import { useTxFlow } from "../../../wallet/useTxFlow";
-import Card from "../../../components/Card";
 import Button from "../../../components/Button";
+import Card from "../../../components/Card";
+import MessagePage from "../../../components/MessagePage";
+import Page from "../../../components/Page";
+import PendingNotice from "../../../components/PendingNotice";
+import SuccessScreen from "../../../components/SuccessScreen";
 import TxProgress from "../../../components/TxProgress";
+import { FormFooter } from "../../../components/form";
 import { Loading, ErrorMessage } from "../../../components/State";
 import { formatDeadline } from "../../../utils/format";
 import JobSummary from "../JobSummary";
-import PendingNotice from "../../../components/PendingNotice";
 import { claimPath, partyName, PENDING_KINDS, RESERVE_KEY } from "../jobs";
 import { TEXT } from "../strings";
-import "../../../components/Button/style.css";
-import "../../../forms/form-page.css";
 
 const T = TEXT.reserve;
+const BACK = { to: "/transporter/jobs", label: T.backToBoard };
 
 // The payload keeps batchId so PendingNotice can point back to this page.
 const prepare = (payload) => prepareReserve(payload.jobId);
@@ -23,37 +26,37 @@ const save = (payload, txHash) => saveReserve(payload.jobId, txHash);
 function Reserved({ batchId, source, until }) {
   const D = TEXT.reserved;
   return (
-    <Card page title={D.title}>
-      <p>{D.intro(batchId)}</p>
-      <dl className="form-page__facts">
-        <dt>{D.pickUpFrom}</dt>
-        <dd>{partyName(source)}</dd>
-        {until && (
-          <>
-            <dt>{D.pickUpBefore}</dt>
-            <dd>{formatDeadline(until)}</dd>
-          </>
-        )}
-      </dl>
-      <div className="form-page__links">
-        <Link to={claimPath(batchId)} className="button button--primary">
-          {D.pickUpNow}
-        </Link>
-        <Link to="/transporter/active">{D.myJobs}</Link>
-        <Link to="/transporter/jobs">{D.board}</Link>
-      </div>
-    </Card>
+    <SuccessScreen
+      title={D.title}
+      text={D.intro(batchId)}
+      rows={[
+        source && { label: D.pickUpFrom, value: partyName(source) },
+        until && { label: D.pickUpBefore, value: formatDeadline(until) },
+      ]}
+      actions={
+        <>
+          <Button to={claimPath(batchId)}>{D.pickUpNow}</Button>
+          <Button variant="secondary" to="/transporter/active">
+            {D.myJobs}
+          </Button>
+          <Button variant="secondary" to="/transporter/jobs">
+            {D.board}
+          </Button>
+        </>
+      }
+    />
   );
 }
 
 export default function ReserveJob() {
   const { batchId } = useParams();
-  const jobs = useAsync(getTransporterJobs, "transporter-jobs");
+  const jobs = useLoad(["jobs", "open"], getTransporterJobs);
   const flow = useTxFlow({ key: RESERVE_KEY, prepare, save });
 
   const pending = flow.pending;
   const pendingHere = pending && pending.payload.batchId === batchId;
   const job = jobs.data && jobs.data.jobs.find((j) => j.batchId === batchId);
+  const header = { eyebrow: TEXT.role, title: T.title(batchId), back: BACK };
 
   if (flow.step === "done" && flow.result) {
     return (
@@ -68,27 +71,18 @@ export default function ReserveJob() {
   // Another reservation still needs saving; that comes first.
   if (pending && !pendingHere) {
     return (
-      <Card page title={T.title(batchId)}>
+      <Page {...header}>
         <PendingNotice kinds={PENDING_KINDS} only={RESERVE_KEY} blocked />
-      </Card>
+      </Page>
     );
   }
 
-  if (jobs.loading && !jobs.data) return <Loading text={T.loading} />;
-  if (jobs.error) {
+  const open = pendingHere || flow.busy;
+  if (jobs.loading && !job && !open) return <Loading text={T.loading} />;
+  if (jobs.error && !open) {
     return <ErrorMessage error={jobs.error} onRetry={jobs.reload} />;
   }
-
-  if (!job && !pendingHere && !flow.busy) {
-    return (
-      <Card page title={T.title(batchId)}>
-        <p>{T.gone}</p>
-        <div className="form-page__links">
-          <Link to="/transporter/jobs">{T.backToBoard}</Link>
-        </div>
-      </Card>
-    );
-  }
+  if (!job && !open) return <MessagePage {...header} text={T.gone} />;
 
   async function reserve() {
     const result = await flow.run({ jobId: job.id, batchId });
@@ -98,15 +92,18 @@ export default function ReserveJob() {
 
   const locked = flow.busy || Boolean(pending);
   return (
-    <Card page title={T.title(batchId)}>
+    <Page {...header} intro={T.intro}>
       {job && <JobSummary job={job} />}
-      <p className="form-page__intro">{T.intro}</p>
-      {!pending && (
-        <Button onClick={reserve} disabled={locked || !job}>
-          {locked ? T.working : T.submit}
-        </Button>
-      )}
-      <TxProgress flow={flow} />
-    </Card>
+      <Card>
+        {!pending && (
+          <FormFooter note={T.note}>
+            <Button onClick={reserve} disabled={locked || !job}>
+              {locked ? T.working : T.submit}
+            </Button>
+          </FormFooter>
+        )}
+        <TxProgress flow={flow} />
+      </Card>
+    </Page>
   );
 }

@@ -16,6 +16,7 @@ export const TEXT = {
   notReserved: "This batch is not reserved, so there is nothing to release.",
   noJob:
     "The reservation is on the blockchain, but the job is not saved as reserved yet. Try again in a minute.",
+  note: "You sign the transaction in MetaMask.",
   submit: "Release reservation",
   link: "Release reservation",
   back: "Back to your batches",

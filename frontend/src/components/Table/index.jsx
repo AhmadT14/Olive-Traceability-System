@@ -1,5 +1,16 @@
-import "./style.css";
+import {
+  Table as MuiTable,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+} from "@mui/material";
+import { srOnly } from "../../lib/srOnly";
 
+// A table that fills a `flush` Card. `columns` is [{ key, label, render(row),
+// align, hidden }]; a column without a label has a `hidden` one for screen
+// readers.
 export default function Table({
   columns,
   rows,
@@ -7,37 +18,49 @@ export default function Table({
 }) {
   return (
     // Focusable so a wide table can be scrolled with the arrow keys.
-    <div className="table" tabIndex={0}>
-      <table className="table__grid">
-        <thead>
-          <tr>
+    <TableContainer
+      tabIndex={0}
+      // Relative, so hidden header texts scroll with the table.
+      sx={{ position: "relative", borderRadius: "0 0 14px 14px" }}
+    >
+      <MuiTable>
+        <TableHead>
+          <TableRow>
             {columns.map((col) => (
-              <th key={col.key} className="table__head">
-                {col.label}
-              </th>
+              <TableCell key={col.key} align={col.align}>
+                {col.label || <span style={srOnly}>{col.hidden}</span>}
+              </TableCell>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHead>
+        <TableBody>
           {rows.length === 0 ? (
-            <tr>
-              <td className="table__empty" colSpan={columns.length}>
+            <TableRow>
+              <TableCell
+                colSpan={columns.length}
+                align="center"
+                sx={{ py: 4, color: "text.secondary" }}
+              >
                 {emptyText}
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ) : (
             rows.map((row, i) => (
-              <tr key={row.id ?? i}>
-                {columns.map((col) => (
-                  <td key={col.key} className="table__cell">
+              <TableRow key={row.id ?? i} hover>
+                {columns.map((col, at) => (
+                  <TableCell
+                    key={col.key}
+                    align={col.align}
+                    sx={at === 0 ? { whiteSpace: "nowrap" } : undefined}
+                  >
                     {col.render ? col.render(row) : row[col.key]}
-                  </td>
+                  </TableCell>
                 ))}
-              </tr>
+              </TableRow>
             ))
           )}
-        </tbody>
-      </table>
-    </div>
+        </TableBody>
+      </MuiTable>
+    </TableContainer>
   );
 }

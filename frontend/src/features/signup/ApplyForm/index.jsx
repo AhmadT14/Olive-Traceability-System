@@ -1,166 +1,136 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import { readableError, submitApplication } from "../../../api";
-import { PARTICIPANT_ROLES, roleLabel } from "../../../auth/roles";
+import { PARTICIPANT_ROLES } from "../../../auth/roles";
 import CertificateField from "../../../forms/CertificateField";
-import { detailFields, validateProfile } from "../../../forms/profileFields";
-import Card from "../../../components/Card";
-import Field from "../../../components/Field";
+import {
+  buildProfile,
+  profileSchema,
+  profileValues,
+} from "../../../forms/profileFields";
+import ProfileInputs from "../../../forms/ProfileInputs";
+import { useServerErrors } from "../../../forms/serverErrors";
 import Button from "../../../components/Button";
-import { TEXT } from "../strings";
-import "../../../forms/form-page.css";
-import "./style.css";
+import Card from "../../../components/Card";
+import Notice from "../../../components/Notice";
+import {
+  FormFooter,
+  FormGrid,
+  SelectInput,
+} from "../../../components/form";
+import { useErrorText, useTexts } from "../../../i18n/useTexts";
 
-const A = TEXT.apply;
-
-// Profile fields with the API names. `address` is the postal address.
-const PROFILE_FIELDS = [
-  { name: "name", label: A.name, hint: A.nameHint },
-  { name: "location", label: A.location, hint: A.locationHint },
-  { name: "contactPhone", label: A.contactPhone, type: "tel" },
-  { name: "email", label: A.email, type: "email" },
-  { name: "address", label: A.postal, hint: A.contactHint },
-];
-
-const trimmed = (value) => String(value ?? "").trim();
-
-// Empty fields are left out: the API checks the format of those it gets.
-function buildProfile(values, details) {
-  const profile = {};
-  for (const { name } of PROFILE_FIELDS) {
-    if (trimmed(values[name])) profile[name] = trimmed(values[name]);
-  }
-  const kept = {};
-  for (const { name } of details) {
-    if (trimmed(values[name])) kept[name] = trimmed(values[name]);
-  }
-  if (Object.keys(kept).length) profile.details = kept;
-  return profile;
-}
-
-function Input({ field, value, onChange }) {
-  const props = {
-    id: `apply-${field.name}`,
-    value: value ?? "",
-    onChange: (e) => onChange(field.name, e.target.value),
-  };
-  if (field.type === "textarea") return <textarea rows={3} {...props} />;
-  return <input type={field.type || "text"} maxLength={field.max} {...props} />;
-}
+const EMPTY = profileValues(null);
 
 // A wallet with no role asks for one. `again` after a rejection or a removed
 // role. Calls onSent() once the application is saved.
 export default function ApplyForm({ again = false, onSent }) {
+  const { t } = useTranslation();
+  const texts = useTexts();
+  const errorText = useErrorText();
   const [role, setRole] = useState("");
-  const [values, setValues] = useState({});
   const [licence, setLicence] = useState(null);
   const [uploading, setUploading] = useState(false);
-  const [errors, setErrors] = useState({});
-  const [sending, setSending] = useState(false);
+  const [tried, setTried] = useState(false);
   const [failure, setFailure] = useState(null);
-  const details = role ? detailFields([role]) : [];
+  const roles = role ? [role] : [];
+  // The messages are in the schema, so it follows the language too.
+  const messages = texts("validation");
+  const schema = useMemo(
+    () => profileSchema(role ? [role] : [], messages),
+    [role, messages],
+  );
+  const {
+    control,
+    handleSubmit,
+    formState: { isSubmitting },
+  } = useForm({
+    resolver: zodResolver(schema, undefined, { raw: true }),
+    defaultValues: EMPTY,
+    errors: useServerErrors(failure && failure.fieldErrors),
+  });
+  const server = (failure && failure.fieldErrors) || {};
 
-  function change(name, value) {
-    setValues((v) => ({ ...v, [name]: value }));
-  }
-
-  // API.md: every profile field and every details key of the role is
-  // required, and the licence certificate too.
-  function validate() {
-    const next = validateProfile(values, details);
-    if (!role) next.role = A.pickRole;
-    if (!licence) next.licenseCertificate = A.needLicence;
-    return next;
-  }
-
-  async function submit(event) {
-    event.preventDefault();
-    const next = validate();
-    setErrors(next);
-    if (Object.keys(next).length) return;
-    setSending(true);
+  async function send(data) {
+    if (!role || !licence) return;
     setFailure(null);
     try {
       await submitApplication({
         role,
-        profile: buildProfile(values, details),
+        profile: buildProfile(data, [role]),
         licenseCertificate: licence,
       });
       onSent();
     } catch (err) {
       setFailure(readableError(err));
-      setSending(false);
     }
   }
 
-  const fieldErrors = { ...((failure && failure.fieldErrors) || {}), ...errors };
-  const field = (f) => (
-    <Field
-      key={f.name}
-      label={f.label}
-      name={`apply-${f.name}`}
-      hint={f.hint}
-      error={fieldErrors[f.name]}
-    >
-      <Input field={f} value={values[f.name]} onChange={change} />
-    </Field>
-  );
-
   return (
-    <Card title={again ? A.againTitle : A.title}>
-      <p className="form-page__hint">{A.allRequired}</p>
-      <form onSubmit={submit} noValidate>
-        <fieldset className="apply__group" disabled={sending}>
-          <Field label={A.role} name="apply-role" error={fieldErrors.role}>
-            <select
-              id="apply-role"
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-            >
-              <option value="">{A.choose}</option>
-              {PARTICIPANT_ROLES.map((r) => (
-                <option key={r} value={r}>
-                  {roleLabel(r)}
-                </option>
-              ))}
-            </select>
-          </Field>
-        </fieldset>
-
-        <fieldset className="apply__group" disabled={sending}>
-          <legend>{A.profile}</legend>
-          {PROFILE_FIELDS.map(field)}
-        </fieldset>
-
-        {details.length > 0 && (
-          <fieldset className="apply__group" disabled={sending}>
-            <legend>{A.details}</legend>
-            {details.map(field)}
-          </fieldset>
-        )}
-
+    <Card title={again ? t("apply.againTitle") : t("apply.title")}>
+      <form
+        onSubmit={(event) => {
+          setTried(true);
+          return handleSubmit(send)(event);
+        }}
+        noValidate
+      >
+        <FormGrid>
+          <SelectInput
+            id="apply-role"
+            label={t("apply.role")}
+            required
+            error={(tried && !role && t("apply.pickRole")) || server.role}
+            value={role}
+            onChange={setRole}
+            disabled={isSubmitting}
+            placeholder={t("apply.choose")}
+            options={PARTICIPANT_ROLES.map((r) => ({
+              value: r,
+              label: t(`roles.${r}`),
+            }))}
+            sx={{ mb: 2 }}
+          />
+        </FormGrid>
+        <ProfileInputs
+          control={control}
+          roles={roles}
+          disabled={isSubmitting}
+          idPrefix="apply-"
+          labels={texts("profileFields")}
+          hints={{
+            name: t("apply.nameHint"),
+            location: t("apply.locationHint"),
+          }}
+          text={{ details: t("apply.details") }}
+        />
         <CertificateField
           id="apply-licenseCertificate"
-          label={A.licence}
+          label={t("apply.licence")}
+          required
           value={licence}
-          error={fieldErrors.licenseCertificate}
-          onChange={(file) => {
-            setLicence(file);
-            setErrors((e) => ({ ...e, licenseCertificate: undefined }));
-          }}
+          error={
+            (tried && !licence && t("apply.needLicence")) ||
+            server.licenseCertificate
+          }
+          onChange={setLicence}
           onBusy={setUploading}
-          disabled={sending}
+          disabled={isSubmitting}
+          text={texts("certificate")}
+          errorText={errorText}
         />
-
         {failure && (
-          <p className="apply__error" role="alert">
-            {failure.message}
-          </p>
+          <Notice tone="danger" role="alert" sx={{ mt: 2 }}>
+            {errorText(failure.message)}
+          </Notice>
         )}
-        <div className="form-page__links">
-          <Button type="submit" disabled={sending || uploading}>
-            {sending ? A.sending : A.submit}
+        <FormFooter note={t("apply.note")}>
+          <Button type="submit" disabled={isSubmitting || uploading}>
+            {isSubmitting ? t("apply.sending") : t("apply.submit")}
           </Button>
-        </div>
+        </FormFooter>
       </form>
     </Card>
   );

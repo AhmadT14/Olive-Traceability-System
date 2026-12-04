@@ -1,3 +1,4 @@
+import { isAxiosError } from "axios";
 import { ApiError } from "./client";
 
 function sentence(text) {
@@ -126,7 +127,7 @@ export function readableError(err) {
       "The contract rejected the transaction. The batch may have changed, so reload and try again.",
     );
   }
-  if (err instanceof TypeError) {
+  if (isAxiosError(err)) {
     return plain("Could not reach the server.");
   }
   return plain(

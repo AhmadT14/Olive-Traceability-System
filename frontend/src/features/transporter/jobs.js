@@ -13,6 +13,7 @@ const enc = encodeURIComponent;
 
 export const reservePath = (id) => `/transporter/jobs/${enc(id)}/reserve`;
 export const releasePath = (id) => `/transporter/active/${enc(id)}/release`;
+export const deliverPath = (id) => `/transporter/active/${enc(id)}/deliver`;
 export const claimPath = (id) => `/transporter/jobs/${enc(id)}/claim`;
 
 // For PendingNotice: where to retry each kind of save.
@@ -27,7 +28,7 @@ export const PENDING_KINDS = [
   {
     key: DELIVER_KEY,
     text: TEXT.pending.handover,
-    path: (id) => `/transporter/active/${enc(id)}/deliver`,
+    path: deliverPath,
   },
 ];
 

@@ -1,88 +1,171 @@
-import { Link } from "react-router-dom";
+import { Box, Paper, Typography } from "@mui/material";
 import { getMyProfile, getTransporterJobs } from "../../../api";
-import { useAsync } from "../../../hooks/useAsync";
+import { useLoad } from "../../../hooks/useLoad";
+import Badge from "../../../components/Badge";
+import BatchLink from "../../../components/BatchLink";
 import Button from "../../../components/Button";
-import RefreshButton from "../../../components/RefreshButton";
-import StageBadge from "../../../components/StageBadge";
-import { Loading, ErrorMessage, EmptyState } from "../../../components/State";
-import JobSummary from "../JobSummary";
+import Card from "../../../components/Card";
+import Notice from "../../../components/Notice";
+import Page from "../../../components/Page";
 import PendingNotice from "../../../components/PendingNotice";
-import { PENDING_KINDS, RESERVE_KEY, reservePath } from "../jobs";
+import RefreshButton from "../../../components/RefreshButton";
+import { Loading, ErrorMessage, EmptyState } from "../../../components/State";
+import { formatDay } from "../../../utils/format";
+import {
+  outgoingRows,
+  partyName,
+  PENDING_KINDS,
+  productLabel,
+  RESERVE_KEY,
+  reservePath,
+} from "../jobs";
 import { TEXT } from "../strings";
-import "../../../components/Button/style.css";
-import "./style.css";
 
 const T = TEXT.board;
-const enc = encodeURIComponent;
+const J = TEXT.job;
+
+function Stop({ label, name }) {
+  return (
+    <Box sx={{ px: 2, py: 1.5, borderRadius: "10px", bgcolor: "background.default" }}>
+      <Typography sx={{ fontSize: 13, color: "text.secondary" }}>
+        {label}
+      </Typography>
+      <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>
+        {name}
+      </Typography>
+    </Box>
+  );
+}
 
 function JobCard({ job, unavailable }) {
+  const notes = outgoingRows(job.outgoingDetails, job.stage);
   return (
-    <article className="job-card">
-      <header className="job-card__head">
-        <Link to={`/batches/${enc(job.batchId)}`} className="job-card__id">
-          {job.batchId}
-        </Link>
-        <StageBadge stage={job.stage} />
-      </header>
-      <JobSummary job={job} />
-      <div className="job-card__actions">
+    <Paper
+      variant="outlined"
+      component="article"
+      sx={{ p: 2.5, borderRadius: "12px" }}
+    >
+      <Box
+        sx={{
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: 1.25,
+          mb: 1.5,
+        }}
+      >
+        <BatchLink batchId={job.batchId} size={18} />
+        <Badge>{productLabel(job.stage)}</Badge>
+        {job.createdAt && (
+          <Typography
+            variant="body2"
+            sx={{ ml: "auto", color: "text.secondary" }}
+          >
+            {J.listed} {formatDay(job.createdAt)}
+          </Typography>
+        )}
+      </Box>
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: {
+            xs: "minmax(0, 1fr)",
+            sm: "minmax(0, 1fr) auto minmax(0, 1fr)",
+          },
+          alignItems: "center",
+          gap: 1.25,
+        }}
+      >
+        <Stop label={J.from} name={partyName(job.source)} />
+        <Box
+          component="span"
+          aria-hidden
+          sx={{
+            display: { xs: "none", sm: "inline" },
+            color: "text.secondary",
+          }}
+        >
+          →
+        </Box>
+        <Stop label={J.to} name={partyName(job.destination)} />
+      </Box>
+      <Box
+        sx={{
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 1.5,
+          mt: 2,
+        }}
+      >
+        <Typography
+          variant="body2"
+          sx={{ flex: "1 1 16rem", color: "text.secondary" }}
+        >
+          {notes.length > 0
+            ? `${J.senderNotes}: ${notes
+                .map((r) => `${r.label}: ${r.value}`)
+                .join(" · ")}`
+            : J.noSenderNotes}
+        </Typography>
         {unavailable ? (
           <Button disabled>{T.reserve}</Button>
         ) : (
-          <Link
-            to={reservePath(job.batchId)}
-            className="button button--primary"
-          >
-            {T.reserve}
-          </Link>
+          <Button to={reservePath(job.batchId)}>{T.reserve}</Button>
         )}
-      </div>
-    </article>
+      </Box>
+    </Paper>
   );
 }
 
 export default function JobBoard() {
-  const jobs = useAsync(getTransporterJobs, "transporter-jobs");
+  const jobs = useLoad(["jobs", "open"], getTransporterJobs);
   // Reserving answers 409 for an unavailable transporter. Saying so here
   // saves a trip to the reserve page. If this fails, the reservation still
   // gives the same message.
-  const me = useAsync(getMyProfile, "me-profile");
+  const me = useLoad(["me", "profile"], getMyProfile);
   const unavailable = me.data && me.data.profile.availability === "unavailable";
   const list = jobs.data ? jobs.data.jobs : [];
 
   return (
-    <div className="job-board">
-      <div className="job-board__head">
-        <h1 className="job-board__title">{T.title}</h1>
+    <Page
+      eyebrow={TEXT.role}
+      title={T.title}
+      intro={T.intro}
+      actions={
         <RefreshButton loading={jobs.loading} onClick={jobs.reload}>
           {TEXT.refresh}
         </RefreshButton>
-      </div>
-      <p className="job-board__intro">{T.intro}</p>
+      }
+    >
       <PendingNotice kinds={PENDING_KINDS} only={RESERVE_KEY} blocked />
       {unavailable && (
-        <div className="job-board__notice" role="status">
-          <span>{T.unavailable}</span>
-          <Link to="/settings">{T.toSettings}</Link>
-        </div>
+        <Notice
+          action={
+            <Button variant="secondary" size="small" to="/settings">
+              {T.toSettings}
+            </Button>
+          }
+        >
+          {T.unavailable}
+        </Notice>
       )}
-
       {jobs.loading && !jobs.data && <Loading text={T.loading} />}
       <ErrorMessage error={jobs.error} onRetry={jobs.reload} />
       {jobs.data && (
-        <>
-          <p className="job-board__count">{T.count(list.length)}</p>
+        <Card title={T.open} count={list.length}>
           {list.length === 0 ? (
             <EmptyState>{T.empty}</EmptyState>
           ) : (
-            <div className="job-board__list">
+            <Box sx={{ display: "grid", gap: 2 }}>
               {list.map((job) => (
                 <JobCard key={job.id} job={job} unavailable={unavailable} />
               ))}
-            </div>
+            </Box>
           )}
-        </>
+        </Card>
       )}
-    </div>
+    </Page>
   );
 }

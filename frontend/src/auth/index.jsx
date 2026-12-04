@@ -13,6 +13,7 @@ import {
 } from "../api";
 import { useWallet } from "../wallet/useWallet";
 import { useToast } from "../components/Toast/useToast";
+import { queryClient } from "../lib/queryClient";
 import { AuthContext } from "./context";
 
 const SESSION_KEY = "olive_session";
@@ -88,6 +89,8 @@ export function AuthProvider({ children }) {
       saveSession(null);
       sessionRef.current = null;
       setSession(null);
+      // The next user must not see this one's answers.
+      queryClient.clear();
       if (typeof message === "string" && message)
         toast.show(message, "warning");
     },
@@ -103,6 +106,7 @@ export function AuthProvider({ children }) {
       if (!next && prev) {
         sessionRef.current = null;
         setSession(null);
+        queryClient.clear();
       } else if (next && JSON.stringify(next) !== JSON.stringify(prev)) {
         sessionRef.current = next;
         setSession(next);

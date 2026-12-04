@@ -4,6 +4,7 @@ import {
   chainMock,
   historyMock,
   verifyMock,
+  verifyBatchesMock,
   prepareBatchMock,
   saveBatchMock,
   prepareReceiptMock,
@@ -18,7 +19,7 @@ const enc = encodeURIComponent;
 // Filters, all optional: query (part of the batch id, olive type or farm
 // name), stage, harvestFrom and harvestTo (YYYY-MM-DD, inclusive). Only
 // batches whose farm record was saved are listed. `limit` and `offset` page
-// it. Used on the admin pages.
+// it.
 export async function searchBatches(filters = {}) {
   if (USE_MOCKS) return searchBatchesMock(filters);
   return request(`/batches${queryOf(filters)}`);
@@ -40,6 +41,21 @@ export async function getBatchHistory(batchId) {
 export async function verifyBatch(batchId) {
   if (USE_MOCKS) return verifyMock(batchId);
   return request(`/batches/${enc(batchId)}/verify`);
+}
+
+// The overall integrity of several batches: [{ batchId, integrityStatus }].
+// The route takes 50 at a time.
+export async function verifyBatches(batchIds) {
+  if (USE_MOCKS) return (await verifyBatchesMock(batchIds)).results;
+  const results = [];
+  for (let i = 0; i < batchIds.length; i += 50) {
+    const answer = await request("/batches/verify", {
+      method: "POST",
+      body: { batchIds: batchIds.slice(i, i + 50) },
+    });
+    results.push(...answer.results);
+  }
+  return results;
 }
 
 // True when the chain already has a batch with this ID (404 means free).

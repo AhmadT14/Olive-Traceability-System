@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { Box, IconButton, Tooltip } from "@mui/material";
+import { Check, Copy } from "lucide-react";
+import { FONT_MONO } from "../../theme/fonts";
 import { shortAddress } from "../../utils/format";
-import "./style.css";
 
 // Shows a name (or a short address when there is no name). The full value is
 // in the tooltip and the copy button copies it.
@@ -24,16 +26,41 @@ export default function AddressChip({
   }
 
   return (
-    <span className="address-chip" title={address}>
-      <bdi className="address-chip__label">{name || shortAddress(address)}</bdi>
-      <button
-        type="button"
-        className="address-chip__copy"
-        onClick={copy}
-        aria-label={`${copyText} ${address}`}
+    <Box
+      component="span"
+      sx={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 0.25,
+        maxWidth: "100%",
+        verticalAlign: "bottom",
+      }}
+    >
+      <Box
+        component="bdi"
+        title={address}
+        sx={{
+          minWidth: 0,
+          overflowWrap: "anywhere",
+          ...(!name && {
+            fontFamily: FONT_MONO,
+            fontSize: "0.9em",
+            whiteSpace: "nowrap",
+          }),
+        }}
       >
-        {copied ? copiedText : copyText}
-      </button>
-    </span>
+        {name || shortAddress(address)}
+      </Box>
+      <Tooltip title={copied ? copiedText : copyText}>
+        <IconButton
+          size="small"
+          onClick={copy}
+          aria-label={`${copied ? copiedText : copyText} ${address}`}
+          sx={{ width: 24, height: 24, color: "ui.faintText" }}
+        >
+          {copied ? <Check size={13} /> : <Copy size={13} />}
+        </IconButton>
+      </Tooltip>
+    </Box>
   );
 }

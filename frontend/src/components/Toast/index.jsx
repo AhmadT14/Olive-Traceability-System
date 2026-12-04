@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { Snackbar } from "@mui/material";
+import Notice from "../Notice";
 import { ToastContext } from "./context";
-import "./style.css";
 
 export function ToastProvider({ children }) {
   const [toast, setToast] = useState(null);
@@ -9,21 +10,27 @@ export function ToastProvider({ children }) {
     setToast({ message, tone, id: Date.now() });
   }, []);
 
-  useEffect(() => {
-    if (!toast) return undefined;
-    const timer = setTimeout(() => setToast(null), 5000);
-    return () => clearTimeout(timer);
-  }, [toast]);
-
   const value = useMemo(() => ({ show }), [show]);
 
   return (
     <ToastContext.Provider value={value}>
       {children}
       {toast && (
-        <div className={`toast toast--${toast.tone}`} role="alert">
-          {toast.message}
-        </div>
+        <Snackbar
+          key={toast.id}
+          open
+          autoHideDuration={5000}
+          onClose={(event, reason) => reason !== "clickaway" && setToast(null)}
+          anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+        >
+          <Notice
+            tone={toast.tone}
+            role="alert"
+            sx={{ maxWidth: 360, boxShadow: 4 }}
+          >
+            {toast.message}
+          </Notice>
+        </Snackbar>
       )}
     </ToastContext.Provider>
   );

@@ -168,6 +168,7 @@ const OPTIONAL = new Set([
 ]);
 for (const field of Object.values(RECORD_FIELDS).flat()) {
   field.required = !OPTIONAL.has(field.name);
+  field.wide = field.name === "notes" || field.name === "farm_notes";
   if (field.type === "number" || field.name === "expected_duration") {
     field.positive = true;
   }

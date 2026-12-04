@@ -1,33 +1,54 @@
+import { Box, CircularProgress, Typography } from "@mui/material";
 import { readableError } from "../../api";
 import Button from "../Button";
-import "./style.css";
+import Notice from "../Notice";
 
 export function Loading({ text = "Loading" }) {
   return (
-    <p className="state state--loading" role="status">
-      {text}...
-    </p>
+    <Box
+      role="status"
+      sx={{
+        display: "flex",
+        alignItems: "center",
+        gap: 1.25,
+        fontSize: 14,
+        color: "text.secondary",
+      }}
+    >
+      <CircularProgress size={16} color="inherit" aria-hidden />
+      <span>{text}...</span>
+    </Box>
   );
 }
 
 export function EmptyState({ children }) {
-  return <p className="state state--empty">{children}</p>;
+  return (
+    <Typography variant="body2" sx={{ color: "text.secondary" }}>
+      {children}
+    </Typography>
+  );
 }
 
 // Trying again cannot change these answers.
 const NO_RETRY = [401, 403, 404];
 
-export function ErrorMessage({ error, onRetry }) {
+export function ErrorMessage({ error, onRetry, retryText = "Try again" }) {
   if (!error) return null;
   const { message } = readableError(error);
+  const canRetry = onRetry && !NO_RETRY.includes(error.status);
   return (
-    <div className="state state--error" role="alert">
-      <span>{message}</span>
-      {onRetry && !NO_RETRY.includes(error.status) && (
-        <Button variant="secondary" onClick={onRetry}>
-          Try again
-        </Button>
-      )}
-    </div>
+    <Notice
+      tone="danger"
+      role="alert"
+      action={
+        canRetry && (
+          <Button variant="secondary" size="small" onClick={() => onRetry()}>
+            {retryText}
+          </Button>
+        )
+      }
+    >
+      {message}
+    </Notice>
   );
 }

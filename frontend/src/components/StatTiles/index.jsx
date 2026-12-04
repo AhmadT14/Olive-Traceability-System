@@ -1,37 +1,76 @@
+import { Box, Paper } from "@mui/material";
 import { Link } from "react-router-dom";
-import "./style.css";
+import { FONT_MONO } from "../../theme/fonts";
 
-// A row of key numbers. Each item is { label, value, to? }; `to` links the
-// tile to the page that lists those items. A null value shows `missing`.
+const TONES = { warning: "warning.main", success: "success.main" };
+
+// Key numbers in one strip. Each item is { label, value, to?, tone? }; `to`
+// links the cell to the page that lists those items. A null value shows
+// `missing`. The tone only colors a number above 0.
 export default function StatTiles({ items, missing = "Not available" }) {
   return (
-    <ul className="stat-tiles">
+    <Paper
+      variant="outlined"
+      component="ul"
+      sx={{
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
+        m: 0,
+        p: 0,
+        overflow: "hidden",
+        listStyle: "none",
+      }}
+    >
       {items.map((item) => {
         const known = item.value !== null && item.value !== undefined;
-        const body = (
-          <>
-            <span
-              className={
-                known ? "stat-tiles__number" : "stat-tiles__number--missing"
-              }
-            >
-              {known ? item.value : missing}
-            </span>
-            <span>{item.label}</span>
-          </>
-        );
+        const link = item.to ? { component: Link, to: item.to } : {};
+        const color =
+          (Number(item.value) > 0 && TONES[item.tone]) || "text.primary";
         return (
-          <li key={item.label} className="stat-tiles__item">
-            {item.to ? (
-              <Link to={item.to} className="stat-tiles__tile">
-                {body}
-              </Link>
-            ) : (
-              <div className="stat-tiles__tile">{body}</div>
-            )}
-          </li>
+          <Box
+            component="li"
+            key={item.label}
+            sx={(theme) => ({
+              boxShadow: `1px 0 0 ${theme.palette.ui.border}, 0 1px 0 ${theme.palette.ui.border}`,
+            })}
+          >
+            <Box
+              {...link}
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                gap: 0.75,
+                height: "100%",
+                px: 2.75,
+                py: 2.5,
+                color: "text.secondary",
+                fontSize: 14,
+                textDecoration: "none",
+                "&[href]:hover": { bgcolor: "ui.rowHover" },
+                "&:focus-visible": { outlineOffset: -2 },
+              }}
+            >
+              <Box
+                component="span"
+                sx={
+                  known
+                    ? {
+                        color,
+                        fontFamily: FONT_MONO,
+                        fontWeight: 500,
+                        fontSize: 34,
+                        lineHeight: 1,
+                      }
+                    : { fontWeight: 600 }
+                }
+              >
+                {known ? item.value : missing}
+              </Box>
+              <span>{item.label}</span>
+            </Box>
+          </Box>
         );
       })}
-    </ul>
+    </Paper>
   );
 }

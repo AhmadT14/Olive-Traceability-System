@@ -5,6 +5,10 @@ export function shortAddress(address) {
   return `${address.slice(0, 6)}...${address.slice(-4)}`;
 }
 
+// A file's SHA-256, for showing.
+export const shortSha = (sha) =>
+  `${String(sha).slice(0, 4)}...${String(sha).slice(-4)}`;
+
 export function isZeroAddress(address) {
   return !address || address.toLowerCase() === ZERO_ADDRESS;
 }

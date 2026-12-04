@@ -1,5 +1,6 @@
 import { Component, Suspense } from "react";
 import Button from "../Button";
+import Notice from "../Notice";
 import { Loading } from "../State";
 
 // Wraps code that loads on demand. A file can fail to load (no connection, or
@@ -14,15 +15,22 @@ export default class LoadBoundary extends Component {
   render() {
     if (this.state.failed) {
       return (
-        <div className="state state--error" role="alert">
-          <span>
-            This part of the page could not load. Check your connection and
-            reload.
-          </span>
-          <Button variant="secondary" onClick={() => window.location.reload()}>
-            Reload
-          </Button>
-        </div>
+        <Notice
+          tone="danger"
+          role="alert"
+          action={
+            <Button
+              variant="secondary"
+              size="small"
+              onClick={() => window.location.reload()}
+            >
+              Reload
+            </Button>
+          }
+        >
+          This part of the page could not load. Check your connection and
+          reload.
+        </Notice>
       );
     }
     return <Suspense fallback={<Loading />}>{this.props.children}</Suspense>;

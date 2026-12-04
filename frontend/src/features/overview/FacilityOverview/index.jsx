@@ -1,15 +1,31 @@
+import { useState } from "react";
 import { getMyBatches, getReceivedBatches } from "../../../api";
-import { useAsync } from "../../../hooks/useAsync";
+import { useLoad } from "../../../hooks/useLoad";
+import { usePages } from "../../../hooks/usePages";
+import Button from "../../../components/Button";
+import Card from "../../../components/Card";
+import FilterChips from "../../../components/FilterChips";
+import Pager from "../../../components/Pager";
+import PendingNotice from "../../../components/PendingNotice";
+import Table from "../../../components/Table";
 import { perMonth } from "../../../utils/stats";
+import { batchColumns, batchRows } from "../../facility/batchTables";
 import { FACILITIES } from "../../facility/config";
+import { pendingKinds } from "../../facility/flow";
 import { TEXT as FACILITY_TEXT } from "../../facility/strings";
 import OverviewPage from "../OverviewPage";
 import { TEXT } from "../strings";
 
 const T = TEXT.facility;
+const EMPTY = {
+  awaitingMyConfirmation: [],
+  holding: [],
+  listedByMe: [],
+  received: { batches: [] },
+};
 
-// Overview for mill, storage, exporter, importer and retailer, counted from
-// GET /me/batches, plus the received total from GET /me/batches/received.
+// Counted from GET /me/batches, plus the received total from GET
+// /me/batches/received.
 async function loadBatches() {
   const [mine, received] = await Promise.all([
     getMyBatches(),
@@ -18,54 +34,110 @@ async function loadBatches() {
   return { ...mine, received };
 }
 
+// Everything the facility has to do something with, in one table. Each row
+// keeps its group, which decides its next step.
+function BatchTable({ role, data }) {
+  const [filter, setFilter] = useState("");
+  const groups = [
+    ["awaiting", T.awaitingChip, data.awaitingMyConfirmation],
+    ["holding", FACILITY_TEXT.roles[role].holding, data.holding],
+    ...(FACILITIES[role].listing
+      ? [["listed", T.listedChip, data.listedByMe]]
+      : []),
+  ];
+  const all = groups.flatMap(([group, , list]) =>
+    batchRows(list).map((b) => ({ ...b, group })),
+  );
+  const shown = filter ? all.filter((b) => b.group === filter) : all;
+  const pages = usePages(shown, filter);
+  return (
+    <Card
+      title={T.table}
+      count={all.length}
+      flush
+      action={
+        <FilterChips
+          label={T.table}
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "", label: T.all, count: all.length },
+            ...groups.map(([value, label, list]) => ({
+              value,
+              label,
+              count: list.length,
+            })),
+          ]}
+        />
+      }
+    >
+      <Table
+        columns={batchColumns(role)}
+        rows={pages.rows}
+        emptyText={T.none}
+      />
+      <Pager list={pages} />
+    </Card>
+  );
+}
+
+// Overview for mill, storage, exporter, importer and retailer.
 export default function FacilityOverview({ role }) {
-  const load = useAsync(loadBatches, `${role}-overview`);
-  const data = load.data;
+  const load = useLoad(["me", "facility-overview"], loadBatches);
+  const data = load.data || EMPTY;
+  const received = data.received.batches;
   const inbox = `/${role}/inbox`;
   const isRetailer = !FACILITIES[role].listing;
-  const holdingTo = isRetailer ? "/retailer/inventory" : inbox;
-
-  const stats = data && [
-    { label: T.awaiting, value: data.awaitingMyConfirmation.length, to: inbox },
-    { label: T.holding[role], value: data.holding.length, to: holdingTo },
-    ...(isRetailer
-      ? []
-      : [{ label: T.listed, value: data.listedByMe.length, to: inbox }]),
-    {
-      label: T.received,
-      value: data.received.batches.length,
-      to: `/${role}/history`,
-    },
-  ];
-  const received = data && data.received;
   const { unit, unitOne } = FACILITY_TEXT.roles[role];
-  const charts = received && [
-    {
-      title: T.receivedPerMonth,
-      data: perMonth(received.batches, (b) => b.receivedAt),
-      unit: TEXT.batchUnit,
-    },
-    {
-      title: T.quantityPerMonth(unit),
-      data: perMonth(received.batches, (b) => b.receivedAt, {
-        amountOf: (b) => b.quantityReceived,
-      }),
-      unit: { one: unitOne, other: unit },
-    },
-  ];
-  const links = [
-    { to: inbox, label: T.inbox },
-    { to: `/${role}/history`, label: T.history },
-    ...(isRetailer ? [{ to: "/retailer/inventory", label: T.inventory }] : []),
-  ];
 
   return (
     <OverviewPage
-      title={T.title}
+      title={isRetailer ? T.shop : T.title[role]}
       load={load}
-      stats={stats}
-      charts={charts}
-      links={links}
-    />
+      action={
+        <Button to={isRetailer ? "/retailer/inventory" : inbox}>
+          {isRetailer ? T.inventory : T.inbox}
+        </Button>
+      }
+      notice={<PendingNotice kinds={pendingKinds(role)} />}
+      stats={[
+        {
+          label: T.awaiting,
+          value: data.awaitingMyConfirmation.length,
+          to: inbox,
+          tone: "warning",
+        },
+        {
+          label: T.holding[role],
+          value: data.holding.length,
+          to: isRetailer ? "/retailer/inventory" : inbox,
+        },
+        ...(isRetailer
+          ? []
+          : [{ label: T.listed, value: data.listedByMe.length, to: inbox }]),
+        {
+          label: T.received,
+          value: received.length,
+          to: `/${role}/history`,
+          tone: "success",
+        },
+      ]}
+      charts={[
+        {
+          title: T.receivedPerMonth,
+          data: perMonth(received, (b) => b.receivedAt),
+          unit: TEXT.batchUnit,
+        },
+        {
+          title: T.quantityPerMonth(unit),
+          data: perMonth(received, (b) => b.receivedAt, {
+            amountOf: (b) => b.quantityReceived,
+          }),
+          unit: { one: unitOne, other: unit },
+        },
+      ]}
+    >
+      <BatchTable role={role} data={data} />
+    </OverviewPage>
   );
 }
