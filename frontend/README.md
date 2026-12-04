@@ -35,7 +35,7 @@ Set `VITE_USE_MOCKS` in `.env`, then stop and restart `npm run dev`. Vite reads 
 - `true`: no backend or Docker needed. MetaMask is still used to sign in (it signs a message, no transaction), but transactions are faked and nothing is sent to the chain.
 - `false`: calls the real API through the proxy. See [Real backend](#real-backend) for what works there today.
 
-In mock mode the fake chain is shared by every tab and survives a reload and a browser restart, so a copied link works in a new tab. "Reset mock" at the bottom of the sidebar (mock mode only) goes back to the demo batches.
+In mock mode the fake chain is shared by every tab and survives a reload and a browser restart, so a copied link works in a new tab. "Reset mock" in the account menu (your name at the bottom of the sidebar, mock mode only) goes back to the demo batches.
 
 ### Wallets
 
@@ -114,7 +114,7 @@ Address and private key of each account:
 
 **Sign in and roles**
 
-1. Sign in with each account. Each lands on its own area with its own sidebar links: farmer on `/farmer`, mill on `/mill`, admin on `/admin`. Under 900 px the sidebar is behind a Menu button.
+1. Sign in with each account. Each lands on its own area with its own sidebar links: farmer on `/farmer`, mill on `/mill`, admin on `/admin`. Under 900 px the sidebar is behind a Menu button. Your name at the bottom of the sidebar opens the account menu: Settings, the wallet address, your other roles and Sign out. The moon button next to the logo (at the top right on a phone) switches to dark mode.
 2. As the farmer, type `/mill/inbox` in the address bar. You are sent back to `/farmer`.
 3. Reload, or close the tab and open the app in a new one. You stay signed in until the session ends (one hour after signing in). Sign out in one tab and the other tabs sign out too.
 4. Switch account in MetaMask. You are signed out with a message.

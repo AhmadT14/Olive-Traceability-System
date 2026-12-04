@@ -1,6 +1,5 @@
-import { Box, Paper, Typography } from "@mui/material";
-import { NavLink, useNavigate } from "react-router-dom";
-import { resetMockData, USE_MOCKS } from "../../../api";
+import { Box, Typography } from "@mui/material";
+import { NavLink } from "react-router-dom";
 import {
   ROLE_HOME,
   ROLE_LABELS,
@@ -8,22 +7,11 @@ import {
   sharedNav,
 } from "../../../auth/roles";
 import { useAuth } from "../../../auth/useAuth";
-import { useParticipant } from "../../../hooks/useParticipant";
-import Badge from "../../../components/Badge";
 import Brand from "../../../components/Brand";
-import Button from "../../../components/Button";
 import ThemeToggle from "../../../components/ThemeToggle";
-import { SelectInput } from "../../../components/form";
 import { FONT_MONO } from "../../../theme/fonts";
-import { shortAddress } from "../../../utils/format";
+import AccountMenu from "../AccountMenu";
 import { useNavCounts } from "../useNavCounts";
-
-// Mock mode only: back to the demo batches, in every tab.
-function resetMocks() {
-  if (!window.confirm("Delete every batch made in mock mode?")) return;
-  resetMockData();
-  window.location.reload();
-}
 
 function NavGroup({ label, links, counts }) {
   return (
@@ -102,47 +90,47 @@ function NavGroup({ label, links, counts }) {
   );
 }
 
-// The role's links, the shared ones and the account.
+// The role's links and the shared ones. They scroll on a short screen, and the
+// account stays at the bottom.
 export default function Sidebar() {
-  const { session, switchRole, signOut } = useAuth();
-  const navigate = useNavigate();
+  const { session } = useAuth();
   const role = session.activeRole;
   const counts = useNavCounts(role);
-  const me = useParticipant(session.address);
-  const name =
-    (me.data && me.data.name) ||
-    (role === "admin" ? "Admin" : me.loading ? "..." : "No name saved");
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        gap: 3,
-        minHeight: "100%",
-        px: 2,
-        py: 3,
-      }}
-    >
-      <Box sx={{ px: 1 }}>
+    <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          minHeight: 34,
+          pl: 3,
+          pr: 2,
+          pt: 2.5,
+          pb: 1.5,
+        }}
+      >
         <Brand to={ROLE_HOME[role]} size={16} />
+        {/* On narrow screens it is in the bar at the top of the page. */}
+        <Box sx={{ display: { xs: "none", md: "block" } }}>
+          <ThemeToggle />
+        </Box>
       </Box>
-      {session.roles.length > 1 && (
-        <SelectInput
-          id="active-role"
-          label="Active role"
-          value={role}
-          onChange={(next) => {
-            switchRole(next);
-            navigate(ROLE_HOME[next]);
-          }}
-          options={session.roles.map((r) => ({
-            value: r,
-            label: ROLE_LABELS[r] || r,
-          }))}
-        />
-      )}
-      <Box component="nav" aria-label="Main" sx={{ display: "grid", gap: 2.5 }}>
+      <Box
+        component="nav"
+        aria-label="Main"
+        sx={{
+          display: "grid",
+          alignContent: "start",
+          gap: 2.5,
+          flex: 1,
+          minHeight: 0,
+          overflowY: "auto",
+          px: 2,
+          py: 1,
+        }}
+      >
         <NavGroup
           label={ROLE_LABELS[role] || role}
           links={ROLE_NAV[role]}
@@ -150,44 +138,9 @@ export default function Sidebar() {
         />
         <NavGroup label="General" links={sharedNav(role)} counts={counts} />
       </Box>
-      <Paper
-        variant="outlined"
-        sx={{ display: "grid", gap: 1.25, mt: "auto", p: 1.75 }}
-      >
-        <div>
-          <Typography
-            sx={{ fontSize: 14, fontWeight: 600, overflowWrap: "anywhere" }}
-          >
-            {name}
-          </Typography>
-          <Typography
-            variant="mono"
-            title={session.address}
-            sx={{ fontSize: 12, color: "ui.faintText" }}
-          >
-            {shortAddress(session.address)}
-          </Typography>
-        </div>
-        <div>
-          <Badge tone="success">{ROLE_LABELS[role] || role}</Badge>
-        </div>
-        <ThemeToggle wide />
-        <Box sx={{ display: "flex", gap: 0.75 }}>
-          {USE_MOCKS && (
-            <Button
-              variant="secondary"
-              size="small"
-              fullWidth
-              onClick={resetMocks}
-            >
-              Reset mock
-            </Button>
-          )}
-          <Button variant="secondary" size="small" fullWidth onClick={signOut}>
-            Sign out
-          </Button>
-        </Box>
-      </Paper>
+      <Box sx={{ p: 1, borderTop: 1, borderColor: "ui.border" }}>
+        <AccountMenu />
+      </Box>
     </Box>
   );
 }

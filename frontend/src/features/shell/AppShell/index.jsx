@@ -2,12 +2,12 @@ import { useState } from "react";
 import { Box, Drawer, Link as MuiLink, Stack } from "@mui/material";
 import { Menu } from "lucide-react";
 import { Outlet, useLocation } from "react-router-dom";
-import { ROLE_HOME, ROLE_LABELS } from "../../../auth/roles";
+import { ROLE_HOME } from "../../../auth/roles";
 import { useAuth } from "../../../auth/useAuth";
-import Badge from "../../../components/Badge";
 import Brand from "../../../components/Brand";
 import Button from "../../../components/Button";
 import LoadBoundary from "../../../components/LoadBoundary";
+import ThemeToggle from "../../../components/ThemeToggle";
 import Sidebar from "../Sidebar";
 import WalletNotices from "../WalletNotices";
 
@@ -56,7 +56,6 @@ export default function AppShell() {
           position: "sticky",
           top: 0,
           height: "100vh",
-          overflowY: "auto",
           borderRight: 1,
           borderColor: "ui.border",
           bgcolor: "ui.sidebar",
@@ -90,7 +89,7 @@ export default function AppShell() {
           Menu
         </Button>
         <Brand to={ROLE_HOME[role]} size={15} />
-        <Badge tone="success">{ROLE_LABELS[role] || role}</Badge>
+        <ThemeToggle />
       </Box>
       <Drawer
         open={menuOn === pathname}

@@ -70,10 +70,9 @@ export const ROLE_HOME = Object.fromEntries(
 );
 
 // The "General" links under the role's own ones. The admin holds no batches,
-// so it has no history.
+// so it has no history. Settings is in the account menu.
 export const sharedNav = (role) => [
   { path: "/batches", label: "Find a batch" },
   ...(role === "admin" ? [] : [{ path: `/${role}/history`, label: "History" }]),
   { path: "/pending", label: "Waiting to save", badge: "pending" },
-  { path: "/settings", label: "Settings" },
 ];
