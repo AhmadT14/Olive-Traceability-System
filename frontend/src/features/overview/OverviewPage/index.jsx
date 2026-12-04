@@ -1,10 +1,11 @@
+import { Stack } from "@mui/material";
 import { useAuth } from "../../../auth/useAuth";
 import { useParticipant } from "../../../hooks/useParticipant";
-import Page from "../../../components/Page";
 import RefreshButton from "../../../components/RefreshButton";
 import StatTiles from "../../../components/StatTiles";
 import { Loading, ErrorMessage } from "../../../components/State";
 import ChartGrid from "../ChartGrid";
+import Opening from "../Opening";
 import { TEXT } from "../strings";
 
 function greeting(name) {
@@ -31,18 +32,19 @@ export default function OverviewPage({
     (me.data && me.data.name) ||
     (session.activeRole === "admin" ? "Admin" : "");
   return (
-    <Page
-      greeting={greeting(name)}
-      title={title}
-      actions={
-        <>
-          <RefreshButton loading={load.loading} onClick={load.reload}>
-            {TEXT.refresh}
-          </RefreshButton>
-          {action}
-        </>
-      }
-    >
+    <Stack spacing={3}>
+      <Opening
+        greeting={greeting(name)}
+        title={title}
+        actions={
+          <>
+            <RefreshButton loading={load.loading} onClick={load.reload}>
+              {TEXT.refresh}
+            </RefreshButton>
+            {action}
+          </>
+        }
+      />
       {notice}
       {load.loading && !load.data && <Loading text={TEXT.loading} />}
       <ErrorMessage error={load.error} onRetry={load.reload} />
@@ -53,6 +55,6 @@ export default function OverviewPage({
           {children}
         </>
       )}
-    </Page>
+    </Stack>
   );
 }
