@@ -149,6 +149,52 @@ test("a stored record whose event is not on chain is event_not_found_on_chain", 
   assert.equal(overall, "incomplete");
 });
 
+const TX2 = `0x${"2".repeat(64)}`;
+const ZERO = `0x${"0".repeat(64)}`;
+const chainEvent = (name, args, txHash = TX, blockNumber = 1) => ({
+  name,
+  txHash,
+  blockNumber,
+  args,
+});
+
+test("a hashed chain step with no saved record makes the batch incomplete", async () => {
+  reader.getBatchHistory = async () => [
+    chainEvent("BatchCreated", { harvestDataHash: hash }),
+    chainEvent("BatchClaimed", { intakeDataHash: hash }, TX2, 3),
+  ];
+  events.findByBatchId = async () => [row()];
+  const result = await verifyBatch("B1");
+  assert.equal(result.events[0].integrity.status, "verified");
+  assert.equal(result.integrityStatus, "incomplete");
+  assert.deepEqual(result.missingRecords, [
+    { txHash: TX2, contractEvent: "BatchClaimed", blockNumber: 3 },
+  ]);
+});
+
+test("chain steps without a data hash need no record", async () => {
+  reader.getBatchHistory = async () => [
+    chainEvent("BatchCreated", { harvestDataHash: hash }),
+    chainEvent("BatchReserved", { reservedUntil: 9n }, TX2),
+    chainEvent("BatchListed", { outgoingDataHash: ZERO }, TX2),
+  ];
+  events.findByBatchId = async () => [row()];
+  const result = await verifyBatch("B1");
+  assert.equal(result.integrityStatus, "verified");
+  assert.deepEqual(result.missingRecords, []);
+});
+
+test("a mismatch outranks a missing record", async () => {
+  reader.getBatchHistory = async () => [
+    chainEvent("BatchCreated", { harvestDataHash: hash }),
+    chainEvent("ReceiptConfirmed", { intakeDataHash: hash }, TX2),
+  ];
+  events.findByBatchId = async () => [row({ contractEvent: "BatchListed" })];
+  const result = await verifyBatch("B1");
+  assert.equal(result.integrityStatus, "mismatch");
+  assert.equal(result.missingRecords.length, 1);
+});
+
 test("an unknown batch is a 404", async () => {
   reader.getBatch = async () => ({ status: "None", stage: "Farm" });
   await assert.rejects(verifyBatch("B1"), { status: 404 });

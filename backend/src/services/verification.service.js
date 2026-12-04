@@ -52,6 +52,30 @@ const VERIFIABLE_EVENT_TYPES = {
   retailer_intake: { stageKey: "retail", contractEvent: "ReceiptConfirmed" },
 };
 
+const HASH_ARGS = {
+  BatchCreated: "harvestDataHash",
+  BatchListed: "outgoingDataHash",
+  BatchClaimed: "intakeDataHash",
+  HandoverInitiated: "outgoingDataHash",
+  ReceiptConfirmed: "intakeDataHash",
+};
+
+function findMissingRecords(history, storedEvents) {
+  const saved = new Set(
+    storedEvents.map((event) => String(event.eventTxHash).toLowerCase()),
+  );
+  return history
+    .filter((event) => {
+      const hash = event.args?.[HASH_ARGS[event.name]];
+      return hash && BigInt(hash) !== 0n && !saved.has(event.txHash);
+    })
+    .map(({ txHash, name, blockNumber }) => ({
+      txHash,
+      contractEvent: name,
+      blockNumber,
+    }));
+}
+
 async function verifyEvent(batchId, event) {
   const expected = VERIFIABLE_EVENT_TYPES[event.detailsType];
   if (!expected) {
@@ -128,20 +152,23 @@ export async function verifyBatch(rawBatchId) {
       })),
     );
     const history = await getBatchHistory(batchId);
+    const missingRecords = findMissingRecords(history, storedEvents);
     const statuses = events.map((event) => event.integrity.status);
-    const integrityStatus =
-      statuses.length > 0 && statuses.every((status) => status === "verified")
+    const integrityStatus = statuses.some((status) =>
+      ["hash_mismatch", "metadata_mismatch"].includes(status),
+    )
+      ? "mismatch"
+      : statuses.length > 0 &&
+          missingRecords.length === 0 &&
+          statuses.every((status) => status === "verified")
         ? "verified"
-        : statuses.some((status) =>
-              ["hash_mismatch", "metadata_mismatch"].includes(status),
-            )
-          ? "mismatch"
-          : "incomplete";
+        : "incomplete";
 
     return {
       batch: { batchId, ...batch },
       integrityStatus,
       events,
+      missingRecords,
       warnings: checkQuantities(events, history),
     };
   } catch (err) {

@@ -137,6 +137,7 @@ test("the verify response schema accepts the warnings", () => {
     },
     integrityStatus: "verified",
     events: [],
+    missingRecords: [],
     warnings: run(farmToMill({ received: 100 })),
   };
   assert.equal(response.warnings.length, 1);
