@@ -430,6 +430,10 @@ npm run docs:openapi      # rebuild openapi.json after a route or schema change
 The API docs are at `http://localhost:3000/docs` (Swagger UI) and
 `http://localhost:3000/openapi.json` while the backend runs.
 
+Every new route needs an entry in `backend/src/api/openapi/routes.js`, then
+`npm run docs:openapi`. Otherwise `tests/unit/openapi.test.js` fails: it checks
+that every Express route is documented and that `openapi.json` is up to date.
+
 The Vitest tests live in `backend/tests/`: `unit/`, `integration/` and `e2e/`,
 one Vitest project each (see `backend/vitest.config.js`). The database-side unit
 tests are still in `backend/test/` and run with `node --test`; `npm test` runs

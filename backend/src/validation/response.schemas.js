@@ -39,6 +39,7 @@ export const healthResponseSchema = z.object({
 });
 
 export const roleChangesResponseSchema = z.object({
+  total: z.number().int().nonnegative(),
   changes: z.array(
     z.object({
       action: z.enum(["granted", "revoked"]),
@@ -140,6 +141,13 @@ export const verificationResponseSchema = z.object({
       recordedAt: timestamp,
       details: jsonObject,
       integrity: integritySchema,
+    }),
+  ),
+  missingRecords: z.array(
+    z.object({
+      txHash: z.string(),
+      contractEvent: z.string(),
+      blockNumber: z.number(),
     }),
   ),
   warnings: z.array(
@@ -492,6 +500,7 @@ export const verifyBatchesResponseSchema = z.object({
 });
 
 export const participantEventsResponseSchema = z.object({
+  total: z.number().int().nonnegative(),
   events: z.array(
     z.object({
       batchId: z.string(),
