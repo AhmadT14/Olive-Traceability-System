@@ -25,12 +25,16 @@ export const PROFILE_BASE = required([
   text("address", "Postal address", 5000),
 ]);
 
+// Required by the backend even for a facility that has none, so the hint says
+// what to write then. The licence is a separate PDF.
+const CERTIFICATIONS = {
+  ...area("certificationDetails", "Quality certifications"),
+  hint: "For example organic or ISO 22000. If you have none, write None.",
+};
+
 // Role details with the camelCase keys from API.md.
 const DETAILS = {
-  FARMER: [
-    text("farmName", "Farm name", 255),
-    area("certificationDetails", "Certifications"),
-  ],
+  FARMER: [text("farmName", "Farm name", 255), CERTIFICATIONS],
   TRANSPORTER: [
     text("companyName", "Company name", 255),
     area("vehicleDetails", "Vehicles"),
@@ -39,13 +43,13 @@ const DETAILS = {
   MILL: [
     text("facilityName", "Facility name", 255),
     amount("processingCapacity", "Processing capacity"),
-    area("certificationDetails", "Certifications"),
+    CERTIFICATIONS,
   ],
   STORAGE: [
     text("facilityName", "Facility name", 255),
     amount("storageCapacity", "Storage capacity"),
     area("storageConditions", "Storage conditions"),
-    area("certificationDetails", "Certifications"),
+    CERTIFICATIONS,
   ],
   EXPORTER: [
     text("companyName", "Company name", 255),

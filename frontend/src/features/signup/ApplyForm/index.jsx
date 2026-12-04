@@ -15,11 +15,7 @@ import { useServerErrors } from "../../../forms/serverErrors";
 import Button from "../../../components/Button";
 import Card from "../../../components/Card";
 import Notice from "../../../components/Notice";
-import {
-  FormFooter,
-  FormGrid,
-  SelectInput,
-} from "../../../components/form";
+import { FormFooter, FormGrid, SelectInput } from "../../../components/form";
 import { useErrorText, useTexts } from "../../../i18n/useTexts";
 
 const EMPTY = profileValues(null);
@@ -103,6 +99,7 @@ export default function ApplyForm({ again = false, onSent }) {
           hints={{
             name: t("apply.nameHint"),
             location: t("apply.locationHint"),
+            certificationDetails: t("apply.certificationsHint"),
           }}
           text={{ details: t("apply.details") }}
         />

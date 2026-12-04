@@ -264,6 +264,8 @@ const ar = {
     nameHint:
       "اسم المزرعة أو الشركة أو المنشأة. يظهر للمشاركين وعلى صفحة الدفعة العامة.",
     locationHint: "المدينة أو القرية. تظهر أيضًا على صفحة الدفعة العامة.",
+    certificationsHint:
+      "مثل: زراعة عضوية أو ISO 22000. إن لم تكن لديك شهادات، فاكتب: لا يوجد.",
     details: "تفاصيل الدور",
     licence: "شهادة الترخيص",
     needLicence: "أرفق شهادة الترخيص كملف PDF.",
@@ -310,7 +312,7 @@ const ar = {
     email: "البريد الإلكتروني",
     address: "العنوان البريدي",
     farmName: "اسم المزرعة",
-    certificationDetails: "الشهادات",
+    certificationDetails: "شهادات الجودة",
     companyName: "اسم الشركة",
     vehicleDetails: "المركبات",
     licenseDetails: "رخصة النقل",

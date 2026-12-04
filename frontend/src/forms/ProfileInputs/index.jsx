@@ -22,7 +22,7 @@ export default function ProfileInputs({
       field={{
         ...field,
         label: labels[field.name] || field.label,
-        hint: hints[field.name],
+        hint: hints[field.name] || field.hint,
       }}
       disabled={disabled}
       idPrefix={idPrefix}

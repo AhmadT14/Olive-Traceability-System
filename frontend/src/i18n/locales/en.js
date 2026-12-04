@@ -191,6 +191,8 @@ const en = {
     nameHint:
       "Your farm, company or facility name. Shown to other participants and on the public batch page.",
     locationHint: "Town or city, also shown on the public batch page.",
+    certificationsHint:
+      "For example organic or ISO 22000. If you have none, write None.",
     details: "Role details",
     licence: "Licence certificate",
     needLicence: "Attach your licence certificate as a PDF.",
