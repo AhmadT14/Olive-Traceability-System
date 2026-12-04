@@ -4,7 +4,8 @@ import { MOCK_ACCOUNTS as A } from "./participants";
 // events plus the GET /batches/:id/chain state.
 //   B1      at the farm, waiting for pickup (matches seed.sh)
 //   DEMO-1  full journey, farm to retailer
-//   DEMO-2  pressed at the mill, waiting for pickup to storage
+//   DEMO-2  pressed at the mill, waiting for pickup to storage; the mill
+//           received less than was delivered (a quantity warning)
 //   DEMO-3  at the mill, but the mill intake record was changed afterwards
 
 const ZERO = "0x0000000000000000000000000000000000000000";
@@ -100,6 +101,14 @@ const TO_MILL = [
     "10-05",
   ],
 ];
+
+const TO_MILL_WITH_LOSS = TO_MILL.map(([name, args, type, values, day]) => [
+  name,
+  args,
+  type,
+  type === "mill_intake" ? { ...values, quantity_received: 1100 } : values,
+  day,
+]);
 
 const MILL_OUT = {
   pressing_date: "2026-10-06",
@@ -289,7 +298,7 @@ const DEMO_2 = journey("DEMO-2", [
     FARM,
     "10-05",
   ],
-  ...TO_MILL,
+  ...TO_MILL_WITH_LOSS,
   [
     "BatchListed",
     { custodian: A.mill, destinationAddress: A.storage },

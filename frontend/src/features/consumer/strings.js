@@ -1,3 +1,5 @@
+import { QUANTITY_TEXT } from "../../components/QuantityWarnings/strings";
+
 // Every text shown on the public pages. strings.ar.js is the Arabic copy with
 // the same keys, so keep user-facing words here and out of the components.
 
@@ -121,6 +123,9 @@ export const TEXT = {
   fields: {},
   units: {},
   choices: {},
+
+  // Quantities that differ between two steps.
+  quantities: QUANTITY_TEXT,
 
   // Files attached to a record, with the result of the file check.
   files: {

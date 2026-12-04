@@ -4,6 +4,7 @@ import { getBatchChain, getBatchHistory, verifyBatch } from "../../../api";
 import { useAsync } from "../../../hooks/useAsync";
 import BatchLookup from "../../../components/BatchLookup";
 import Button from "../../../components/Button";
+import QuantityWarnings from "../../../components/QuantityWarnings";
 import { Loading } from "../../../components/State";
 import { isZeroAddress } from "../../../utils/format";
 import PublicBar from "../../public/PublicBar";
@@ -97,6 +98,11 @@ export default function Trace() {
               verify={verify}
               events={history.data && history.data.events}
               integrity={integrity}
+            />
+            <QuantityWarnings
+              warnings={verify.data && verify.data.warnings}
+              text={TEXT.quantities}
+              units={TEXT.units}
             />
 
             <section>

@@ -204,6 +204,14 @@ const DETAILS_FORM = {
   retailer_intake: "retailer_receipt",
 };
 
+// The unit of one saved value ("kg", "L"), or "" when it has none. `type` is
+// the details type of the record.
+export function fieldUnit(type, name) {
+  const fields = RECORD_FIELDS[DETAILS_FORM[type]] || [];
+  const field = fields.find((f) => f.name === name);
+  return (field && field.unit) || "";
+}
+
 // Saved record values as [{ name, label, value }] in form order, with the
 // unit added to quantities. Unknown fields come last. `labels` and `units`
 // replace the English words when the page is in another language, and

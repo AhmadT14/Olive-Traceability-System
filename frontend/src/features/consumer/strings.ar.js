@@ -164,6 +164,25 @@ export const TEXT = {
     delay_reason: "سبب التأخير",
     delay_location: "مكان التأخير",
   },
+  quantities: {
+    title: "فروقات في الكميات",
+    intro:
+      "بعض الكميات المسجّلة تختلف بين خطوتين. هذا لا يغيّر نتيجة فحص البلوكتشين.",
+    legs: {
+      "Farm → Mill": "من المزرعة إلى المعصرة",
+      "Mill → Storage": "من المعصرة إلى التخزين",
+      "Storage → Exporter": "من التخزين إلى المصدّر",
+      "Exporter → Importer": "من المصدّر إلى المستورد",
+      "Importer → Retailer": "من المستورد إلى المتجر",
+    },
+    values: {
+      picked_up_vs_listed: ["المعروضة للنقل", "المحمّلة"],
+      delivered_vs_picked_up: ["المحمّلة", "المسلّمة"],
+      received_vs_delivered: ["المسلّمة", "المستلمة"],
+    },
+    less: "أقل بمقدار",
+    more: "أكثر بمقدار",
+  },
   units: { kg: "كغم", L: "لتر", days: "يوم", min: "دقيقة" },
   files: {
     title: "ملفات مرفقة",

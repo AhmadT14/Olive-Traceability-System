@@ -10,6 +10,7 @@ import {
 } from "./participants";
 import { SEED_BATCHES, TAMPERED_TX } from "./seedBatches";
 import { pageOf } from "./paging";
+import { quantityWarnings } from "./quantities";
 import { mockAttachmentStatus } from "./attachments";
 import { RECORD_FIELDS } from "../forms/fields";
 import { validateRecord } from "../forms/record";
@@ -237,6 +238,7 @@ export async function verifyMock(batchId) {
     batch: { batchId, ...chainOf(batch.chain) },
     integrityStatus,
     events,
+    warnings: quantityWarnings(events),
   };
 }
 

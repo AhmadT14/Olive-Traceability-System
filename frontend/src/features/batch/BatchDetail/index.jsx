@@ -6,6 +6,7 @@ import RefreshButton from "../../../components/RefreshButton";
 import BatchLookup from "../../../components/BatchLookup";
 import BatchStatusCard from "../../../components/BatchStatusCard";
 import IntegrityBadge from "../../../components/IntegrityBadge";
+import QuantityWarnings from "../../../components/QuantityWarnings";
 import Timeline from "../../../components/Timeline";
 import { Loading, EmptyState, ErrorMessage } from "../../../components/State";
 import "./style.css";
@@ -54,6 +55,10 @@ export default function BatchDetail() {
           </div>
           <ErrorMessage error={verify.error} onRetry={verify.reload} />
         </BatchStatusCard>
+      )}
+
+      {chain.data && (
+        <QuantityWarnings warnings={verify.data && verify.data.warnings} />
       )}
 
       {!chain.error && (
