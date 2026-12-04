@@ -33,6 +33,17 @@ Who owns what:
   send the list as before, so nothing changes here once it is back.
 - **Needed by:** 10.6b (files on the transporter forms).
 
+### Low: add the example batch to the demo data
+
+- **Now:** the landing page and the search boxes show the code
+  `NAB-2026-7K3Q` as an example. That batch was made by hand on 2026-12-04, so
+  `docker compose down -v` removes it and the example opens "not found".
+- **Ask:** add `NAB-2026-7K3Q` to `backend/scripts/seed-demo.js`: the full
+  journey, farm to Green Table Market, all records verified, with no quantity
+  differences.
+- **Workaround now:** make the batch again after a wipe.
+- **Needed by:** the demo (10g).
+
 ### Low (optional): more statistics
 
 - **Now:** the frontend computes the charts on the client from

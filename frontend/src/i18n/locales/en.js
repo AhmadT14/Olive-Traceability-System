@@ -34,7 +34,7 @@ const en = {
 
   search: {
     label: "Batch code",
-    placeholder: "For example DEMO-1",
+    placeholder: "NAB-2026-7K3Q",
     submit: "Trace this batch",
     submitShort: "Trace",
     empty: "Enter the batch code from the label.",

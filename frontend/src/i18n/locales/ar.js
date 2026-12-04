@@ -29,7 +29,7 @@ const ar = {
 
   search: {
     label: "رمز الدفعة",
-    placeholder: "DEMO-1",
+    placeholder: "NAB-2026-7K3Q",
     submit: "تتبّع هذه الدفعة",
     submitShort: "تتبّع",
     empty: "أدخل رمز الدفعة الموجود على الملصق.",

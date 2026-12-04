@@ -39,7 +39,7 @@ function ExampleBatch() {
           gap: 1.5,
         }}
       >
-        <Typography variant="mono">DEMO-1</Typography>
+        <Typography variant="mono">NAB-2026-7K3Q</Typography>
         <Badge tone="success" dot>
           {t("about.hero.verified")}
         </Badge>
