@@ -5,6 +5,39 @@ import FilledGrid from "../FilledGrid";
 
 const TONES = { warning: "warning.main", success: "success.main" };
 
+// "14 h 5 min" with large numbers and small units. A number never leaves its
+// unit, and plain numbers stay as they are.
+function Value({ value }) {
+  const parts = String(value).match(/[\d.,]+ [a-z]+/gi);
+  if (!parts) return value;
+  return (
+    <Box
+      component="span"
+      sx={{ display: "flex", flexWrap: "wrap", columnGap: 1, rowGap: 0.5 }}
+    >
+      {parts.map((part) => {
+        const [number, unit] = part.split(" ");
+        return (
+          <Box component="span" key={unit} sx={{ whiteSpace: "nowrap" }}>
+            {number}{" "}
+            <Box
+              component="span"
+              sx={{
+                ml: -1.75,
+                fontFamily: "fontFamily",
+                fontSize: 16,
+                color: "text.secondary",
+              }}
+            >
+              {unit}
+            </Box>
+          </Box>
+        );
+      })}
+    </Box>
+  );
+}
+
 // Key numbers in one strip, in full rows on a narrow screen. Each item is { label, value, to?, tone? }; `to`
 // links the cell to the page that lists those items. A null value shows
 // `missing`. The tone only colors a number above 0.
@@ -60,7 +93,7 @@ export default function StatTiles({ items, missing = "Not available" }) {
                       : { fontWeight: 600 }
                   }
                 >
-                  {known ? item.value : missing}
+                  {known ? <Value value={item.value} /> : missing}
                 </Box>
                 <span>{item.label}</span>
               </Box>
