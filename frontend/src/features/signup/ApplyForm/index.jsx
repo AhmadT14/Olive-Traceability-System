@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { readableError, submitApplication } from "../../../api";
 import { PARTICIPANT_ROLES, roleLabel } from "../../../auth/roles";
+import CertificateField from "../../../forms/CertificateField";
 import { detailFields, validateProfile } from "../../../forms/profileFields";
 import Card from "../../../components/Card";
 import Field from "../../../components/Field";
@@ -51,6 +52,8 @@ function Input({ field, value, onChange }) {
 export default function ApplyForm({ again = false, onSent }) {
   const [role, setRole] = useState("");
   const [values, setValues] = useState({});
+  const [licence, setLicence] = useState(null);
+  const [uploading, setUploading] = useState(false);
   const [errors, setErrors] = useState({});
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState(null);
@@ -61,10 +64,11 @@ export default function ApplyForm({ again = false, onSent }) {
   }
 
   // API.md: every profile field and every details key of the role is
-  // required.
+  // required, and the licence certificate too.
   function validate() {
     const next = validateProfile(values, details);
     if (!role) next.role = A.pickRole;
+    if (!licence) next.licenseCertificate = A.needLicence;
     return next;
   }
 
@@ -76,7 +80,11 @@ export default function ApplyForm({ again = false, onSent }) {
     setSending(true);
     setFailure(null);
     try {
-      await submitApplication({ role, profile: buildProfile(values, details) });
+      await submitApplication({
+        role,
+        profile: buildProfile(values, details),
+        licenseCertificate: licence,
+      });
       onSent();
     } catch (err) {
       setFailure(readableError(err));
@@ -130,13 +138,26 @@ export default function ApplyForm({ again = false, onSent }) {
           </fieldset>
         )}
 
+        <CertificateField
+          id="apply-licenseCertificate"
+          label={A.licence}
+          value={licence}
+          error={fieldErrors.licenseCertificate}
+          onChange={(file) => {
+            setLicence(file);
+            setErrors((e) => ({ ...e, licenseCertificate: undefined }));
+          }}
+          onBusy={setUploading}
+          disabled={sending}
+        />
+
         {failure && (
           <p className="apply__error" role="alert">
             {failure.message}
           </p>
         )}
         <div className="form-page__links">
-          <Button type="submit" disabled={sending}>
+          <Button type="submit" disabled={sending || uploading}>
             {sending ? A.sending : A.submit}
           </Button>
         </div>

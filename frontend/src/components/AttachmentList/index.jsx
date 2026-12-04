@@ -1,5 +1,5 @@
-import { attachmentUrl } from "../../api";
 import Badge from "../Badge";
+import FileLink from "../FileLink";
 import "./style.css";
 
 const ENGLISH = {
@@ -20,19 +20,10 @@ export default function AttachmentList({ files, checks, text = ENGLISH }) {
       <ul className="attachment-list__items">
         {files.map((f) => {
           const sha = String(f.sha256).toLowerCase();
-          const url = attachmentUrl(sha);
           const status = checks && checks.get(sha);
           return (
             <li key={sha} className="attachment-list__item">
-              {url ? (
-                <a href={url} target="_blank" rel="noreferrer" download={f.name}>
-                  <bdi>{f.name}</bdi>
-                </a>
-              ) : (
-                <span>
-                  <bdi>{f.name}</bdi> ({text.missingFile})
-                </span>
-              )}
+              <FileLink file={f} missing={text.missingFile} />
               {status && (
                 <Badge tone={TONE[status] || "neutral"}>
                   {text.status[status] || status}

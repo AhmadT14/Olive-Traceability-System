@@ -46,6 +46,8 @@ const CONFLICTS = {
   "wallet already has this role": "This wallet already has this role.",
   "an application is already pending for this wallet":
     "You already sent an application. Wait for the ministry to review it.",
+  "licence certificate file is not stored":
+    "The licence certificate is not on the server. Remove it and choose it again.",
   "application is already approved":
     "This application was already approved. Reload the page.",
   "application is already rejected":
@@ -60,6 +62,8 @@ const CONFLICTS = {
 
 // 409 "attachment file is not stored: <sha256>" from a record prepare.
 const NOT_STORED = "attachment file is not stored";
+
+const OTHER_WALLET = "licence certificate was uploaded by another wallet";
 
 // Turns API and wallet errors into { message, fieldErrors } for the UI.
 export function readableError(err) {
@@ -82,6 +86,12 @@ export function readableError(err) {
       case 401:
         return plain("Your session expired. Sign in again.");
       case 403:
+        // The server keeps only the first upload of the same bytes.
+        if (err.message === OTHER_WALLET) {
+          return plain(
+            "Another wallet already uploaded this same file. Choose a different PDF of your licence.",
+          );
+        }
         return plain(`You are not allowed to do this. ${text}`);
       case 404:
         return plain(`Not found. ${text}`);

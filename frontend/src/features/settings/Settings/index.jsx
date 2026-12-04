@@ -8,6 +8,7 @@ import {
 import { useAuth } from "../../../auth/useAuth";
 import { useAsync } from "../../../hooks/useAsync";
 import { roleLabel } from "../../../auth/roles";
+import CertificateField from "../../../forms/CertificateField";
 import {
   detailFields as fieldsFor,
   validateProfile,
@@ -17,6 +18,7 @@ import Field from "../../../components/Field";
 import Button from "../../../components/Button";
 import Badge from "../../../components/Badge";
 import AddressChip from "../../../components/AddressChip";
+import FileLink from "../../../components/FileLink";
 import { Loading, ErrorMessage } from "../../../components/State";
 import { TEXT } from "../strings";
 import "../../../forms/form-page.css";
@@ -24,6 +26,7 @@ import "./style.css";
 
 const P = TEXT.profile;
 const A = TEXT.availability;
+const L = TEXT.licence;
 
 // Shared profile fields with their API names. `address` is the postal
 // address.
@@ -100,6 +103,68 @@ function Availability({ me, onChanged }) {
         {saving ? A.working : unavailable ? A.makeAvailable : A.makeUnavailable}
       </Button>
       <ErrorMessage error={error} />
+    </Card>
+  );
+}
+
+// Saved on its own, so a profile with missing fields does not block it.
+function Licence({ me, onSaved }) {
+  const current = me.profile.licenseCertificate;
+  const [picked, setPicked] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [result, setResult] = useState(null);
+
+  async function save() {
+    setSaving(true);
+    setResult(null);
+    try {
+      await updateMyProfile({ licenseCertificate: picked });
+      setPicked(null);
+      setResult({ message: L.saved });
+      onSaved();
+    } catch (err) {
+      setResult({ error: readableError(err).message });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Card title={L.title}>
+      <p className="form-page__intro">{L.intro}</p>
+      <dl className="form-page__facts">
+        <dt>{L.current}</dt>
+        <dd>{current ? <FileLink file={current} /> : L.none}</dd>
+      </dl>
+      <CertificateField
+        id="licenseCertificate"
+        label={L.label}
+        value={picked}
+        onChange={(file) => {
+          setPicked(file);
+          setResult(null);
+        }}
+        onBusy={setBusy}
+        disabled={saving}
+      />
+      {picked && (
+        <div className="form-page__links">
+          <Button onClick={save} disabled={saving || busy}>
+            {saving ? L.saving : L.save}
+          </Button>
+        </div>
+      )}
+      {result && result.message && (
+        <p className="settings__saved" role="status">
+          {result.message}
+        </p>
+      )}
+      {result && result.error && (
+        <p className="settings__error" role="alert">
+          {result.error}
+        </p>
+      )}
     </Card>
   );
 }
@@ -249,6 +314,11 @@ export default function Settings() {
           {showAvailability && (
             <Availability me={me.data} onChanged={me.reload} />
           )}
+          <Licence
+            key={`licence-${me.data.address}`}
+            me={me.data}
+            onSaved={me.reload}
+          />
           <ProfileForm key={me.data.address} me={me.data} onSaved={me.reload} />
         </>
       )}

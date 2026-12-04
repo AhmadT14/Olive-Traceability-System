@@ -8,10 +8,9 @@ export const PAGE_SIZE = 20;
 // send everything without `limit`); `key` names the filters, and a new key
 // goes back to the first page. A null key skips loading.
 //
-// The routes can page on the server (`limit`, `offset`), but they send no
-// total, so the page could not say "Page 2 of 5". Until the backend sends
-// one (BACKEND_REQUESTS.md), the whole list is loaded: these admin lists
-// are short.
+// The routes can also page on the server (`limit`, `offset`, and `total` on
+// all but the role changes). The whole list is loaded for now: these admin
+// lists are short.
 export function usePagedList(load, key, size = PAGE_SIZE) {
   const [at, setAt] = useState({ key, page: 0 });
   // Forget the old page, so clearing the filters does not bring it back.

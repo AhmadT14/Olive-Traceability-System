@@ -11,8 +11,9 @@ import {
 import { forgetParticipant } from "./participants";
 
 // Signup. An application is { id, address, role, status, profile,
-// rejectionReason, reviewedBy, createdAt, reviewedAt }, with status
-// "pending", "approved" or "rejected".
+// licenseCertificate, rejectionReason, reviewedBy, createdAt, reviewedAt },
+// with status "pending", "approved" or "rejected". licenseCertificate is
+// { name, sha256 }, or null in old applications.
 
 function post(path, body) {
   return request(path, { method: "POST", body, auth: true });
@@ -24,7 +25,9 @@ export async function getMyApplication() {
   return request("/registration-applications/me", { auth: true });
 }
 
-// Body: { role, profile }, profile as in confirm-role-change (name required).
+// Body: { role, profile, licenseCertificate }, profile as in
+// confirm-role-change. licenseCertificate is { name, sha256 } of a PDF the
+// same wallet uploaded with uploadAttachment.
 // Returns { application }.
 export async function submitApplication(body) {
   if (USE_MOCKS) return submitApplicationMock(body);

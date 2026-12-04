@@ -24,6 +24,7 @@ export const TEXT = {
       name: "Participant",
       location: "Location",
       roles: "Roles",
+      licence: "Licence",
       availability: "Availability",
       actions: "Actions",
     },

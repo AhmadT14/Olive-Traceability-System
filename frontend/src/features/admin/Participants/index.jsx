@@ -6,6 +6,7 @@ import { roleLabel } from "../../../auth/roles";
 import Card from "../../../components/Card";
 import RefreshButton from "../../../components/RefreshButton";
 import Badge from "../../../components/Badge";
+import FileLink from "../../../components/FileLink";
 import Field from "../../../components/Field";
 import Table from "../../../components/Table";
 import { Loading, ErrorMessage } from "../../../components/State";
@@ -58,6 +59,12 @@ const COLUMNS = [
       ) : (
         T.available
       ),
+  },
+  {
+    key: "licence",
+    label: C.licence,
+    render: (p) =>
+      p.licenseCertificate ? <FileLink file={p.licenseCertificate} /> : "",
   },
   {
     key: "actions",

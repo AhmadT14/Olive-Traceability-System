@@ -1,9 +1,12 @@
 import { ApiError } from "../api/client";
+import { mockCaller } from "./auth";
+import { mockRoles } from "./participants";
 
 // Files uploaded in mock mode, by SHA-256. Kept in memory only (files are too
 // big for localStorage), so they are gone after a reload: a record then shows
 // its files as missing, like a backend that lost them.
 const files = new Map();
+const uploaders = new Map(); // sha256 -> wallet of the first upload
 const TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp"];
 
 async function sha256Of(blob) {
@@ -20,8 +23,18 @@ export async function uploadAttachmentMock(file) {
   if (!TYPES.includes(file.type)) {
     throw new ApiError(415, "unsupported file type");
   }
+  const caller = mockCaller();
+  if (file.type !== "application/pdf" && mockRoles(caller).length === 0) {
+    throw new ApiError(
+      403,
+      "a wallet without a role can only upload a PDF licence certificate",
+    );
+  }
   const sha256 = await sha256Of(file);
-  if (!files.has(sha256)) files.set(sha256, file);
+  if (!files.has(sha256)) {
+    files.set(sha256, file);
+    uploaders.set(sha256, caller);
+  }
   const stored = files.get(sha256);
   return {
     sha256,
@@ -29,6 +42,27 @@ export async function uploadAttachmentMock(file) {
     size: stored.size,
     fileName: stored.name,
   };
+}
+
+// The backend's checks of a `licenseCertificate` the caller sends.
+export function checkMockCertificate(certificate) {
+  if (!certificate || !certificate.name || !certificate.sha256) {
+    throw new ApiError(422, "invalid payload", {
+      formErrors: [],
+      fieldErrors: { licenseCertificate: ["Required"] },
+    });
+  }
+  const file = files.get(certificate.sha256);
+  if (!file) throw new ApiError(409, "licence certificate file is not stored");
+  if (file.type !== "application/pdf") {
+    throw new ApiError(400, "licence certificate must be a PDF");
+  }
+  if (uploaders.get(certificate.sha256) !== mockCaller()) {
+    throw new ApiError(
+      403,
+      "licence certificate was uploaded by another wallet",
+    );
+  }
 }
 
 export function mockAttachmentUrl(sha256) {

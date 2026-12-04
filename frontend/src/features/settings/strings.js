@@ -29,6 +29,17 @@ export const TEXT = {
       "While you are unavailable you are left out of destination lists, so nobody can send you a new batch. Batches already on the way to you still arrive, and you can confirm them.",
   },
 
+  licence: {
+    title: "Licence certificate",
+    intro: "The admin can see this file. A new PDF replaces the current one.",
+    current: "Current file",
+    none: "No file yet",
+    label: "New licence certificate",
+    save: "Save licence",
+    saving: "Saving",
+    saved: "Your licence certificate is saved.",
+  },
+
   profile: {
     title: "Profile",
     intro:

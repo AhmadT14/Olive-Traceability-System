@@ -7,6 +7,7 @@ import {
   changeText,
   requireAdmin,
 } from "./admin";
+import { checkMockCertificate } from "./attachments";
 import { mockCaller } from "./auth";
 import { maybeFailOnce, minedMockTx, prepareMockTx } from "./batches";
 import {
@@ -44,7 +45,7 @@ export async function myApplicationMock() {
 export async function submitApplicationMock(body) {
   await wait();
   const caller = mockCaller();
-  const { role, profile } = body || {};
+  const { role, profile, licenseCertificate } = body || {};
   // Every field and every details key of the role is required (API.md).
   const fieldErrors = PARTICIPANT_ROLES.includes(role)
     ? profileFieldErrors(profile, role)
@@ -60,6 +61,7 @@ export async function submitApplicationMock(body) {
   if (mockRoles(caller).includes(role)) {
     throw new ApiError(409, "wallet already has this role");
   }
+  checkMockCertificate(licenseCertificate);
   const list = mockApplications();
   if (list.some((a) => same(a.address, caller) && a.status === "pending")) {
     throw new ApiError(409, "an application is already pending for this wallet");
@@ -70,6 +72,7 @@ export async function submitApplicationMock(body) {
     role,
     status: "pending",
     profile,
+    licenseCertificate,
     rejectionReason: null,
     reviewedBy: null,
     createdAt: new Date().toISOString(),

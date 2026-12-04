@@ -14,6 +14,7 @@ import { PROFILE_DETAILS } from "../../../forms/profileFields";
 import Card from "../../../components/Card";
 import Field from "../../../components/Field";
 import Button from "../../../components/Button";
+import FileLink from "../../../components/FileLink";
 import ParticipantName from "../../../components/ParticipantName";
 import TxProgress from "../../../components/TxProgress";
 import { Loading, ErrorMessage } from "../../../components/State";
@@ -79,6 +80,16 @@ function Profile({ application }) {
       {details.map(([label, value]) => (
         <FactRow key={label} label={label} value={value} />
       ))}
+      <FactRow
+        label={T.licence}
+        value={
+          application.licenseCertificate ? (
+            <FileLink file={application.licenseCertificate} />
+          ) : (
+            T.none
+          )
+        }
+      />
       {application.reviewedBy && (
         <>
           <dt>{T.reviewedBy}</dt>

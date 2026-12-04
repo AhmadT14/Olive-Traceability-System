@@ -4,6 +4,7 @@ import {
   detailKeys,
   validateDetails,
 } from "../forms/profileFields";
+import { checkMockCertificate } from "./attachments";
 import { mockCaller } from "./auth";
 import { mockRoles, saveMockProfile, storedProfile } from "./participants";
 
@@ -40,6 +41,7 @@ function profileView(address) {
       location: profile.location ?? null,
       availability: profile.availability ?? null,
       details: profile.details ?? {},
+      licenseCertificate: profile.licenseCertificate ?? null,
     },
   };
 }
@@ -71,6 +73,9 @@ export async function updateMyProfileMock(body) {
   }
   if ("email" in fields && !EMAIL.test(fields.email)) {
     invalid("invalid payload", { email: ["Invalid email"] });
+  }
+  if ("licenseCertificate" in fields) {
+    checkMockCertificate(fields.licenseCertificate);
   }
 
   const updates = { ...fields };

@@ -13,14 +13,14 @@ import {
 } from "../mocks/batches";
 
 // { address, roles, profile: { name, contactPhone, email, address, location,
-// availability, details } }. 404 when the wallet has no profile.
+// availability, details, licenseCertificate } }. 404 when the wallet has no profile.
 export async function getMyProfile() {
   if (USE_MOCKS) return myProfileMock();
   return request("/me/profile", { auth: true });
 }
 
-// Body: any of name, contactPhone, email, address, location, details (at
-// least one). details is merged key by key. Returns the GET /me/profile shape.
+// Body: any of name, contactPhone, email, address, location, details,
+// licenseCertificate (at least one). details is merged key by key. Returns the GET /me/profile shape.
 export async function updateMyProfile(body) {
   const result = USE_MOCKS
     ? await updateMyProfileMock(body)

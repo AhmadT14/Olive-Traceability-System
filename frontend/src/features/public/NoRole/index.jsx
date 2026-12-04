@@ -7,6 +7,7 @@ import { useAsync } from "../../../hooks/useAsync";
 import { formatDay } from "../../../utils/format";
 import Card from "../../../components/Card";
 import Button from "../../../components/Button";
+import FileLink from "../../../components/FileLink";
 import { Loading, ErrorMessage } from "../../../components/State";
 import ApplyForm from "../../signup/ApplyForm";
 import { TEXT } from "../../signup/strings";
@@ -24,6 +25,14 @@ function Facts({ application }) {
       <dd>{roleLabel(application.role)}</dd>
       <dt>{S.sent}</dt>
       <dd>{formatDay(application.createdAt)}</dd>
+      {application.licenseCertificate && (
+        <>
+          <dt>{S.licence}</dt>
+          <dd>
+            <FileLink file={application.licenseCertificate} />
+          </dd>
+        </>
+      )}
       {application.reviewedAt && (
         <>
           <dt>{S.reviewed}</dt>
