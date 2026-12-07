@@ -1,13 +1,17 @@
 import { createHash } from "node:crypto";
 import * as attachmentRepository from "../db/repositories/attachment.repository.js";
-import { conflict } from "../errors.js";
+import { conflict, forbidden } from "../errors.js";
 
 const SHA256 = /^[0-9a-f]{64}$/;
 
-export async function requireStoredAttachments(record) {
+export async function requireOwnStoredAttachments(record, caller) {
+  const wallet = caller.toLowerCase();
   for (const { sha256 } of record.attachments ?? []) {
     const [stored] = await attachmentRepository.findInfo(sha256);
     if (!stored) throw conflict(`attachment file is not stored: ${sha256}`);
+    if (String(stored.uploadedBy).toLowerCase() !== wallet) {
+      throw forbidden(`attachment was uploaded by another wallet: ${sha256}`);
+    }
   }
 }
 

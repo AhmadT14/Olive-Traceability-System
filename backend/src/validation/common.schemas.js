@@ -4,6 +4,7 @@ import { z } from "zod";
 export const batchIdSchema = z
   .string()
   .trim()
+  .toUpperCase()
   .regex(
     /^[A-Z]{3}-\d{4}-[A-HJ-NP-Z2-9]{4}$/,
     "must be a batch id like NAB-2026-7K3Q",

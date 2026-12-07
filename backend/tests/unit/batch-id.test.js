@@ -10,12 +10,19 @@ test("a batch id has a place code, a year and four readable characters", () => {
   assert.equal(batchIdSchema.parse("  NAB-2026-7K3Q "), "NAB-2026-7K3Q");
 });
 
+test("a batch id typed in lower case is read in capitals", () => {
+  assert.equal(batchIdSchema.parse("nab-2026-7k3q"), "NAB-2026-7K3Q");
+  assert.equal(batchIdSchema.parse(" Nab-2026-7k3Q"), "NAB-2026-7K3Q");
+  assert.equal(parseBatchId("jen-2026-4mxp"), "JEN-2026-4MXP");
+});
+
 test("any other batch id is rejected", () => {
   for (const id of [
     "",
     "B1",
     "DEMO-01",
-    "nab-2026-7k3q",
+    "nab-2026-7k0q",
+    "nab-2026-7kiq",
     "NA-2026-7K3Q",
     "NABL-2026-7K3Q",
     "NAB-26-7K3Q",

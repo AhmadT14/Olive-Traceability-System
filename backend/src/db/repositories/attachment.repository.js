@@ -17,6 +17,7 @@ export function findInfo(sha256, exec = db) {
       contentType: attachments.contentType,
       sizeBytes: attachments.sizeBytes,
       fileName: attachments.fileName,
+      uploadedBy: attachments.uploadedBy,
       createdAt: attachments.createdAt,
     })
     .from(attachments)

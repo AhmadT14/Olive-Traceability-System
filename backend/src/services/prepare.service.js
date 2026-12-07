@@ -41,7 +41,7 @@ import {
 } from "../validation/transporter.schemas.js";
 import { sameAddress } from "../chain/addresses.js";
 import { batchExists } from "../chain/enums.js";
-import { requireStoredAttachments } from "./attachmentCheck.service.js";
+import { requireOwnStoredAttachments } from "./attachmentCheck.service.js";
 import { saveDraft } from "./drafts.js";
 import { prepareTransaction } from "./transaction.js";
 
@@ -130,7 +130,7 @@ export async function prepareBatch(user, body) {
       throw conflict("destination is marked unavailable");
     }
 
-    await requireStoredAttachments(record);
+    await requireOwnStoredAttachments(record, user.address);
     const dataHash = computeRecordHash("farm", record);
     const data = batchCustody.interface.encodeFunctionData("createBatch", [
       batchId,
@@ -217,7 +217,7 @@ async function prepareStageListing(user, body, spec) {
       throw conflict("destination is marked unavailable");
     }
 
-    await requireStoredAttachments(record);
+    await requireOwnStoredAttachments(record, user.address);
     const dataHash = computeRecordHash(spec.hashStage, record);
     const data = batchCustody.interface.encodeFunctionData("postForPickup", [
       batchId,
@@ -284,7 +284,7 @@ export async function prepareClaim(user, body) {
     const parsed = parseBody(schema, body);
 
     const { batchId: _batchId, ...record } = parsed;
-    await requireStoredAttachments(record);
+    await requireOwnStoredAttachments(record, user.address);
     const dataHash = computeRecordHash(`transporter_${productType}`, record);
     const data = batchCustody.interface.encodeFunctionData("claimBatch", [
       batchId,
@@ -363,7 +363,7 @@ export async function prepareHandover(user, body) {
     }
 
     const productType = batch.stage === "Farm" ? "olive" : "oil";
-    await requireStoredAttachments(record);
+    await requireOwnStoredAttachments(record, user.address);
     const dataHash = computeRecordHash(
       `transporter_${productType}_outgoing`,
       record,
@@ -430,7 +430,7 @@ export async function prepareReceipt(user, body) {
     );
     const { batchId: _batchId, ...record } = parsed;
 
-    await requireStoredAttachments(record);
+    await requireOwnStoredAttachments(record, user.address);
     const dataHash = computeRecordHash(receipt.hashStage, record);
     const data = batchCustody.interface.encodeFunctionData("confirmReceipt", [
       batchId,

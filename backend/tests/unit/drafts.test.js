@@ -192,7 +192,8 @@ describe("prepare routes check attachment files", () => {
     );
 
   test("409 and no draft when a file is not stored", async () => {
-    files.findInfo = async (sha256) => (sha256 === A ? [{ sha256 }] : []);
+    files.findInfo = async (sha256) =>
+      sha256 === A ? [{ sha256, uploadedBy: FARMER.toLowerCase() }] : [];
     await assert.rejects(prepare(), {
       status: 409,
       message: `attachment file is not stored: ${B}`,
@@ -200,8 +201,21 @@ describe("prepare routes check attachment files", () => {
     assert.deepEqual(calls, []);
   });
 
-  test("prepares when every file is stored", async () => {
-    files.findInfo = async (sha256) => [{ sha256 }];
+  test("403 and no draft when a file was uploaded by another wallet", async () => {
+    files.findInfo = async (sha256) => [
+      { sha256, uploadedBy: sha256 === A ? FARMER.toLowerCase() : MILL },
+    ];
+    await assert.rejects(prepare(), {
+      status: 403,
+      message: `attachment was uploaded by another wallet: ${B}`,
+    });
+    assert.deepEqual(calls, []);
+  });
+
+  test("prepares when the caller uploaded every file, whatever the letter case", async () => {
+    files.findInfo = async (sha256) => [
+      { sha256, uploadedBy: sha256 === A ? FARMER.toLowerCase() : FARMER },
+    ];
     const { dataHash } = await prepare();
     assert.notEqual(dataHash, farmHash);
     assert.deepEqual(names(), ["draft.insert"]);
