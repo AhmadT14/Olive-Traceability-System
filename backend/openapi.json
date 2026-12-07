@@ -526,8 +526,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 64
+              "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
             }
           }
         ],
@@ -608,8 +607,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 64
+              "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
             }
           }
         ],
@@ -766,8 +764,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 64
+              "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
             }
           }
         ],
@@ -1147,8 +1144,7 @@
                     "type": "array",
                     "items": {
                       "type": "string",
-                      "minLength": 1,
-                      "maxLength": 64
+                      "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
                     }
                   }
                 },
@@ -1318,8 +1314,7 @@
                 "properties": {
                   "batchId": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
+                    "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
                   },
                   "destinationAddress": {
                     "type": "string",
@@ -1524,8 +1519,7 @@
                   },
                   "batchId": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
+                    "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
                   },
                   "harvest_date": {
                     "type": "string",
@@ -1943,8 +1937,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 64
+              "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
             }
           }
         ],
@@ -2048,8 +2041,7 @@
                 "properties": {
                   "batchId": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
+                    "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
                   },
                   "destinationAddress": {
                     "type": "string",
@@ -2230,8 +2222,7 @@
                 "properties": {
                   "batchId": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
+                    "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
                   },
                   "destinationAddress": {
                     "type": "string",
@@ -2408,8 +2399,7 @@
                 "properties": {
                   "batchId": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
+                    "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
                   },
                   "destinationAddress": {
                     "type": "string",
@@ -2581,8 +2571,7 @@
                 "properties": {
                   "batchId": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
+                    "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
                   },
                   "destinationAddress": {
                     "type": "string",
@@ -2752,8 +2741,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 64
+              "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
             }
           }
         ],
@@ -2899,8 +2887,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 64
+              "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
             }
           }
         ],
@@ -3042,8 +3029,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 64
+              "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
             }
           }
         ],
@@ -3180,8 +3166,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 64
+              "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
             }
           }
         ],
@@ -4231,8 +4216,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 64
+              "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
             }
           }
         ],
@@ -4339,8 +4323,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 64
+              "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
             }
           }
         ],
@@ -4615,8 +4598,7 @@
                       },
                       "batchId": {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 64
+                        "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
                       }
                     },
                     "required": [
@@ -4680,8 +4662,7 @@
                       },
                       "batchId": {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 64
+                        "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
                       }
                     },
                     "required": [
@@ -4810,8 +4791,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 64
+              "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
             }
           }
         ],
@@ -5096,8 +5076,7 @@
                       },
                       "batchId": {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 64
+                        "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
                       },
                       "targetAddress": {
                         "type": "string",
@@ -5177,8 +5156,7 @@
                       },
                       "batchId": {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 64
+                        "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
                       },
                       "targetAddress": {
                         "type": "string",
@@ -5315,8 +5293,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 64
+              "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
             }
           }
         ],
@@ -5605,8 +5582,7 @@
                       },
                       "batchId": {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 64
+                        "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
                       }
                     },
                     "required": [
@@ -5668,8 +5644,7 @@
                       },
                       "batchId": {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 64
+                        "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
                       }
                     },
                     "required": [
@@ -5726,8 +5701,7 @@
                       },
                       "batchId": {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 64
+                        "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
                       }
                     },
                     "required": [
@@ -5783,8 +5757,7 @@
                       },
                       "batchId": {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 64
+                        "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
                       }
                     },
                     "required": [
@@ -5837,8 +5810,7 @@
                       },
                       "batchId": {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 64
+                        "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
                       }
                     },
                     "required": [
@@ -5956,8 +5928,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 64
+              "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
             }
           }
         ],
@@ -6094,8 +6065,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 64
+              "pattern": "^[A-Z]{3}-\\d{4}-[A-HJ-NP-Z2-9]{4}$"
             }
           }
         ],

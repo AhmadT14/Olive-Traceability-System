@@ -45,7 +45,7 @@ beforeEach(() => {
     events: [
       {
         name: "BatchCreated",
-        topics: ["0x", id("B1")],
+        topics: ["0x", id("NAB-2026-7K3Q")],
         args: { harvestDataHash: computeRecordHash("farm", record) },
       },
     ],
@@ -58,7 +58,7 @@ beforeEach(() => {
 });
 
 const run = async () => {
-  const result = await verifyBatch("B1");
+  const result = await verifyBatch("NAB-2026-7K3Q");
   return {
     overall: result.integrityStatus,
     status: result.events[0].integrity.status,
@@ -121,5 +121,5 @@ test("a failed file lookup is a 500", async () => {
   files.findBySha256 = async () => {
     throw new Error("db down");
   };
-  await assert.rejects(verifyBatch("B1"), { status: 500 });
+  await assert.rejects(verifyBatch("NAB-2026-7K3Q"), { status: 500 });
 });

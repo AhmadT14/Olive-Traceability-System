@@ -243,20 +243,28 @@ on a real network.
 
 #### Demo batches
 
-`demo-seed` creates batches `DEMO-01` to `DEMO-26` through the API, so each one
-has its records in the database and its hashes on chain. Each batch is stopped
-at a different point of the journey, so every role's inbox has something in
-each section: listed, reserved, picked up, waiting for confirmation, held, and
-delivered to the retailer. `DEMO-11` has the fullest history: released
-reservations and delivery delays. Two batches show the failure cases, made
-directly in PostgreSQL: in `DEMO-22` the mill record is changed after mining
-(`mismatch`), and in `DEMO-23` the oil pickup to the exporter is mined but its
-record is never saved.
+`demo-seed` creates 27 batches through the API, so each one has its records in
+the database and its hashes on chain. Their IDs have the same form as the ones
+the app makes (see Batch IDs in `API.md`): the first three letters of the farm's
+place, the harvest year and four fixed characters, for example `NAB-2026-H4TX`
+for a farm in Nablus. Each batch is stopped at a different point of the journey,
+so every role's inbox has something in each section: listed, reserved, picked
+up, waiting for confirmation, held, and delivered to the retailer.
 
-`DEMO-24` to `DEMO-26` are created by an Arabic farm (account 10, approved
+| Batch           | What it shows                                                                         |
+| --------------- | ------------------------------------------------------------------------------------- |
+| `NAB-2026-7K3Q` | The example on the landing page: farm to Green Table Market, all verified, no quantity differences |
+| `NAB-2026-H4TX` | Listed by the farm, waiting for a transporter                                         |
+| `RAM-2026-D3NQ` | The fullest history: released reservations and delivery delays                      |
+| `SAL-2026-J6HX` | `mismatch`: the mill record is changed in PostgreSQL after mining                     |
+| `RAM-2026-U2VM` | The oil pickup to the exporter is mined but its record is never saved                 |
+| `OLV-2026-A9TR`, `OLV-2026-W5NG`, `OLV-2026-C3ZL` | Made by the Arabic farm (below)                     |
+
+The three `OLV-` batches are created by an Arabic farm (account 10, approved
 through its application) and every text field in their records is in Arabic;
-batch IDs, numbers and dates stay in Latin characters. Account 10 gets ETH from
-the admin for gas.
+batch IDs, numbers and dates stay in Latin characters. Their place is written in
+Arabic, so they get `OLV`, the prefix the app uses when the place has no Latin
+letters. Account 10 gets ETH from the admin for gas.
 
 The seed also files registration applications, each with a PDF licence
 certificate: account 8 (pending, MILL), account 9 (rejected, STORAGE), and two
@@ -359,11 +367,11 @@ It talks to the API (`API_URL`, default `http://localhost:3000`) and Anvil (`RPC
 With the stack running:
 
 ```sh
-curl -s http://localhost:3000/batches/DEMO-01/chain
+curl -s http://localhost:3000/batches/NAB-2026-H4TX/chain
 curl -s http://localhost:3000/participants/0x70997970C51812dc3A010C7d01b50e0d17dc79C8/roles
 ```
 
-The first should show `DEMO-01` as `Listed` at stage `Farm`, waiting for a transporter; the second should list the `FARMER` role.
+The first should show `NAB-2026-H4TX` as `Listed` at stage `Farm`, waiting for a transporter; the second should list the `FARMER` role.
 
 The demo uses publicly known Anvil development keys and is strictly for a local chain. Never fund or use those keys on a public or production network.
 

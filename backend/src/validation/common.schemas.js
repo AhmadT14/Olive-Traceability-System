@@ -1,7 +1,13 @@
 import { isAddress } from "ethers";
 import { z } from "zod";
 
-export const batchIdSchema = z.string().trim().min(1).max(64);
+export const batchIdSchema = z
+  .string()
+  .trim()
+  .regex(
+    /^[A-Z]{3}-\d{4}-[A-HJ-NP-Z2-9]{4}$/,
+    "must be a batch id like NAB-2026-7K3Q",
+  );
 export const txHashSchema = z
   .string()
   .regex(/^0x[0-9a-fA-F]{64}$/, "must be a tx hash")
@@ -11,7 +17,6 @@ export const addressSchema = z
   .regex(/^0x[0-9a-fA-F]{40}$/, "must be a 0x address");
 // ethers' isAddress is stricter than the regex above (checks the EIP-55
 // checksum for mixed-case input), which is what auth and the participant
-// lookup used before this schema layer existed.
 export const walletAddressSchema = z
   .string()
   .refine(isAddress, "must be a valid wallet address");

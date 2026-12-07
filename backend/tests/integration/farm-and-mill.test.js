@@ -15,7 +15,7 @@ import { addParticipant, fakeChain, newAddress } from "./chain.js";
 
 const request = useApp();
 
-const BATCH = "B-INT-1";
+const BATCH = "JEN-2026-4MXP";
 const FARMER = newAddress();
 const MILL = newAddress();
 const STORAGE = newAddress();

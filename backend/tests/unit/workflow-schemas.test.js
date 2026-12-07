@@ -33,14 +33,14 @@ import {
 
 const wallet = "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC";
 const TX = `0x${"a".repeat(64)}`;
-const route = { batchId: "B1", destinationAddress: wallet };
+const route = { batchId: "NAB-2026-7K3Q", destinationAddress: wallet };
 
 const forms = [
   ["farm prepare", farmPreparationSchema, { ...route, ...FARM_RECORD }],
   [
     "farm save",
     createBatchSchema,
-    { batchId: "B1", txHash: TX, ...FARM_RECORD },
+    { batchId: "NAB-2026-7K3Q", txHash: TX, ...FARM_RECORD },
   ],
   ["mill listing", millListingSchema, { ...route, ...MILL_LISTING }],
   ["storage listing", storageListingSchema, { ...route, ...STORAGE_LISTING }],
@@ -62,18 +62,22 @@ const forms = [
   [
     "olive pickup",
     prepareOlivePickupSchema,
-    { batchId: "B1", ...OLIVE_PICKUP },
+    { batchId: "NAB-2026-7K3Q", ...OLIVE_PICKUP },
   ],
-  ["oil pickup", prepareOilPickupSchema, { batchId: "B1", ...OIL_PICKUP }],
+  [
+    "oil pickup",
+    prepareOilPickupSchema,
+    { batchId: "NAB-2026-7K3Q", ...OIL_PICKUP },
+  ],
   [
     "olive delivery",
     prepareOliveDeliverySchema,
-    { batchId: "B1", targetAddress: wallet, ...OLIVE_DELIVERY },
+    { batchId: "NAB-2026-7K3Q", targetAddress: wallet, ...OLIVE_DELIVERY },
   ],
   [
     "oil delivery",
     prepareOilDeliverySchema,
-    { batchId: "B1", targetAddress: wallet, ...OIL_DELIVERY },
+    { batchId: "NAB-2026-7K3Q", targetAddress: wallet, ...OIL_DELIVERY },
   ],
 ];
 
@@ -137,7 +141,11 @@ test("quantities must be numbers greater than 0", () => {
 });
 
 test("a delay needs its reason and location", () => {
-  const delivery = { batchId: "B1", targetAddress: wallet, ...OIL_DELIVERY };
+  const delivery = {
+    batchId: "NAB-2026-7K3Q",
+    targetAddress: wallet,
+    ...OIL_DELIVERY,
+  };
   const save = { txHash: TX, ...OIL_DELIVERY };
   for (const schema of [prepareOilDeliverySchema, oilDeliverySchema]) {
     const base = schema === oilDeliverySchema ? save : delivery;

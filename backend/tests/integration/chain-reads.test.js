@@ -39,7 +39,7 @@ const createdEvent = {
   txHash: TX,
   blockNumber: 7,
   args: {
-    batchId: id("B1"),
+    batchId: id("NAB-2026-7K3Q"),
     farmer: FARMER,
     destinationAddress: MILL,
     harvestDataHash: computeRecordHash("farm", record),
@@ -48,7 +48,7 @@ const createdEvent = {
 const storeDetails = (details) =>
   db.insert(batchEvents).values({
     eventTxHash: TX,
-    batchId: "B1",
+    batchId: "NAB-2026-7K3Q",
     contractEvent: "BatchCreated",
     detailsType: "farm",
     payloadVersion: 1,
@@ -56,7 +56,7 @@ const storeDetails = (details) =>
   });
 
 beforeEach(async () => {
-  await db.insert(batches).values({ batchId: "B1" });
+  await db.insert(batches).values({ batchId: "NAB-2026-7K3Q" });
   await storeDetails(record);
   await db.insert(participants).values({ walletAddress: FARMER.toLowerCase() });
   await db.insert(participantProfiles).values({
@@ -70,21 +70,27 @@ beforeEach(async () => {
   decodeCustodyTx.mockResolvedValue({
     success: true,
     blockNumber: 7,
-    events: [{ ...createdEvent, topics: ["0x", id("B1")] }],
+    events: [{ ...createdEvent, topics: ["0x", id("NAB-2026-7K3Q")] }],
   });
 });
 
 describe("GET /batches/:id/chain", () => {
   it("returns the contract state with the batch id", async () => {
-    const { status, body } = await request("GET", "/batches/B1/chain");
+    const { status, body } = await request(
+      "GET",
+      "/batches/NAB-2026-7K3Q/chain",
+    );
     expect(status).toBe(200);
-    expect(body).toEqual({ batchId: "B1", ...listedBatch });
-    expect(getBatch).toHaveBeenCalledWith("B1");
+    expect(body).toEqual({ batchId: "NAB-2026-7K3Q", ...listedBatch });
+    expect(getBatch).toHaveBeenCalledWith("NAB-2026-7K3Q");
   });
 
   it("answers 404 for a batch that is not on chain", async () => {
     getBatch.mockResolvedValue({ ...listedBatch, status: "None" });
-    const { status, body } = await request("GET", "/batches/B1/chain");
+    const { status, body } = await request(
+      "GET",
+      "/batches/NAB-2026-7K3Q/chain",
+    );
     expect(status).toBe(404);
     expect(body.error).toBe("batch not found on chain");
   });
@@ -98,7 +104,10 @@ describe("GET /batches/:id/chain", () => {
 
   it("answers 500 without details when the chain read fails", async () => {
     getBatch.mockRejectedValue(new Error("rpc down at 10.0.0.5"));
-    const { status, body } = await request("GET", "/batches/B1/chain");
+    const { status, body } = await request(
+      "GET",
+      "/batches/NAB-2026-7K3Q/chain",
+    );
     expect(status).toBe(500);
     expect(body).toEqual({ error: "chain read failed" });
   });
@@ -106,9 +115,12 @@ describe("GET /batches/:id/chain", () => {
 
 describe("GET /batches/:id/history", () => {
   it("joins chain events with stored details and facility names", async () => {
-    const { status, body } = await request("GET", "/batches/B1/history");
+    const { status, body } = await request(
+      "GET",
+      "/batches/NAB-2026-7K3Q/history",
+    );
     expect(status).toBe(200);
-    expect(body.batchId).toBe("B1");
+    expect(body.batchId).toBe("NAB-2026-7K3Q");
     expect(body.events).toHaveLength(1);
     expect(body.events[0].details).toMatchObject({
       type: "farm",
@@ -122,13 +134,16 @@ describe("GET /batches/:id/history", () => {
 
   it("shows an event without stored details as null details", async () => {
     await db.delete(batchEvents);
-    const { body } = await request("GET", "/batches/B1/history");
+    const { body } = await request("GET", "/batches/NAB-2026-7K3Q/history");
     expect(body.events[0].details).toBeNull();
   });
 
   it("answers 404 for a batch with no events", async () => {
     getBatchHistory.mockResolvedValue([]);
-    const { status, body } = await request("GET", "/batches/B1/history");
+    const { status, body } = await request(
+      "GET",
+      "/batches/NAB-2026-7K3Q/history",
+    );
     expect(status).toBe(404);
     expect(body.error).toBe("no events found for this batch");
   });
@@ -136,10 +151,13 @@ describe("GET /batches/:id/history", () => {
 
 describe("GET /batches/:id/verify", () => {
   it("verifies a stored record against the mined hash", async () => {
-    const { status, body } = await request("GET", "/batches/B1/verify");
+    const { status, body } = await request(
+      "GET",
+      "/batches/NAB-2026-7K3Q/verify",
+    );
     expect(status).toBe(200);
     expect(body.integrityStatus).toBe("verified");
-    expect(body.batch).toEqual({ batchId: "B1", ...listedBatch });
+    expect(body.batch).toEqual({ batchId: "NAB-2026-7K3Q", ...listedBatch });
     expect(body.events[0].integrity).toEqual({
       status: "verified",
       onChainHash: createdEvent.args.harvestDataHash,
@@ -150,7 +168,10 @@ describe("GET /batches/:id/verify", () => {
   it("reports a changed record as a mismatch", async () => {
     await db.delete(batchEvents);
     await storeDetails({ ...record, location: "Jenin" });
-    const { status, body } = await request("GET", "/batches/B1/verify");
+    const { status, body } = await request(
+      "GET",
+      "/batches/NAB-2026-7K3Q/verify",
+    );
     expect(status).toBe(200);
     expect(body.integrityStatus).toBe("mismatch");
     expect(body.events[0].integrity.status).toBe("hash_mismatch");
@@ -158,7 +179,7 @@ describe("GET /batches/:id/verify", () => {
 
   it("answers 404 for an unknown batch", async () => {
     getBatch.mockResolvedValue({ ...listedBatch, status: "None" });
-    const { status } = await request("GET", "/batches/B1/verify");
+    const { status } = await request("GET", "/batches/NAB-2026-7K3Q/verify");
     expect(status).toBe(404);
   });
 });

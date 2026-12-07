@@ -36,7 +36,7 @@ test("dateSchema accepts real YYYY-MM-DD dates only", () => {
 test("every hashed date field uses the date format", () => {
   const farm = {
     txHash: `0x${"a".repeat(64)}`,
-    batchId: "B1",
+    batchId: "NAB-2026-7K3Q",
     ...FARM_RECORD,
   };
   assert.ok(createBatchSchema.safeParse(farm).success);
@@ -47,7 +47,7 @@ test("every hashed date field uses the date format", () => {
   );
 
   const route = {
-    batchId: "B1",
+    batchId: "NAB-2026-7K3Q",
     destinationAddress: `0x${"1".repeat(40)}`,
   };
   const mill = { ...route, ...MILL_LISTING };

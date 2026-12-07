@@ -36,7 +36,7 @@ section("attachments", async () => {
   );
 
   const missing = await call("FARMER", "POST", "/batches/prepare", {
-    batchId: `${batchId}-NOFILE`,
+    batchId: newBatchId(),
     destinationAddress: address("MILL"),
     harvest_date: "2026-10-01",
     location: "Nablus",

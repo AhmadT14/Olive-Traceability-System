@@ -18,6 +18,8 @@ Authorization: Bearer <token>
 
 The API returns JSON. Errors always use the same envelope: `{ "error": "<message>" }`, plus `details` (Zod's `flatten()` output) when a request field failed validation. Status codes are `400` for a malformed request (invalid JSON, unknown path, bad path/query parameter, or a missing body), `422` for a well-formed JSON body that fails its field schema, `401` for missing or invalid authentication, `403` for a role or caller permission failure, `404` for a missing chain record, `409` for a conflict with the current workflow state, `500` for a chain or database failure, `503` (`chain unavailable`) when login or `/auth/me` cannot read the chain, `503` (`session store unavailable`) when the auth routes or a Bearer route cannot reach Redis, and `429` (`too many requests; try again in a minute`) when `/auth/nonce` or `/auth/login` is called more than 20 times a minute from one IP address (each route counts separately; the `RateLimit` and `RateLimit-Policy` headers show the remaining allowance). Every response carries an `X-Request-Id` header; a client may send its own (letters, digits, `-` and `_`, up to 64 characters), and the backend logs it with any server error, so quote it when reporting a problem. Responses are also validated against a schema before they are sent; a mismatch is a server bug and returns a generic `500`.
 
+Batch IDs: every batch ID, in a path (`/batches/:id/...`) or in a body (`batchId`, `batchIds`), must have the form `NAB-2026-7K3Q`: three capital letters for the farm's place, the four-digit harvest year, and four characters from `A`-`Z` and `2`-`9` except `I` and `O` (no `0`, `1`, `I` or `O`, so the code reads easily off a label). Spaces around it are ignored; letter case is not, so `nab-2026-7k3q` is rejected. A malformed ID is a `400` (`invalid batch id`) in a path and in `prepare-claim`, `prepare-handover` and `prepare-receipt`, and a `422` (`invalid payload`) in the other bodies, such as `POST /batches/prepare` and the listing routes.
+
 Paging: `GET /batches`, `GET /admin/delays`, `GET /transporter-jobs` (every variant), `GET /me/batches/created`, `GET /me/batches/received`, `GET /me/pending`, `GET /admin/participants`, `GET /admin/participants/:address/events`, `GET /admin/role-changes` and `GET /admin/registration-applications` accept optional `limit` (an integer from 1 to 100) and `offset` (an integer from 0, default 0) query parameters. Without `limit` the whole list is returned, as before. Every paged answer also carries `total`, the number of matches before paging, so a client can show "page 2 of 5" without loading the whole list. Any other value is a `400` (`limit must be an integer from 1 to 100` or `offset must be a non-negative integer`).
 
 CORS is off by default, which is all a same-origin setup needs (the Vite dev proxy, or the frontend and the API behind one domain). To serve the frontend from another origin, set `CORS_ORIGIN` to that origin, or to several separated by commas (for example `CORS_ORIGIN=https://olive.example,http://localhost:5173`). Only the listed origins get CORS headers; preflight requests are answered, and `X-Request-Id` is exposed to the browser.
@@ -278,7 +280,7 @@ curl -X POST http://localhost:3000/auth/nonce \
 Then call a protected endpoint with the resulting token:
 
 ```sh
-curl http://localhost:3000/batches/DEMO-05/destinations \
+curl http://localhost:3000/batches/RAM-2026-Q2LF/destinations \
   -H 'Authorization: Bearer <token>'
 ```
 

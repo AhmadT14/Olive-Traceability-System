@@ -106,7 +106,7 @@ describe("prepare routes save a draft", () => {
   test("the farm prepare saves the hashed record for the caller", async () => {
     const result = await prepareBatch(
       { address: FARMER },
-      { batchId: "B9", destinationAddress: MILL, ...farmRecord },
+      { batchId: "SAL-2026-2WCE", destinationAddress: MILL, ...farmRecord },
     );
 
     assert.equal(result.dataHash, farmHash);
@@ -115,7 +115,7 @@ describe("prepare routes save a draft", () => {
         "draft.insert",
         {
           walletAddress: FARMER.toLowerCase(),
-          batchId: "B9",
+          batchId: "SAL-2026-2WCE",
           detailsType: "farm",
           payload: farmRecord,
           dataHash: farmHash,
@@ -136,7 +136,7 @@ describe("prepare routes save a draft", () => {
 
     await prepareListing(
       { address: MILL },
-      { batchId: "B9", destinationAddress: OTHER, ...MILL_LISTING },
+      { batchId: "SAL-2026-2WCE", destinationAddress: OTHER, ...MILL_LISTING },
     );
 
     const [[, draft]] = calls;
@@ -153,7 +153,7 @@ describe("prepare routes save a draft", () => {
     await assert.rejects(
       prepareBatch(
         { address: FARMER },
-        { batchId: "B9", destinationAddress: MILL, ...farmRecord },
+        { batchId: "SAL-2026-2WCE", destinationAddress: MILL, ...farmRecord },
       ),
       { status: 500, message: "draft save failed" },
     );
@@ -167,7 +167,7 @@ describe("prepare routes save a draft", () => {
     await assert.rejects(
       prepareBatch(
         { address: FARMER },
-        { batchId: "B9", destinationAddress: MILL, ...farmRecord },
+        { batchId: "SAL-2026-2WCE", destinationAddress: MILL, ...farmRecord },
       ),
     );
     assert.deepEqual(calls, []);
@@ -181,7 +181,7 @@ describe("prepare routes check attachment files", () => {
     prepareBatch(
       { address: FARMER },
       {
-        batchId: "B9",
+        batchId: "SAL-2026-2WCE",
         destinationAddress: MILL,
         ...farmRecord,
         attachments: [
@@ -221,7 +221,7 @@ describe("save routes confirm the draft", () => {
     events: [
       {
         name: "BatchCreated",
-        topics: ["0x", id("B9")],
+        topics: ["0x", id("SAL-2026-2WCE")],
         args: {
           farmer: FARMER,
           destinationAddress: MILL,
@@ -233,7 +233,7 @@ describe("save routes confirm the draft", () => {
   const saveFarm = () =>
     recordFarmBatch(
       { address: FARMER },
-      { txHash: TX, batchId: "B9", ...farmRecord },
+      { txHash: TX, batchId: "SAL-2026-2WCE", ...farmRecord },
     );
 
   beforeEach(() => {
@@ -246,7 +246,10 @@ describe("save routes confirm the draft", () => {
       return [{ id: 7, walletAddress: FARMER.toLowerCase() }];
     };
 
-    assert.deepEqual(await saveFarm(), { batchId: "B9", txHash: TX });
+    assert.deepEqual(await saveFarm(), {
+      batchId: "SAL-2026-2WCE",
+      txHash: TX,
+    });
     assert.deepEqual(names(), [
       "batch.insert",
       "event.insert",
@@ -254,7 +257,12 @@ describe("save routes confirm the draft", () => {
       "draft.find",
       "draft.resolve",
     ]);
-    assert.deepEqual(calls.at(-2), ["draft.find", "B9", farmHash, EXEC]);
+    assert.deepEqual(calls.at(-2), [
+      "draft.find",
+      "SAL-2026-2WCE",
+      farmHash,
+      EXEC,
+    ]);
     assert.deepEqual(calls.at(-1), [
       "draft.resolve",
       7,
@@ -287,7 +295,7 @@ describe("save routes confirm the draft", () => {
     await assert.rejects(
       recordFarmBatch(
         { address: OTHER },
-        { txHash: TX, batchId: "B9", ...farmRecord },
+        { txHash: TX, batchId: "SAL-2026-2WCE", ...farmRecord },
       ),
       { status: 403, message: "batch transaction was not submitted by caller" },
     );
@@ -309,7 +317,7 @@ test("the handover save takes the target from the mined event", async () => {
     events: [
       {
         name: "HandoverInitiated",
-        topics: ["0x", id("B9")],
+        topics: ["0x", id("SAL-2026-2WCE")],
         args: {
           currentCustodian: TRANSPORTER,
           targetAddress: MILL,
@@ -319,20 +327,24 @@ test("the handover save takes the target from the mined event", async () => {
     ],
   });
 
-  const result = await handoverBatch({ address: TRANSPORTER }, "B9", {
-    txHash: TX,
-    ...record,
-  });
+  const result = await handoverBatch(
+    { address: TRANSPORTER },
+    "SAL-2026-2WCE",
+    {
+      txHash: TX,
+      ...record,
+    },
+  );
 
   assert.deepEqual(result, {
-    batchId: "B9",
+    batchId: "SAL-2026-2WCE",
     txHash: TX,
     targetAddress: MILL,
     productType: "olive",
   });
   assert.deepEqual(calls[0], [
     "job.findClaimedForHandover",
-    "B9",
+    "SAL-2026-2WCE",
     TRANSPORTER.toLowerCase(),
     MILL.toLowerCase(),
   ]);
