@@ -1,5 +1,6 @@
 const SIGNALS = ["SIGTERM", "SIGINT"];
 
+// Creates a one-time shutdown that runs each step, forcing exit after a timeout.
 function createShutdown({
   steps,
   timeoutMs,
@@ -30,6 +31,7 @@ function createShutdown({
   };
 }
 
+// Runs the shutdown on SIGTERM or SIGINT.
 export function shutdownOnSignals(options, target = process) {
   const shutdown = createShutdown(options);
   for (const signal of SIGNALS) target.once(signal, shutdown);

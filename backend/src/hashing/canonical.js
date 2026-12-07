@@ -11,6 +11,7 @@ const DECIMAL_FIELDS = new Set([
   "output_quantity",
 ]);
 
+// Formats a numeric value with two decimals, or returns the trimmed text.
 function normalizeDecimal(value) {
   const trimmed = String(value).trim();
   if (trimmed === "") return "";
@@ -19,6 +20,7 @@ function normalizeDecimal(value) {
   return Number.isFinite(num) ? num.toFixed(2) : trimmed;
 }
 
+// Normalizes a field value to the string form used in hashing.
 export function normalizeValue(field, value) {
   if (value === null || value === undefined) return "";
   if (value instanceof Date) return value.toISOString().slice(0, 10);
@@ -26,6 +28,7 @@ export function normalizeValue(field, value) {
   return String(value).trim();
 }
 
+// Turns attachments into sorted [sha256, name] pairs.
 function canonicalAttachments(attachments) {
   if (attachments === null || attachments === undefined) return [];
   if (!Array.isArray(attachments)) return [["", String(attachments)]];
@@ -41,6 +44,7 @@ function canonicalAttachments(attachments) {
     });
 }
 
+// Builds the ordered list of normalized values hashed for a stage.
 export function canonicalValues(stageKey, record) {
   const fields = HASH_FIELDS[stageKey];
   if (!fields) {
@@ -55,6 +59,7 @@ export function canonicalValues(stageKey, record) {
   return attachments.length === 0 ? values : [...values, attachments];
 }
 
+// Computes the keccak256 hash of a record's canonical values.
 export function computeRecordHash(stageKey, record) {
   const values = canonicalValues(stageKey, record);
   return keccak256(toUtf8Bytes(JSON.stringify(values)));

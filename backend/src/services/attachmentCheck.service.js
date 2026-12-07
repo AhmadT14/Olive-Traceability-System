@@ -4,6 +4,7 @@ import { conflict, forbidden } from "../errors.js";
 
 const SHA256 = /^[0-9a-f]{64}$/;
 
+// Requires every attachment of a record to be stored and uploaded by the caller.
 export async function requireOwnStoredAttachments(record, caller) {
   const wallet = caller.toLowerCase();
   for (const { sha256 } of record.attachments ?? []) {
@@ -15,6 +16,7 @@ export async function requireOwnStoredAttachments(record, caller) {
   }
 }
 
+// Rehashes a stored file and reports it as verified, mismatch or missing.
 async function checkFile(sha256) {
   if (!SHA256.test(sha256)) return "missing";
   const [file] = await attachmentRepository.findBySha256(sha256);
@@ -23,9 +25,11 @@ async function checkFile(sha256) {
   return actual === sha256 ? "verified" : "mismatch";
 }
 
+// Creates a checker that reports each attachment's status, checking each file once.
 export function createAttachmentChecker() {
   const results = new Map();
 
+  // Returns the name, hash and status of each attachment of a record.
   return async function checkAttachments(record) {
     const list = Array.isArray(record?.attachments) ? record.attachments : [];
     const checked = [];

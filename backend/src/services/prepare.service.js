@@ -96,6 +96,7 @@ const LISTINGS = {
   },
 };
 
+// Checks a farmer's new batch, hashes its record and returns an unsigned createBatch transaction.
 export async function prepareBatch(user, body) {
   const {
     batchId,
@@ -158,22 +159,27 @@ export async function prepareBatch(user, body) {
   }
 }
 
+// Prepares a mill's postForPickup transaction.
 export function prepareListing(user, body) {
   return prepareStageListing(user, body, LISTINGS.mill);
 }
 
+// Prepares a storage facility's postForPickup transaction.
 export function prepareStorageListing(user, body) {
   return prepareStageListing(user, body, LISTINGS.storage);
 }
 
+// Prepares an exporter's postForPickup transaction.
 export function prepareExporterListing(user, body) {
   return prepareStageListing(user, body, LISTINGS.exporter);
 }
 
+// Prepares an importer's postForPickup transaction.
 export function prepareImporterListing(user, body) {
   return prepareStageListing(user, body, LISTINGS.importer);
 }
 
+// Checks a facility listing, hashes its record and returns an unsigned postForPickup transaction.
 async function prepareStageListing(user, body, spec) {
   const {
     batchId,
@@ -245,6 +251,7 @@ async function prepareStageListing(user, body, spec) {
   }
 }
 
+// Checks a transporter's pickup, hashes its record and returns an unsigned claimBatch transaction.
 export async function prepareClaim(user, body) {
   const batchId = parseBatchIdFromBody(body);
 
@@ -316,6 +323,7 @@ export async function prepareClaim(user, body) {
   }
 }
 
+// Checks a transporter's delivery, hashes its record and returns an unsigned initiateHandover transaction.
 export async function prepareHandover(user, body) {
   const batchId = parseBatchIdFromBody(body);
 
@@ -400,6 +408,7 @@ export async function prepareHandover(user, body) {
   }
 }
 
+// Checks a receipt by the next stage, hashes its record and returns an unsigned confirmReceipt transaction.
 export async function prepareReceipt(user, body) {
   const batchId = parseBatchIdFromBody(body);
 

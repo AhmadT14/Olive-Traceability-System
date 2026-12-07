@@ -30,6 +30,7 @@ import { allowOrigins } from "./api/cors.js";
 import { recordRequestMetrics } from "./api/requestMetrics.js";
 import { authRateLimit, requestId } from "./api/security.js";
 
+// Builds the Express app with its middleware, rate limits and routes.
 export function createApp({ redis = null } = {}) {
   const app = express();
   if (config.TRUST_PROXY > 0) app.set("trust proxy", config.TRUST_PROXY);

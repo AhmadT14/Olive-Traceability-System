@@ -114,6 +114,7 @@ const batchId = { id: batchIdParamSchema };
 const jobId = { id: jobIdParamSchema };
 const address = { address: walletAddressParamSchema };
 
+// Builds the body schema for saving a listing, keyed by txHash.
 const saveListing = (schema) =>
   schema
     .omit({ batchId: true, destinationAddress: true })

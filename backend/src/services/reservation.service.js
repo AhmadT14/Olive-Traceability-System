@@ -30,6 +30,7 @@ import { parseBatchId, parseBody, parseJobId } from "../validation/parse.js";
 import { getJobView } from "./jobs.service.js";
 import { prepareTransaction } from "./transaction.js";
 
+// Runs reservation work and maps unexpected errors to API errors.
 function withErrors(message, work) {
   return work().catch((err) => {
     if (err instanceof AppError) throw err;
@@ -40,12 +41,14 @@ function withErrors(message, work) {
   });
 }
 
+// Requires the caller to hold the transporter role.
 async function requireTransporter(user) {
   if (!(await hasRole("TRANSPORTER", user.address))) {
     throw forbidden("caller is not a transporter");
   }
 }
 
+// Requires the caller not to be marked unavailable.
 async function requireAvailable(user) {
   const self = await participantRepository.findAvailability(
     user.address.toLowerCase(),
@@ -55,6 +58,7 @@ async function requireAvailable(user) {
   }
 }
 
+// Loads a job and requires it to have the given status.
 async function findJob(jobId, status) {
   const job = await transporterJobRepository.findById(jobId);
   if (!job) throw notFound("job not found");
@@ -62,6 +66,7 @@ async function findJob(jobId, status) {
   return job;
 }
 
+// Prepares an unsigned BatchCustody call that takes only a batch ID.
 function prepareCall(user, functionName, batchId) {
   const data = batchCustody.interface.encodeFunctionData(functionName, [
     batchId,
@@ -69,6 +74,7 @@ function prepareCall(user, functionName, batchId) {
   return prepareTransaction(user, config.BATCH_CUSTODY_ADDRESS, data);
 }
 
+// Loads a job that is available or reserved.
 async function findReservableJob(jobId) {
   const job = await transporterJobRepository.findById(jobId);
   if (!job) throw notFound("job not found");
@@ -78,6 +84,7 @@ async function findReservableJob(jobId) {
   return job;
 }
 
+// Returns a mined transaction's custody events for one batch.
 async function readMinedEvents(txHash, batchId) {
   const decoded = await decodeCustodyTx(txHash);
   if (!decoded?.success) return [];
@@ -86,6 +93,7 @@ async function readMinedEvents(txHash, batchId) {
   );
 }
 
+// Returns the named event, or a 404 if it is missing.
 function pickEvent(events, name) {
   const event = events.find((candidate) => candidate.name === name);
   if (!event) {
@@ -94,10 +102,12 @@ function pickEvent(events, name) {
   return event;
 }
 
+// Returns the named event of a mined transaction for one batch.
 async function findMinedEvent(txHash, name, batchId) {
   return pickEvent(await readMinedEvents(txHash, batchId), name);
 }
 
+// Saves a reservation on a job, first freeing an expired one if needed.
 async function recordReservation(job, patch) {
   if (job.status === "available") {
     return transporterJobRepository.transition(job.id, "available", patch);
@@ -118,6 +128,7 @@ async function recordReservation(job, patch) {
   });
 }
 
+// Checks a transporter can reserve a job and returns an unsigned reserveBatch transaction.
 export async function prepareReserve(user, rawId) {
   const jobId = parseJobId(rawId);
 
@@ -146,6 +157,7 @@ export async function prepareReserve(user, rawId) {
   });
 }
 
+// Finds a transporter's open job for a batch.
 async function findJobOfBatch(batchId, transporter) {
   const job = await transporterJobRepository.findClaimableForTransporter(
     batchId,
@@ -155,6 +167,7 @@ async function findJobOfBatch(batchId, transporter) {
   return job;
 }
 
+// Requires the caller to be allowed to release the batch's reservation.
 function requireReleasable(batch, user) {
   const check = checkCanReleaseBatch({ batch, actor: user.address });
   if (check.allowed) return;
@@ -163,6 +176,7 @@ function requireReleasable(batch, user) {
     : conflict(check.reason);
 }
 
+// Returns an unsigned releaseBatch transaction for a reserved job.
 export async function prepareRelease(user, rawId) {
   const jobId = parseJobId(rawId);
 
@@ -175,6 +189,7 @@ export async function prepareRelease(user, rawId) {
   });
 }
 
+// Returns an unsigned releaseBatch transaction for a reserved batch.
 export async function prepareReleaseByBatch(user, rawBatchId) {
   const batchId = parseBatchId(rawBatchId);
 
@@ -193,6 +208,7 @@ export async function prepareReleaseByBatch(user, rawBatchId) {
   });
 }
 
+// Verifies a mined BatchReserved by the caller and marks the job reserved.
 export async function confirmReserve(user, rawId, body) {
   const jobId = parseJobId(rawId);
   const { txHash } = parseBody(reservationConfirmSchema, body);
@@ -236,6 +252,7 @@ export async function confirmReserve(user, rawId, body) {
   });
 }
 
+// Finds the caller's mined ReservationReleased and returns the released transporter.
 async function findCallerRelease(user, txHash, batchId) {
   const event = await findMinedEvent(txHash, "ReservationReleased", batchId);
   if (!sameAddress(event.args.releasedBy, user.address)) {
@@ -244,6 +261,7 @@ async function findCallerRelease(user, txHash, batchId) {
   return String(event.args.transporter).toLowerCase();
 }
 
+// Clears a job's reservation unless the same transporter reserved it again.
 async function recordRelease(jobId, batchId, transporter) {
   const batch = await getBatch(batchId);
   if (
@@ -266,6 +284,7 @@ async function recordRelease(jobId, batchId, transporter) {
   return getJobView(jobId);
 }
 
+// Verifies a mined release for a job and frees the job.
 export async function confirmRelease(user, rawId, body) {
   const jobId = parseJobId(rawId);
   const { txHash } = parseBody(reservationConfirmSchema, body);
@@ -282,6 +301,7 @@ export async function confirmRelease(user, rawId, body) {
   });
 }
 
+// Verifies a mined release for a batch and frees its job.
 export async function confirmReleaseByBatch(user, rawBatchId, body) {
   const batchId = parseBatchId(rawBatchId);
   const { txHash } = parseBody(reservationConfirmSchema, body);

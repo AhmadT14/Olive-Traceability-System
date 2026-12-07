@@ -3,6 +3,7 @@ import { decodeCustodyTx } from "../chain/reader.js";
 import { internalError, notFound } from "../errors.js";
 import { parseTxHash } from "../validation/parse.js";
 
+// Returns a mined transaction's status, block and decoded custody events.
 export async function decodeTransaction(rawHash) {
   const hash = parseTxHash(rawHash);
 

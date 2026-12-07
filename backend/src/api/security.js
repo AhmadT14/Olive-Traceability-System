@@ -6,6 +6,7 @@ import { sendError } from "./errorHandler.js";
 
 const REQUEST_ID = /^[\w-]{1,64}$/;
 
+// Gives each request an ID, reusing a valid incoming X-Request-Id, and returns it in the response.
 export function requestId(req, res, next) {
   const incoming = req.get("x-request-id");
   req.id = incoming && REQUEST_ID.test(incoming) ? incoming : randomUUID();
@@ -13,6 +14,7 @@ export function requestId(req, res, next) {
   next();
 }
 
+// Creates a Redis store for a rate limiter, ignoring script load failures at startup.
 function redisStore(client, name) {
   const store = new RedisStore({
     sendCommand: (...args) => client.sendCommand(args),
@@ -23,6 +25,7 @@ function redisStore(client, name) {
   return store;
 }
 
+// Limits requests per client per window, answering 429, or 503 if the store fails.
 export function authRateLimit({
   limit = 20,
   windowMs = 60_000,

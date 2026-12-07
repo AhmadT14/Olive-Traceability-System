@@ -1,5 +1,6 @@
 import { AppError } from "../errors.js";
 
+// Sends an AppError as its status and message, or any other error as a logged 500.
 export function sendError(res, err) {
   if (res.headersSent) return;
 
@@ -16,10 +17,12 @@ export function sendError(res, err) {
   return res.status(500).json({ error: "internal server error" });
 }
 
+// Answers unknown routes with 404.
 export function notFoundHandler(req, res) {
   res.status(404).json({ error: "not found" });
 }
 
+// Express error handler that maps body parsing errors to 400, 413 or 415, then sends the error.
 export function errorHandler(err, req, res, next) {
   if (res.headersSent) return next(err);
 

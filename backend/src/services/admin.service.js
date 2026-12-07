@@ -35,6 +35,7 @@ import { buildRoleProfile } from "./roleProfile.js";
 import { prepareTransaction } from "./transaction.js";
 import { sameAddress } from "../chain/addresses.js";
 
+// Lets an admin prepare an unsigned register or revoke transaction for a participant's role.
 export async function prepareRoleChange(user, body) {
   const parsed = parseBody(prepareRoleChangeSchema, body);
   const address = getAddress(parsed.address);
@@ -79,6 +80,7 @@ export async function prepareRoleChange(user, body) {
   }
 }
 
+// Verifies a mined role change by the admin and, on register, saves the participant's profile.
 export async function confirmRoleChange(user, body) {
   const parsed = parseBody(confirmRoleChangeSchema, body);
   const address = getAddress(parsed.address);
@@ -154,6 +156,7 @@ export async function confirmRoleChange(user, body) {
   }
 }
 
+// Lists the participant directory with on-chain roles, for admins.
 export async function listParticipants(user, query) {
   const page = parsePageQuery(query);
   const text = parseTextQuery(query?.query);
@@ -184,6 +187,7 @@ export async function listParticipants(user, query) {
   }
 }
 
+// Lists on-chain role grants and revocations, for admins.
 export async function listRoleChanges(user, query) {
   const page = parsePageQuery(query);
   const address =

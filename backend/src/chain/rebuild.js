@@ -1,9 +1,12 @@
+// Lowercases any value as a string.
 const lower = (value) => String(value).toLowerCase();
 
 const OPENING_PARTY = { BatchCreated: "farmer", BatchListed: "custodian" };
 
+// Returns the tx hash only if a DB record exists for it.
 const recordHash = (hasRecord, txHash) => (hasRecord(txHash) ? txHash : null);
 
+// Builds a new available job from a BatchCreated or BatchListed event.
 function openJob(event, hasRecord) {
   return {
     sourceParty: lower(event.args[OPENING_PARTY[event.eventName]]),
@@ -48,6 +51,7 @@ const TRANSITIONS = {
   }),
 };
 
+// Replays one batch's events into its list of transport jobs.
 export function replayBatchJobs(events, hasRecord) {
   const jobs = [];
   let current = null;
@@ -66,6 +70,7 @@ export function replayBatchJobs(events, hasRecord) {
   return jobs;
 }
 
+// Replays all events into jobs per known batch, plus their wallets and unknown batch topics.
 export function replayJobs(events, { batchIds, hasRecord }) {
   const byTopic = new Map();
   for (const event of events) {

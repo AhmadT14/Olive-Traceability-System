@@ -40,6 +40,7 @@ export const requiredText = z
   .string()
   .refine((value) => value.trim().length > 0, "must not be empty");
 
+// Tells whether a value is a number greater than 0.
 const isPositiveQuantity = (value) => {
   const text = typeof value === "string" ? value.trim() : value;
   if (text === "") return false;
@@ -51,6 +52,7 @@ export const quantitySchema = z
   .union([z.string(), z.number()])
   .refine(isPositiveQuantity, "must be a number greater than 0");
 
+// Tells whether a YYYY-MM-DD string is a real calendar date.
 const isCalendarDate = (value) => {
   const date = new Date(`${value}T00:00:00Z`);
   return (

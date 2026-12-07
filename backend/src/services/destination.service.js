@@ -30,6 +30,7 @@ export async function listDestinationsForRole(rawRole) {
   }
 }
 
+// Lists available participants with the next stage's role for a batch the caller holds.
 export async function listBatchDestinations(user, rawBatchId) {
   const batchId = parseBatchId(rawBatchId);
 

@@ -2,6 +2,7 @@ import { config } from "../config.js";
 import { isRevoked } from "./revocations.js";
 import { verifyToken } from "./tokens.js";
 
+// Express middleware that checks the bearer JWT and its session, then sets req.user.
 export async function requireAuth(req, res, next) {
   const header = req.headers.authorization ?? "";
   const [scheme, token] = header.split(" ");

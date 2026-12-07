@@ -23,6 +23,7 @@ const STEPS = {
   retailer_intake: { slot: "received", field: "quantity_received" },
 };
 
+// Reads a quantity field from an event's details as a two-decimal value.
 function readQuantity(event, field) {
   const raw = event.details?.[field];
   if (raw === null || raw === undefined) return null;
@@ -39,6 +40,7 @@ function readQuantity(event, field) {
   };
 }
 
+// Keeps the events found in the chain history and sorts them in chain order.
 function inChainOrder(events, history) {
   const position = new Map();
   history.forEach((entry, index) => {
@@ -54,6 +56,7 @@ function inChainOrder(events, history) {
     );
 }
 
+// Groups events into legs from a listing through pickup, delivery and receipt.
 function splitIntoLegs(events) {
   const legs = [];
   let current = null;
@@ -75,8 +78,10 @@ function splitIntoLegs(events) {
   return legs;
 }
 
+// Drops the internal amount from a quantity reference.
 const strip = ({ amount: _amount, ...reference }) => reference;
 
+// Builds a quantity mismatch warning.
 const warning = (leg, check, earlier, later) => ({
   type: "quantity_mismatch",
   leg,
@@ -85,8 +90,10 @@ const warning = (leg, check, earlier, later) => ({
   later: strip(later),
 });
 
+// Tells whether the later quantity is above the earlier one.
 const exceeds = (earlier, later) => later.amount > earlier.amount;
 
+// Tells whether the later quantity differs from the earlier one beyond the tolerance.
 const differs = (earlier, later) =>
   Math.abs(later.amount - earlier.amount) > earlier.amount * TOLERANCE;
 
@@ -96,6 +103,7 @@ const CHECKS = [
   ["received_vs_delivered", "delivered", "received", differs],
 ];
 
+// Returns warnings where quantities do not add up along each leg.
 export function checkQuantities(events, history) {
   const warnings = [];
   for (const leg of splitIntoLegs(inChainOrder(events, history))) {

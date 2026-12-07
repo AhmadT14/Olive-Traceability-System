@@ -45,6 +45,7 @@ const deliveryFields = {
   attachments: attachmentsSchema,
 };
 
+// Requires a delay reason and location when a delay is reported.
 const delayRule = (value, ctx) => {
   if (!(value.delay_minutes > 0)) return;
   if (value.delay_reason === undefined) {

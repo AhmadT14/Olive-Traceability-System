@@ -7,8 +7,10 @@ export const TOKEN_AUDIENCE = "olive-traceability-api";
 const TOKEN_TTL_SECONDS = 60 * 60;
 export const SESSION_MAX_SECONDS = 24 * 60 * 60;
 
+// Returns the current time in whole seconds.
 export const nowInSeconds = () => Math.floor(Date.now() / 1000);
 
+// Signs a JWT capped at one hour and at the session's maximum length.
 export function signToken(
   claims,
   secret,
@@ -32,6 +34,7 @@ export function signToken(
   );
 }
 
+// Verifies a JWT's signature, algorithm, issuer and audience.
 export function verifyToken(token, secret) {
   return jwt.verify(token, secret, {
     algorithms: [TOKEN_ALGORITHM],
@@ -40,6 +43,7 @@ export function verifyToken(token, secret) {
   });
 }
 
+// Tells whether a session is still young enough to refresh.
 export function canRefresh(authTime, now = nowInSeconds()) {
   return Number.isInteger(authTime) && now < authTime + SESSION_MAX_SECONDS;
 }

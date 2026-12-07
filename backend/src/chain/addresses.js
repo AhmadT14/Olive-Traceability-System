@@ -2,6 +2,7 @@ import { ZeroAddress } from "ethers";
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 
+// Compares two addresses case-insensitively; false if either is not a string.
 export function sameAddress(left, right) {
   return (
     typeof left === "string" &&
@@ -10,6 +11,7 @@ export function sameAddress(left, right) {
   );
 }
 
+// Collects the distinct non-zero addresses found in event args, lowercased and sorted.
 export function collectAddresses(events) {
   const found = new Set();
   for (const event of events) {

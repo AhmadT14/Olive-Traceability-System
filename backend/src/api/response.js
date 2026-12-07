@@ -2,6 +2,7 @@ import { internalError } from "../errors.js";
 import { parseResponse } from "../validation/parse.js";
 import { sendError } from "./errorHandler.js";
 
+// Wraps a route handler: checks its body against the response schema, then sends it or the error.
 export function handle(fn, responseSchema) {
   return async (req, res) => {
     try {

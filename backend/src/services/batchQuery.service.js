@@ -9,6 +9,7 @@ import * as participantRepository from "../db/repositories/participant.repositor
 import { parseBatchId } from "../validation/parse.js";
 import { batchExists } from "../chain/enums.js";
 
+// Returns a batch's current on-chain state.
 export async function getChainBatch(rawBatchId) {
   const batchId = parseBatchId(rawBatchId);
 
@@ -24,6 +25,7 @@ export async function getChainBatch(rawBatchId) {
   return { batchId, ...batch };
 }
 
+// Returns a batch's chain events joined with their saved details and participant names.
 export async function getBatchHistoryView(rawBatchId) {
   const batchId = parseBatchId(rawBatchId);
 

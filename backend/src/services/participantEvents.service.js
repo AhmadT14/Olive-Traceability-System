@@ -11,9 +11,11 @@ import { verifyBatch } from "./verification.service.js";
 
 const PARALLEL_CHECKS = 4;
 
+// Verifies batches a few at a time and maps each event's tx hash to its check.
 async function checkBatches(batchIds) {
   const checks = new Map();
   let next = 0;
+  // Takes the next batch and verifies it until none are left.
   async function worker() {
     while (next < batchIds.length) {
       const batchId = batchIds[next];
@@ -30,6 +32,7 @@ async function checkBatches(batchIds) {
   return checks;
 }
 
+// Lists the custody events a wallet performed, with their integrity, for admins.
 export async function listParticipantEvents(user, rawAddress, query) {
   const address = parseWalletAddress(rawAddress);
   const page = parsePageQuery(query);

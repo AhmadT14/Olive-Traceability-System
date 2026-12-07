@@ -38,6 +38,7 @@ const millOutgoingSchema = millListingSchema
   .omit({ batchId: true, destinationAddress: true })
   .extend({ txHash: txHashSchema });
 
+// Builds the record schema for a facility listing, keyed by txHash.
 const stageListingSchema = (schema) =>
   schema
     .omit({ batchId: true, destinationAddress: true })
@@ -70,6 +71,7 @@ const LISTINGS = {
   },
 };
 
+// Verifies a farmer's mined BatchCreated against its record, then saves it.
 export async function recordFarmBatch(user, body) {
   const { txHash, batchId, ...record } = parseBody(createBatchSchema, body);
 
@@ -112,6 +114,7 @@ export async function recordFarmBatch(user, body) {
   return { batchId, txHash };
 }
 
+// Saves a created batch, its farm record and its first transport job.
 export async function writeFarmBatch({
   wallet,
   batchId,
@@ -176,6 +179,7 @@ export async function writeFarmBatch({
   }
 }
 
+// Verifies a mill's mined receipt against its record, then saves it.
 export async function recordMillIntake(user, rawBatchId, body) {
   const batchId = parseBatchId(rawBatchId);
   const { txHash, ...record } = parseBody(millIntakeSchema, body);
@@ -231,6 +235,7 @@ export async function recordMillIntake(user, rawBatchId, body) {
   return { batchId, txHash };
 }
 
+// Saves a mill intake record and completes the delivering transport job.
 export async function writeMillIntake({
   wallet,
   batchId,
@@ -296,6 +301,7 @@ export async function writeMillIntake({
   }
 }
 
+// Verifies a mill's mined listing against its record, then saves it.
 export async function recordMillOutgoing(user, rawBatchId, body) {
   const batchId = parseBatchId(rawBatchId);
   const { txHash, ...record } = parseBody(millOutgoingSchema, body);
@@ -349,18 +355,22 @@ export async function recordMillOutgoing(user, rawBatchId, body) {
   return { batchId, txHash };
 }
 
+// Verifies and saves a storage facility's listing.
 export function recordStorageOutgoing(user, rawBatchId, body) {
   return recordStageListing(user, rawBatchId, body, LISTINGS.storage);
 }
 
+// Verifies and saves an exporter's listing.
 export function recordExporterOutgoing(user, rawBatchId, body) {
   return recordStageListing(user, rawBatchId, body, LISTINGS.exporter);
 }
 
+// Verifies and saves an importer's listing.
 export function recordImporterOutgoing(user, rawBatchId, body) {
   return recordStageListing(user, rawBatchId, body, LISTINGS.importer);
 }
 
+// Verifies a facility's mined listing against its record, then saves it.
 async function recordStageListing(user, rawBatchId, body, spec) {
   const batchId = parseBatchId(rawBatchId);
   const { txHash, ...record } = parseBody(spec.schema, body);
@@ -414,6 +424,7 @@ async function recordStageListing(user, rawBatchId, body, spec) {
   return { batchId, txHash };
 }
 
+// Saves a facility listing record and opens its transport job.
 export async function writeListing({
   wallet,
   batchId,

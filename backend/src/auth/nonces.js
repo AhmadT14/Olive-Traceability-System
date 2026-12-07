@@ -7,6 +7,7 @@ const MAX_ENTRIES = 10_000;
 
 const STATEMENT = "Sign in to Olive Traceability.";
 
+// Builds the sign-in message a wallet signs.
 export function buildMessage({
   domain,
   uri,
@@ -31,6 +32,7 @@ export function buildMessage({
   ].join("\n");
 }
 
+// Creates an in-memory nonce store with expiry and a size limit.
 export function createNonceStore({
   ttlMs = TTL_MS,
   maxEntries = MAX_ENTRIES,
@@ -38,6 +40,7 @@ export function createNonceStore({
 } = {}) {
   const store = new Map();
 
+  // Deletes expired nonces.
   function sweepExpired() {
     const current = now();
     for (const [key, entry] of store) {
@@ -46,6 +49,7 @@ export function createNonceStore({
   }
 
   return {
+    // Issues a new nonce for an address, replacing any earlier one.
     create(address) {
       const key = address.toLowerCase();
       store.delete(key);
@@ -64,6 +68,7 @@ export function createNonceStore({
       return entry;
     },
 
+    // Removes and returns an address's nonce if it has not expired.
     consume(address) {
       const key = address.toLowerCase();
       const entry = store.get(key);
@@ -78,6 +83,7 @@ export function createNonceStore({
   };
 }
 
+// Creates a Redis-backed nonce store.
 export function createRedisNonceStore(
   client,
   { ttlMs = TTL_MS, now = Date.now } = {},
@@ -85,6 +91,7 @@ export function createRedisNonceStore(
   const keyOf = (address) => `nonce:${address.toLowerCase()}`;
 
   return {
+    // Issues a new nonce for an address in Redis.
     async create(address) {
       const issuedAt = now();
       const entry = {
@@ -98,6 +105,7 @@ export function createRedisNonceStore(
       return entry;
     },
 
+    // Takes an address's nonce from Redis if it has not expired.
     async consume(address) {
       const raw = await client.getDel(keyOf(address));
       if (!raw) return null;
@@ -109,9 +117,12 @@ export function createRedisNonceStore(
 
 let store = createNonceStore();
 
+// Switches nonce storage to Redis.
 export function useRedisNonces(client) {
   store = createRedisNonceStore(client);
 }
 
+// Issues a sign-in nonce for an address.
 export const createNonce = async (address) => store.create(address);
+// Uses up an address's sign-in nonce.
 export const consumeNonce = async (address) => store.consume(address);

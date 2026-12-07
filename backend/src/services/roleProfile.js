@@ -10,6 +10,7 @@ const SHARED_FIELDS = [
   "licenseCertificate",
 ];
 
+// Builds a participant's profile values and updates, validating role-specific details.
 export function buildRoleProfile(address, role, profile, storedDetails) {
   const updates = { name: profile.name };
   for (const field of SHARED_FIELDS) {

@@ -2,23 +2,30 @@ import { ZeroAddress } from "ethers";
 import { sameAddress } from "./addresses.js";
 import { batchExists, Stage, StageRole } from "./enums.js";
 
+// Builds an allowed check result.
 const allow = () => ({ allowed: true, reason: null });
+// Builds a denied check result with its reason.
 const deny = (reason) => ({ allowed: false, reason });
 
+// Compares two addresses, treating the zero address as no participant.
 const sameParticipant = (left, right) =>
   sameAddress(left, right) && left.toLowerCase() !== ZeroAddress;
 
+// Returns the stage after the given one, or null at the last stage.
 export function getNextStage(stage) {
   const index = Stage.indexOf(stage);
   return index >= 0 && index < Stage.length - 1 ? Stage[index + 1] : null;
 }
 
+// Returns the role that owns the stage after the given one, or null.
 export function getNextStageRole(stage) {
   return StageRole[getNextStage(stage)] ?? null;
 }
 
+// Tells whether a participant's availability lets them take work.
 export const isAvailable = (availability) => availability !== "unavailable";
 
+// Tells how a batch relates to a wallet: awaiting its confirmation, listed by it, held by it, or null.
 export function classifyBatchForParticipant(batch, address) {
   if (!batch) return null;
   if (
@@ -37,12 +44,14 @@ export function classifyBatchForParticipant(batch, address) {
   return null;
 }
 
+// Checks that a farmer can create a batch with an unused ID.
 export function checkCanCreateBatch({ role, batchExists }) {
   if (role !== "FARMER") return deny("caller is not a farmer");
   if (batchExists) return deny("batch already exists");
   return allow();
 }
 
+// Checks that the custodian can list a batch for pickup.
 export function checkCanPostForPickup({ batch, actor }) {
   if (!batch || !batchExists(batch)) return deny("batch not found");
   if (!sameAddress(batch.custodian, actor)) {
@@ -57,6 +66,7 @@ export function checkCanPostForPickup({ batch, actor }) {
   return allow();
 }
 
+// Checks that a transporter can reserve a listed batch.
 export function checkCanReserveBatch({ batch, role }) {
   if (role !== "TRANSPORTER") return deny("caller is not a transporter");
   if (!batch || batch.status !== "Listed") {
@@ -65,6 +75,7 @@ export function checkCanReserveBatch({ batch, role }) {
   return allow();
 }
 
+// Checks that the reserving transporter or the custodian can release a reservation.
 export function checkCanReleaseBatch({ batch, actor }) {
   if (!batch || batch.status !== "Reserved") return deny("batch not reserved");
   if (
@@ -76,6 +87,7 @@ export function checkCanReleaseBatch({ batch, actor }) {
   return allow();
 }
 
+// Checks that the transporter holding the reservation can claim the batch.
 export function checkCanClaimBatch({ batch, actor, role }) {
   if (role !== "TRANSPORTER") return deny("caller is not a transporter");
   if (!batch || batch.status !== "Reserved") {
@@ -87,6 +99,7 @@ export function checkCanClaimBatch({ batch, actor, role }) {
   return allow();
 }
 
+// Checks that the carrying transporter can hand the batch to the next stage's role.
 export function checkCanInitiateHandover({ batch, actor, role, targetRole }) {
   if (!batch || !batchExists(batch)) return deny("batch not found");
   if (!sameAddress(batch.custodian, actor)) {
@@ -102,6 +115,7 @@ export function checkCanInitiateHandover({ batch, actor, role, targetRole }) {
   return allow();
 }
 
+// Checks that the pending target can confirm receipt of a batch.
 export function checkCanConfirmReceipt({ batch, actor }) {
   if (!batch || batch.status !== "PendingHandover") {
     return deny("batch not pending handover");
