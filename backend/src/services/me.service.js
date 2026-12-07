@@ -28,6 +28,7 @@ import {
   pageOf,
   parseBody,
   parsePageQuery,
+  parseReceiptTypeQuery,
   parseTextQuery,
 } from "../validation/parse.js";
 import { requireStoredPdf } from "./licenseCertificate.js";
@@ -215,15 +216,18 @@ export async function listCreatedBatches(user, query) {
 export async function listReceivedBatches(user, query) {
   const page = parsePageQuery(query);
   const text = parseTextQuery(query?.query);
+  const detailsType = parseReceiptTypeQuery(query?.detailsType);
 
   try {
     const [rows, total] = await Promise.all([
       transporterJobRepository.listReceivedByParty(walletOf(user), {
         query: text,
+        detailsType,
         ...page,
       }),
       transporterJobRepository.countReceivedByParty(walletOf(user), {
         query: text,
+        detailsType,
       }),
     ]);
 
@@ -232,6 +236,7 @@ export async function listReceivedBatches(user, query) {
       batches: rows.map((row) => ({
         batchId: row.batchId,
         txHash: row.txHash,
+        detailsType: row.detailsType,
         receivedAt: new Date(row.receivedAt).toISOString(),
         quantityReceived: row.details?.quantity_received ?? null,
       })),

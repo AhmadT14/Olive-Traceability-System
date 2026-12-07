@@ -320,12 +320,14 @@ test("listReceivedBatches reads the caller's saved receipts", async () => {
       {
         batchId: "B1",
         txHash: tx(3),
+        detailsType: "mill_intake",
         receivedAt: new Date("2026-11-02T10:00:00Z"),
         details: { quantity_received: 99.5 },
       },
       {
         batchId: "B2",
         txHash: tx(4),
+        detailsType: "storage_intake",
         receivedAt: "2026-11-01T09:00:00Z",
         details: {},
       },
@@ -342,9 +344,14 @@ test("listReceivedBatches reads the caller's saved receipts", async () => {
     query: "  nabali ",
   });
   assert.deepEqual(asked, [
-    [ME.toLowerCase(), { query: "nabali", limit: 5, offset: 2 }],
+    [
+      ME.toLowerCase(),
+      { query: "nabali", detailsType: undefined, limit: 5, offset: 2 },
+    ],
   ]);
-  assert.deepEqual(counted, [[ME.toLowerCase(), { query: "nabali" }]]);
+  assert.deepEqual(counted, [
+    [ME.toLowerCase(), { query: "nabali", detailsType: undefined }],
+  ]);
   assert.equal(total, 12);
   await assert.rejects(listReceivedBatches(user, { query: "x".repeat(101) }), {
     status: 400,
@@ -353,16 +360,37 @@ test("listReceivedBatches reads the caller's saved receipts", async () => {
     {
       batchId: "B1",
       txHash: tx(3),
+      detailsType: "mill_intake",
       receivedAt: "2026-11-02T10:00:00.000Z",
       quantityReceived: 99.5,
     },
     {
       batchId: "B2",
       txHash: tx(4),
+      detailsType: "storage_intake",
       receivedAt: "2026-11-01T09:00:00.000Z",
       quantityReceived: null,
     },
   ]);
+});
+
+test("listReceivedBatches filters by the receipt type", async () => {
+  const asked = [];
+  jobsRepo.listReceivedByParty = async (party, filters) => {
+    asked.push(filters.detailsType);
+    return [];
+  };
+  jobsRepo.countReceivedByParty = async (party, filters) => {
+    asked.push(filters.detailsType);
+    return 0;
+  };
+  await listReceivedBatches(user, { detailsType: "storage_intake" });
+  assert.deepEqual(asked, ["storage_intake", "storage_intake"]);
+  for (const detailsType of ["farm", "mill_outgoing", "MILL_INTAKE", ""]) {
+    await assert.rejects(listReceivedBatches(user, { detailsType }), {
+      status: 400,
+    });
+  }
 });
 
 test("listReceivedBatches turns a database failure into a 500", async () => {

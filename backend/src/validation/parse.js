@@ -5,6 +5,7 @@ import {
   batchSearchQuerySchema,
   delaysQuerySchema,
   textQuerySchema,
+  receiptTypeQuerySchema,
   destinationRoleQuerySchema,
   jobIdParamSchema,
   jobStatusQuerySchema,
@@ -113,6 +114,16 @@ export function parseTextQuery(raw) {
   return parsed.data || undefined;
 }
 
+export function parseReceiptTypeQuery(raw) {
+  const parsed = receiptTypeQuerySchema.safeParse(raw);
+  if (!parsed.success) {
+    throw badRequest(
+      "detailsType must be mill_intake, storage_intake, exporter_intake, importer_intake or retailer_intake",
+    );
+  }
+  return parsed.data;
+}
+
 export function parseDelaysQuery(query) {
   const parsed = delaysQuerySchema.safeParse({
     reason: query?.reason,
@@ -155,11 +166,6 @@ export function pageOf(items, { limit, offset }) {
   return items.slice(offset, limit === undefined ? undefined : offset + limit);
 }
 
-// -- responses ------------------------------------------------------------
-//
-// Responses are ours, so a schema mismatch means a bug. Fail with a logged
-// 500 instead of sending a shape the frontend does not expect. The original
-// payload is returned unchanged (Zod's parsed copy may strip unknown keys).
 export function parseResponse(schema, payload, label = "response") {
   const parsed = schema.safeParse(payload);
   if (!parsed.success) {

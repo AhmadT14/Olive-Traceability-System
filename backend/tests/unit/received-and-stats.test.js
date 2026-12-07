@@ -10,6 +10,7 @@ test("the received-batches response schema accepts the service output", () => {
   const item = {
     batchId: "B1",
     txHash: `0x${"a".repeat(64)}`,
+    detailsType: "mill_intake",
     receivedAt: "2026-11-02T10:00:00.000Z",
     quantityReceived: null,
   };

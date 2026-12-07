@@ -469,6 +469,7 @@ export const receivedBatchesResponseSchema = z.object({
     z.object({
       batchId: z.string(),
       txHash: z.string(),
+      detailsType: z.string(),
       receivedAt: z.string(),
       quantityReceived: z.union([z.string(), z.number()]).nullable(),
     }),

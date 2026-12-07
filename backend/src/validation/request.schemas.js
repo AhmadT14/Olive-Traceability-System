@@ -36,6 +36,16 @@ export const offsetQuerySchema = integerQuery.optional();
 
 export const textQuerySchema = z.string().trim().max(100).optional();
 
+export const receiptTypeQuerySchema = z
+  .enum([
+    "mill_intake",
+    "storage_intake",
+    "exporter_intake",
+    "importer_intake",
+    "retailer_intake",
+  ])
+  .optional();
+
 export const delaysQuerySchema = z.object({
   reason: z.string().trim().max(100).optional(),
   minMinutes: integerQuery.optional(),
@@ -58,8 +68,6 @@ export const sha256ParamSchema = z
 
 export const jobIdParamSchema = integerQuery.pipe(z.number().int().min(1));
 
-// The only supported pre-batch destination lookup is a mill. Accept any case
-// for backwards compatibility, then normalise the result.
 export const destinationRoleQuerySchema = z
   .string()
   .trim()

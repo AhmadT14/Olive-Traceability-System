@@ -6761,6 +6761,21 @@
               "type": "string",
               "maxLength": 100
             }
+          },
+          {
+            "name": "detailsType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "mill_intake",
+                "storage_intake",
+                "exporter_intake",
+                "importer_intake",
+                "retailer_intake"
+              ]
+            }
           }
         ],
         "responses": {
@@ -6787,6 +6802,9 @@
                           "txHash": {
                             "type": "string"
                           },
+                          "detailsType": {
+                            "type": "string"
+                          },
                           "receivedAt": {
                             "type": "string"
                           },
@@ -6801,6 +6819,7 @@
                         "required": [
                           "batchId",
                           "txHash",
+                          "detailsType",
                           "receivedAt",
                           "quantityReceived"
                         ],
