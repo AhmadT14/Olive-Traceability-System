@@ -816,6 +816,45 @@ contract BatchCustodyTest is Test {
         assertEq(custody.destinations("BATCH-001"), storageFacility);
     }
 
+    function test_PostForPickup_RevertsIfCarrierAlsoHoldsStageRole() public {
+        bytes32 h = keccak256("data");
+        address otherStorage = address(0x52);
+        vm.startPrank(admin);
+        registry.registerParticipant(otherStorage, registry.STORAGE_ROLE());
+        registry.registerParticipant(transporter1, registry.MILL_ROLE());
+        vm.stopPrank();
+
+        _walkToMill("BATCH-001", h);
+        vm.prank(mill);
+        custody.postForPickup("BATCH-001", storageFacility, h);
+        _claim("BATCH-001", transporter1, h);
+
+        vm.prank(transporter1);
+        vm.expectRevert("BatchCustody: batch is in transit");
+        custody.postForPickup("BATCH-001", otherStorage, h);
+
+        (BatchCustody.Status status,, address custodian,) = custody.batches("BATCH-001");
+        assertEq(uint8(status), uint8(BatchCustody.Status.Created));
+        assertEq(custodian, transporter1);
+        assertEq(custody.destinations("BATCH-001"), storageFacility);
+    }
+
+    function test_PostForPickup_AllowsTwoRoleWalletAfterReceipt() public {
+        bytes32 h = keccak256("data");
+        vm.startPrank(admin);
+        registry.registerParticipant(mill, registry.TRANSPORTER_ROLE());
+        vm.stopPrank();
+
+        _walkToMill("BATCH-001", h);
+
+        vm.prank(mill);
+        custody.postForPickup("BATCH-001", storageFacility, h);
+
+        (BatchCustody.Status status,,,) = custody.batches("BATCH-001");
+        assertEq(uint8(status), uint8(BatchCustody.Status.Listed));
+        assertEq(custody.destinations("BATCH-001"), storageFacility);
+    }
+
     function test_PostForPickup_RevertsIfCustodianLostStageRole() public {
         bytes32 h = keccak256("data");
         _walkToMill("BATCH-001", h);

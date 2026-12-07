@@ -51,6 +51,9 @@ export function checkCanPostForPickup({ batch, actor }) {
   if (batch.status !== "Created") return deny("batch not in a listable state");
   if (getNextStage(batch.stage) === null)
     return deny("batch already at final stage");
+  if (batch.destination && !sameAddress(batch.destination, ZeroAddress)) {
+    return deny("batch is in transit");
+  }
   return allow();
 }
 
