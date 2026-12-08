@@ -46,6 +46,7 @@ const drafts = stubModule("db/repositories/pendingSave.repository.js", [
 const events = stubModule("db/repositories/batchEvent.repository.js", [
   "insert",
 ]);
+stubModule("db/repositories/attachment.repository.js", ["findInfo"]);
 const unitOfWork = stubModule("db/repositories/unitOfWork.js", [
   "runInTransaction",
 ]);
@@ -74,7 +75,7 @@ const user = { address: TRANSPORTER };
 const JOB = {
   id: 7,
   status: "available",
-  batchId: "B1",
+  batchId: "NAB-2026-7K3Q",
   sourceParty: FARM,
   destinationParty: MILL,
   transporter: null,
@@ -96,7 +97,7 @@ const reservedByCaller = {
   reservedBy: TRANSPORTER,
 };
 
-const event = (name, args, batchId = "B1") => ({
+const event = (name, args, batchId = "NAB-2026-7K3Q") => ({
   name,
   topics: ["0x", id(batchId)],
   args,
@@ -266,7 +267,7 @@ describe("prepareReserve", () => {
     });
     const prepared = await prepareReserve(user, "7");
     assert.equal(prepared.id, 7);
-    assert.deepEqual(encoded, [["reserveBatch", "B1"]]);
+    assert.deepEqual(encoded, [["reserveBatch", "NAB-2026-7K3Q"]]);
   });
 
   test("409 when the batch is not listed, or listed by someone else now", async () => {
@@ -289,12 +290,12 @@ describe("prepareReserve", () => {
     const after = Date.now();
     assert.deepEqual(prepared, {
       id: 7,
-      batchId: "B1",
+      batchId: "NAB-2026-7K3Q",
       transaction: { to: CUSTODY, data: "0xdata", value: "0x0" },
     });
     const deadline = Date.parse(reservedUntil) - 172_800_000;
     assert.ok(deadline >= before && deadline <= after);
-    assert.deepEqual(encoded, [["reserveBatch", "B1"]]);
+    assert.deepEqual(encoded, [["reserveBatch", "NAB-2026-7K3Q"]]);
   });
 
   test("a chain failure becomes a 500", async () => {
@@ -353,13 +354,13 @@ describe("prepareRelease", () => {
     ]) {
       assert.deepEqual(await prepareRelease({ address }, "7"), {
         id: 7,
-        batchId: "B1",
+        batchId: "NAB-2026-7K3Q",
         transaction: { to: CUSTODY, data: "0xdata", value: "0x0" },
       });
     }
     assert.deepEqual(encoded, [
-      ["releaseBatch", "B1"],
-      ["releaseBatch", "B1"],
+      ["releaseBatch", "NAB-2026-7K3Q"],
+      ["releaseBatch", "NAB-2026-7K3Q"],
     ]);
   });
 });
@@ -391,7 +392,9 @@ describe("confirmReserve", () => {
       status: 404,
     });
     reader.decodeCustodyTx = async () =>
-      mined(event("BatchReserved", { transporter: TRANSPORTER }, "B2"));
+      mined(
+        event("BatchReserved", { transporter: TRANSPORTER }, "JEN-2026-4MXP"),
+      );
     await assert.rejects(confirmReserve(user, "7", { txHash: TX }), {
       status: 404,
     });
@@ -599,7 +602,13 @@ describe("confirmRelease", () => {
 
   test("404 without a ReservationReleased event for this batch", async () => {
     reader.decodeCustodyTx = async () =>
-      mined(event("ReservationReleased", { transporter: TRANSPORTER }, "B2"));
+      mined(
+        event(
+          "ReservationReleased",
+          { transporter: TRANSPORTER },
+          "JEN-2026-4MXP",
+        ),
+      );
     await assert.rejects(confirmRelease(user, "7", { txHash: TX }), {
       status: 404,
       message:
@@ -663,7 +672,7 @@ describe("prepareReleaseByBatch", () => {
       status: "reserved",
       transporter: OTHER,
     });
-    await assert.rejects(prepareReleaseByBatch(user, "B1"), {
+    await assert.rejects(prepareReleaseByBatch(user, "NAB-2026-7K3Q"), {
       status: 409,
       message: "job is not reserved",
     });
@@ -678,12 +687,15 @@ describe("prepareReleaseByBatch", () => {
   });
 
   test("409 when the chain shows no reservation, 403 for another wallet", async () => {
-    await assert.rejects(prepareReleaseByBatch({ address: OTHER }, "B1"), {
-      status: 403,
-      message: "caller cannot release this reservation",
-    });
+    await assert.rejects(
+      prepareReleaseByBatch({ address: OTHER }, "NAB-2026-7K3Q"),
+      {
+        status: 403,
+        message: "caller cannot release this reservation",
+      },
+    );
     reader.getBatch = async () => listed;
-    await assert.rejects(prepareReleaseByBatch(user, "B1"), {
+    await assert.rejects(prepareReleaseByBatch(user, "NAB-2026-7K3Q"), {
       status: 409,
       message: "batch not reserved",
     });
@@ -694,12 +706,12 @@ describe("prepareReleaseByBatch", () => {
   test("404 without an open job, 409 when the job is not reserved", async () => {
     jobs.findReservedByBatchId = async () => null;
     jobs.findClaimableForTransporter = async () => null;
-    await assert.rejects(prepareReleaseByBatch(user, "B1"), {
+    await assert.rejects(prepareReleaseByBatch(user, "NAB-2026-7K3Q"), {
       status: 404,
       message: "no open transporter job for this batch",
     });
     jobs.findClaimableForTransporter = async () => JOB;
-    await assert.rejects(prepareReleaseByBatch(user, "B1"), {
+    await assert.rejects(prepareReleaseByBatch(user, "NAB-2026-7K3Q"), {
       status: 409,
       message: "job is not reserved",
     });
@@ -709,17 +721,20 @@ describe("prepareReleaseByBatch", () => {
   test("finds the job of the transporter the chain names, for the reserver and the lister", async () => {
     reader.hasRole = async () => false;
     for (const address of [TRANSPORTER, FARM]) {
-      assert.deepEqual(await prepareReleaseByBatch({ address }, "B1"), {
-        id: 7,
-        batchId: "B1",
-        transaction: { to: CUSTODY, data: "0xdata", value: "0x0" },
-      });
+      assert.deepEqual(
+        await prepareReleaseByBatch({ address }, "NAB-2026-7K3Q"),
+        {
+          id: 7,
+          batchId: "NAB-2026-7K3Q",
+          transaction: { to: CUSTODY, data: "0xdata", value: "0x0" },
+        },
+      );
     }
-    const lookup = ["findReservedByBatchId", "B1"];
+    const lookup = ["findReservedByBatchId", "NAB-2026-7K3Q"];
     assert.deepEqual(calls, [lookup, lookup]);
     assert.deepEqual(encoded, [
-      ["releaseBatch", "B1"],
-      ["releaseBatch", "B1"],
+      ["releaseBatch", "NAB-2026-7K3Q"],
+      ["releaseBatch", "NAB-2026-7K3Q"],
     ]);
   });
 });
@@ -744,21 +759,24 @@ describe("confirmReleaseByBatch", () => {
     await assert.rejects(confirmReleaseByBatch(farm, " ", body), {
       status: 400,
     });
-    await assert.rejects(confirmReleaseByBatch(farm, "B1", undefined), {
-      status: 400,
-    });
-    await assert.rejects(confirmReleaseByBatch(farm, "B1", {}), {
+    await assert.rejects(
+      confirmReleaseByBatch(farm, "NAB-2026-7K3Q", undefined),
+      {
+        status: 400,
+      },
+    );
+    await assert.rejects(confirmReleaseByBatch(farm, "NAB-2026-7K3Q", {}), {
       status: 422,
     });
   });
 
   test("403 when another wallet sent the release, 404 for another batch's event", async () => {
-    await assert.rejects(confirmReleaseByBatch(user, "B1", body), {
+    await assert.rejects(confirmReleaseByBatch(user, "NAB-2026-7K3Q", body), {
       status: 403,
       message: "release event was not submitted by caller",
     });
-    reader.decodeCustodyTx = async () => released(FARM, "B2");
-    await assert.rejects(confirmReleaseByBatch(farm, "B1", body), {
+    reader.decodeCustodyTx = async () => released(FARM, "JEN-2026-4MXP");
+    await assert.rejects(confirmReleaseByBatch(farm, "NAB-2026-7K3Q", body), {
       status: 404,
     });
     assert.deepEqual(calls, []);
@@ -766,26 +784,30 @@ describe("confirmReleaseByBatch", () => {
 
   test("404 when the batch has no open job", async () => {
     jobs.findClaimableForTransporter = async () => null;
-    await assert.rejects(confirmReleaseByBatch(farm, "B1", body), {
+    await assert.rejects(confirmReleaseByBatch(farm, "NAB-2026-7K3Q", body), {
       status: 404,
       message: "no open transporter job for this batch",
     });
   });
 
   test("releases the transporter named in the event", async () => {
-    assert.deepEqual(await confirmReleaseByBatch(farm, "B1", body), {
+    assert.deepEqual(await confirmReleaseByBatch(farm, "NAB-2026-7K3Q", body), {
       id: 7,
       status: "view",
     });
     assert.deepEqual(calls, [
-      ["findClaimableForTransporter", "B1", TRANSPORTER.toLowerCase()],
+      [
+        "findClaimableForTransporter",
+        "NAB-2026-7K3Q",
+        TRANSPORTER.toLowerCase(),
+      ],
       ["releaseReservation", 7, TRANSPORTER.toLowerCase()],
     ]);
   });
 
   test("409 for an old release when the chain shows the transporter reserved again", async () => {
     reader.getBatch = async () => reservedByCaller;
-    await assert.rejects(confirmReleaseByBatch(farm, "B1", body), {
+    await assert.rejects(confirmReleaseByBatch(farm, "NAB-2026-7K3Q", body), {
       status: 409,
       message: "batch was reserved again by that transporter",
     });
@@ -793,7 +815,7 @@ describe("confirmReleaseByBatch", () => {
 
   test("returns an already available job, 409 when someone else reserved it", async () => {
     jobs.releaseReservation = async () => [];
-    assert.deepEqual(await confirmReleaseByBatch(farm, "B1", body), {
+    assert.deepEqual(await confirmReleaseByBatch(farm, "NAB-2026-7K3Q", body), {
       id: 7,
       status: "view",
     });
@@ -802,7 +824,7 @@ describe("confirmReleaseByBatch", () => {
       status: "reserved",
       transporter: OTHER,
     });
-    await assert.rejects(confirmReleaseByBatch(farm, "B1", body), {
+    await assert.rejects(confirmReleaseByBatch(farm, "NAB-2026-7K3Q", body), {
       status: 409,
       message: "job is not reserved by that transporter",
     });
@@ -810,7 +832,7 @@ describe("confirmReleaseByBatch", () => {
 });
 
 describe("the claim needs the caller's reservation", () => {
-  const body = { batchId: "B1", ...OLIVE_PICKUP };
+  const body = { batchId: "NAB-2026-7K3Q", ...OLIVE_PICKUP };
 
   test("409 when nobody reserved the batch, or another transporter did", async () => {
     await assert.rejects(prepareClaim(user, body), {
@@ -837,19 +859,25 @@ describe("the claim needs the caller's reservation", () => {
   test("prepares the claim for the reserver", async () => {
     reader.getBatch = async () => reservedByCaller;
     const result = await prepareClaim(user, body);
-    assert.equal(result.batchId, "B1");
+    assert.equal(result.batchId, "NAB-2026-7K3Q");
     assert.equal(result.productType, "olive");
     assert.deepEqual(calls, [
-      ["findClaimableForTransporter", "B1", TRANSPORTER.toLowerCase()],
+      [
+        "findClaimableForTransporter",
+        "NAB-2026-7K3Q",
+        TRANSPORTER.toLowerCase(),
+      ],
     ]);
-    assert.deepEqual(encoded, [["claimBatch", "B1", result.dataHash]]);
+    assert.deepEqual(encoded, [
+      ["claimBatch", "NAB-2026-7K3Q", result.dataHash],
+    ]);
   });
 
   test("the claim save moves the job from its current status to claimed", async () => {
     const claimed = () =>
       writeClaim({
         wallet: TRANSPORTER,
-        batchId: "B1",
+        batchId: "NAB-2026-7K3Q",
         txHash: TX,
         record: {},
         decoded: mined(
@@ -865,7 +893,7 @@ describe("the claim needs the caller's reservation", () => {
     await claimed();
     assert.deepEqual(calls[0], [
       "findClaimableForTransporter",
-      "B1",
+      "NAB-2026-7K3Q",
       TRANSPORTER.toLowerCase(),
     ]);
     assert.deepEqual(calls[2], [

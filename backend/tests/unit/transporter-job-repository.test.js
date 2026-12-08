@@ -157,6 +157,24 @@ test("received batches can be searched by batch id, farm name or olive variety",
   assert.equal(plain.sql.includes("ilike"), false, plain.sql);
 });
 
+test("received batches carry their receipt type and can be filtered by it", async () => {
+  const filtered = repository
+    .listReceivedByParty(CALLER, { detailsType: "storage_intake" }, offline)
+    .toSQL();
+  assert.ok(
+    filtered.sql.includes(`"batch_events"."details_type" = $`),
+    filtered.sql,
+  );
+  assert.ok(filtered.params.includes("storage_intake"));
+  const plain = repository.listReceivedByParty(CALLER, {}, offline).toSQL();
+  assert.ok(plain.sql.includes(`"batch_events"."details_type"`), plain.sql);
+  assert.equal(
+    plain.sql.includes(`"batch_events"."details_type" = $`),
+    false,
+    plain.sql,
+  );
+});
+
 test("the received count uses the same filters as the list", async () => {
   const seen = {};
   const counting = {

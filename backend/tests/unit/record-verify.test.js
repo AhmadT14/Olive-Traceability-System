@@ -8,6 +8,10 @@ const reader = stubReader();
 const events = stubModule("db/repositories/batchEvent.repository.js", [
   "findByBatchId",
 ]);
+stubModule("db/repositories/attachment.repository.js", [
+  "findBySha256",
+  "findInfo",
+]);
 
 const { EventNotFoundError, HashMismatchError, verifyRecordAgainstChain } =
   await import("../../src/hashing/verify.js");
@@ -20,7 +24,7 @@ const hash = computeRecordHash("farm", record);
 
 const createdEvent = (overrides = {}) => ({
   name: "BatchCreated",
-  topics: ["0x", id("B1")],
+  topics: ["0x", id("NAB-2026-7K3Q")],
   args: { harvestDataHash: hash },
   ...overrides,
 });
@@ -33,7 +37,7 @@ beforeEach(() => {
 });
 
 const verify = (decoded, rec = record, stage = "farm") =>
-  verifyRecordAgainstChain(stage, TX, "B1", rec, decoded);
+  verifyRecordAgainstChain(stage, TX, "NAB-2026-7K3Q", rec, decoded);
 
 test("a matching record returns both hashes and the decoded tx", async () => {
   const decoded = mined(createdEvent());
@@ -70,10 +74,10 @@ test("the transaction is read from the chain when not given", async () => {
 
 test("an event for another batch or of another kind is EventNotFoundError", async () => {
   await assert.rejects(
-    verify(mined(createdEvent({ topics: ["0x", id("B2")] }))),
+    verify(mined(createdEvent({ topics: ["0x", id("JEN-2026-4MXP")] }))),
     (err) =>
       err instanceof EventNotFoundError &&
-      err.batchId === "B1" &&
+      err.batchId === "NAB-2026-7K3Q" &&
       err.txHash === TX,
   );
   await assert.rejects(
@@ -114,7 +118,7 @@ const row = (overrides = {}) => ({
 
 const statusOf = async (stored) => {
   events.findByBatchId = async () => [stored];
-  const result = await verifyBatch("B1");
+  const result = await verifyBatch("NAB-2026-7K3Q");
   return { overall: result.integrityStatus, ...result.events[0].integrity };
 };
 
@@ -149,7 +153,53 @@ test("a stored record whose event is not on chain is event_not_found_on_chain", 
   assert.equal(overall, "incomplete");
 });
 
+const TX2 = `0x${"2".repeat(64)}`;
+const ZERO = `0x${"0".repeat(64)}`;
+const chainEvent = (name, args, txHash = TX, blockNumber = 1) => ({
+  name,
+  txHash,
+  blockNumber,
+  args,
+});
+
+test("a hashed chain step with no saved record makes the batch incomplete", async () => {
+  reader.getBatchHistory = async () => [
+    chainEvent("BatchCreated", { harvestDataHash: hash }),
+    chainEvent("BatchClaimed", { intakeDataHash: hash }, TX2, 3),
+  ];
+  events.findByBatchId = async () => [row()];
+  const result = await verifyBatch("NAB-2026-7K3Q");
+  assert.equal(result.events[0].integrity.status, "verified");
+  assert.equal(result.integrityStatus, "incomplete");
+  assert.deepEqual(result.missingRecords, [
+    { txHash: TX2, contractEvent: "BatchClaimed", blockNumber: 3 },
+  ]);
+});
+
+test("chain steps without a data hash need no record", async () => {
+  reader.getBatchHistory = async () => [
+    chainEvent("BatchCreated", { harvestDataHash: hash }),
+    chainEvent("BatchReserved", { reservedUntil: 9n }, TX2),
+    chainEvent("BatchListed", { outgoingDataHash: ZERO }, TX2),
+  ];
+  events.findByBatchId = async () => [row()];
+  const result = await verifyBatch("NAB-2026-7K3Q");
+  assert.equal(result.integrityStatus, "verified");
+  assert.deepEqual(result.missingRecords, []);
+});
+
+test("a mismatch outranks a missing record", async () => {
+  reader.getBatchHistory = async () => [
+    chainEvent("BatchCreated", { harvestDataHash: hash }),
+    chainEvent("ReceiptConfirmed", { intakeDataHash: hash }, TX2),
+  ];
+  events.findByBatchId = async () => [row({ contractEvent: "BatchListed" })];
+  const result = await verifyBatch("NAB-2026-7K3Q");
+  assert.equal(result.integrityStatus, "mismatch");
+  assert.equal(result.missingRecords.length, 1);
+});
+
 test("an unknown batch is a 404", async () => {
   reader.getBatch = async () => ({ status: "None", stage: "Farm" });
-  await assert.rejects(verifyBatch("B1"), { status: 404 });
+  await assert.rejects(verifyBatch("NAB-2026-7K3Q"), { status: 404 });
 });

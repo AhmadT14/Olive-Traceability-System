@@ -2,6 +2,7 @@ import { sameAddress } from "../chain/addresses.js";
 import { internalError } from "../errors.js";
 import * as pendingSaveRepository from "../db/repositories/pendingSave.repository.js";
 
+// Saves a prepared record until its transaction is mined.
 export async function saveDraft(user, batchId, detailsType, record, dataHash) {
   try {
     await pendingSaveRepository.insert({
@@ -16,6 +17,7 @@ export async function saveDraft(user, batchId, detailsType, record, dataHash) {
   }
 }
 
+// Marks the caller's matching draft as confirmed by its transaction.
 export async function confirmDraft(wallet, batchId, dataHash, txHash, exec) {
   const [draft] = await pendingSaveRepository.findPendingByBatchAndHash(
     batchId,

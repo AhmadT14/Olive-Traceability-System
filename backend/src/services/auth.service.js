@@ -21,6 +21,7 @@ import { readRoles } from "./participant.service.js";
 import { sameAddress } from "../chain/addresses.js";
 import { parseWalletAddress } from "../validation/parse.js";
 
+// Runs a session store call and turns its failure into a 503.
 function sessionStore(work) {
   return work().catch((err) => {
     throw serviceUnavailable("session store unavailable", err);
@@ -30,6 +31,7 @@ function sessionStore(work) {
 // JWT `exp` is in seconds since the epoch; the API reports ISO timestamps.
 const expiryOf = (exp) => new Date(exp * 1000).toISOString();
 
+// Builds the sign-in message for an address and nonce.
 const signInMessage = (address, { nonce, issuedAt, expiresAt }) =>
   buildMessage({
     domain: config.AUTH_DOMAIN,
@@ -41,6 +43,7 @@ const signInMessage = (address, { nonce, issuedAt, expiresAt }) =>
     expiresAt,
   });
 
+// Validates a login body, naming the field at fault.
 function parseLoginBody(body) {
   const parsed = loginBodySchema.safeParse(body ?? {});
   if (!parsed.success) {
@@ -53,6 +56,7 @@ function parseLoginBody(body) {
   return parsed.data;
 }
 
+// Validates a nonce request body.
 function parseNonceBody(body) {
   const parsed = nonceBodySchema.safeParse(body ?? {});
   if (!parsed.success) {
@@ -61,6 +65,7 @@ function parseNonceBody(body) {
   return parsed.data;
 }
 
+// Checks a signed nonce and issues a session token with the wallet's roles.
 export async function login(body) {
   const { address, signature } = parseLoginBody(body);
 
@@ -80,6 +85,7 @@ export async function login(body) {
   return issueSession(address, await readChainAccess(address));
 }
 
+// Reads a wallet's roles and admin flag from the chain.
 async function readChainAccess(address) {
   try {
     const [roles, isAdmin] = await Promise.all([
@@ -92,6 +98,7 @@ async function readChainAccess(address) {
   }
 }
 
+// Signs a token and returns the session the API reports.
 function issueSession(address, { roles, isAdmin }, authTime, sessionId) {
   const token = signToken({ address, roles }, config.JWT_SECRET, {
     authTime,
@@ -106,6 +113,7 @@ function issueSession(address, { roles, isAdmin }, authTime, sessionId) {
   };
 }
 
+// Issues a fresh token for a session that is not too old.
 export async function refreshSession(user) {
   if (!canRefresh(user.authTime)) {
     throw unauthorized("session too old; sign in again");
@@ -118,10 +126,12 @@ export async function refreshSession(user) {
   );
 }
 
+// Signs out the caller's session.
 export async function logout(user) {
   await sessionStore(() => revokeSession(user.sessionId, user.authTime));
 }
 
+// Lets an admin sign out every session of a wallet.
 export async function signOutWallet(user, rawAddress) {
   const address = parseWalletAddress(rawAddress);
   try {
@@ -136,6 +146,7 @@ export async function signOutWallet(user, rawAddress) {
   console.info(`admin ${user.address} signed out ${address}`);
 }
 
+// Issues a nonce and the message the wallet must sign to log in.
 export async function createLoginNonce(body) {
   const { address } = parseNonceBody(body);
 

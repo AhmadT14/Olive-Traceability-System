@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   addressSchema,
+  attachmentsSchema,
   batchIdSchema,
   quantitySchema,
   requiredText,
@@ -15,6 +16,7 @@ const pickupFields = {
   loading_details: requiredText,
   transport_conditions: requiredText,
   notes: z.string().optional(),
+  attachments: attachmentsSchema,
 };
 
 export const olivePickupSchema = z.object({
@@ -40,8 +42,10 @@ const deliveryFields = {
   delay_minutes: z.number().int().min(0).optional(),
   delay_reason: z.enum(DELAY_REASONS).optional(),
   delay_location: z.string().optional(),
+  attachments: attachmentsSchema,
 };
 
+// Requires a delay reason and location when a delay is reported.
 const delayRule = (value, ctx) => {
   if (!(value.delay_minutes > 0)) return;
   if (value.delay_reason === undefined) {

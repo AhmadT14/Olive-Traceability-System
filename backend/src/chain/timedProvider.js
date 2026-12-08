@@ -1,6 +1,7 @@
 import { JsonRpcProvider } from "ethers";
 import { chainRpcDuration, chainRpcErrors } from "../metrics.js";
 
+// Sends an RPC payload and records its duration and errors in metrics.
 export async function timeRpc(payload, send, now = () => performance.now()) {
   const items = [payload].flat();
   const methodById = new Map(items.map((item) => [item.id, item.method]));
@@ -22,7 +23,9 @@ export async function timeRpc(payload, send, now = () => performance.now()) {
   return results;
 }
 
+// JSON-RPC provider that times every request.
 export class TimedJsonRpcProvider extends JsonRpcProvider {
+  // Sends the payload through timeRpc.
   _send(payload) {
     return timeRpc(payload, (sent) => super._send(sent));
   }

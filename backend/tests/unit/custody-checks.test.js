@@ -46,6 +46,15 @@ describe("checkCanPostForPickup", () => {
     );
   });
 
+  it("allows a held batch whose destination was cleared on receipt", () => {
+    expect(
+      checkCanPostForPickup({
+        batch: batch({ destination: ZeroAddress }),
+        actor: ME,
+      }),
+    ).toEqual(allowed);
+  });
+
   it("compares the custodian without regard to letter case", () => {
     expect(
       checkCanPostForPickup({ batch: batch(), actor: ME.toLowerCase() }),
@@ -57,6 +66,7 @@ describe("checkCanPostForPickup", () => {
     [batch({ status: "None" }), ME, "batch not found"],
     [batch(), OTHER, "caller is not current custodian"],
     [batch({ status: "Listed" }), ME, "batch not in a listable state"],
+    [batch({ destination: OTHER }), ME, "batch is in transit"],
     [batch({ stage: "Retailer" }), ME, "batch already at final stage"],
   ])("refuses %#: %s", (state, actor, reason) => {
     expect(checkCanPostForPickup({ batch: state, actor })).toEqual(

@@ -186,6 +186,28 @@ test("the admin prepares the role grant for the applicant", async () => {
   ]);
 });
 
+test("the approval is prepared with the application's licence certificate", async () => {
+  stored = row({ profile: { ...profile, licenseCertificate: certificate } });
+  await prepareApproval({ address: ADMIN }, "4");
+  assert.deepEqual(calls, [
+    [
+      "prepareRoleChange",
+      ADMIN,
+      {
+        address: APPLICANT.toLowerCase(),
+        role: "FARMER",
+        action: "register",
+        licenseCertificate: certificate,
+      },
+    ],
+  ]);
+});
+
+test("approving without a certificate sends the profile alone", async () => {
+  await approveApplication({ address: ADMIN }, "4", { txHash: TX });
+  assert.deepEqual(calls[0][2].profile, profile);
+});
+
 test("approving confirms the grant with the stored profile and closes the application", async () => {
   stored = row({ profile: { ...profile, licenseCertificate: certificate } });
   const { application } = await approveApplication({ address: ADMIN }, "4", {
@@ -201,7 +223,7 @@ test("approving confirms the grant with the stored profile and closes the applic
         role: "FARMER",
         action: "register",
         txHash: TX,
-        profile,
+        profile: { ...profile, licenseCertificate: certificate },
       },
     ],
     ["resolve", 4, { status: "approved", reviewedBy: ADMIN.toLowerCase() }],

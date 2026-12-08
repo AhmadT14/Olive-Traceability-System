@@ -202,6 +202,7 @@ test("a stored file is kept once per hash and read back by hash", async () => {
   );
   const info = files.findInfo(hash, offline).toSQL();
   assert.equal(info.sql.includes(`"bytes"`), false, info.sql);
+  assert.ok(info.sql.includes(`"uploaded_by"`), info.sql);
   assert.deepEqual(info.params, [hash, 1]);
   const full = files.findBySha256(hash, offline).toSQL();
   assert.ok(full.sql.includes(`"bytes"`), full.sql);

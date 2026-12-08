@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { attachmentSchema, quantitySchema } from "./common.schemas.js";
 
+// Builds a schema for non-empty text up to max characters.
 const filled = (max) =>
   z
     .string()
@@ -81,6 +82,7 @@ export const profileDetailsSchemaForRoles = (roles) =>
     ),
   );
 
+// Validates a role's profile details, throwing for an unknown role.
 export const validateProfileDetails = (role, details) => {
   const schema = profileDetailsSchemas[role];
   if (!schema)

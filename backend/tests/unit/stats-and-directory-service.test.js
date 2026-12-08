@@ -77,7 +77,7 @@ test("countBatchesPerStage is a 403 for a non-admin and a 500 on chain failure",
   await assert.rejects(countBatchesPerStage({ address: FARMER }), {
     status: 403,
   });
-  batchRepo.listIds = async () => [{ batchId: "B1" }];
+  batchRepo.listIds = async () => [{ batchId: "NAB-2026-7K3Q" }];
   reader.getBatch = async () => {
     throw new Error("rpc down");
   };
@@ -146,28 +146,55 @@ test("listDestinationsForRole leaves out unavailable mills", async () => {
 });
 
 test("listBatchDestinations offers the next stage to the custodian only", async () => {
-  chain.B1 = { status: "Created", stage: "Mill", custodian: MILL_A };
-  const result = await listBatchDestinations({ address: MILL_A }, "B1");
+  chain["NAB-2026-7K3Q"] = {
+    status: "Created",
+    stage: "Mill",
+    custodian: MILL_A,
+  };
+  const result = await listBatchDestinations(
+    { address: MILL_A },
+    "NAB-2026-7K3Q",
+  );
   assert.deepEqual(result, {
-    batchId: "B1",
+    batchId: "NAB-2026-7K3Q",
     stage: "Mill",
     role: "STORAGE",
     destinations: [{ address: STORAGE, name: "Store", role: "STORAGE" }],
   });
-  await assert.rejects(listBatchDestinations({ address: FARMER }, "B1"), {
-    status: 403,
-  });
-  await assert.rejects(listBatchDestinations({ address: MILL_A }, "NONE"), {
-    status: 404,
-  });
-  chain.B2 = { status: "Listed", stage: "Mill", custodian: MILL_A };
-  await assert.rejects(listBatchDestinations({ address: MILL_A }, "B2"), {
-    status: 409,
-  });
-  chain.B3 = { status: "Created", stage: "Retailer", custodian: MILL_A };
-  await assert.rejects(listBatchDestinations({ address: MILL_A }, "B3"), {
-    status: 409,
-  });
+  await assert.rejects(
+    listBatchDestinations({ address: FARMER }, "NAB-2026-7K3Q"),
+    {
+      status: 403,
+    },
+  );
+  await assert.rejects(
+    listBatchDestinations({ address: MILL_A }, "QAL-2026-8NZB"),
+    {
+      status: 404,
+    },
+  );
+  chain["JEN-2026-4MXP"] = {
+    status: "Listed",
+    stage: "Mill",
+    custodian: MILL_A,
+  };
+  await assert.rejects(
+    listBatchDestinations({ address: MILL_A }, "JEN-2026-4MXP"),
+    {
+      status: 409,
+    },
+  );
+  chain["TUL-2026-9HRD"] = {
+    status: "Created",
+    stage: "Retailer",
+    custodian: MILL_A,
+  };
+  await assert.rejects(
+    listBatchDestinations({ address: MILL_A }, "TUL-2026-9HRD"),
+    {
+      status: 409,
+    },
+  );
 });
 
 test("getPublicProfile hides contact details", async () => {
@@ -198,6 +225,7 @@ test("listRoleChanges pages the chain's role changes for an admin", async () => 
   };
 
   assert.deepEqual(await listRoleChanges({ address: ADMIN }, {}), {
+    total: 3,
     changes: [change(3), change(2), change(1)],
   });
   assert.deepEqual(
@@ -205,7 +233,7 @@ test("listRoleChanges pages the chain's role changes for an admin", async () => 
       { address: ADMIN },
       { limit: "1", offset: "1", address: MILL_A },
     ),
-    { changes: [change(2)] },
+    { total: 3, changes: [change(2)] },
   );
   assert.deepEqual(asked, [null, MILL_A]);
 });

@@ -309,6 +309,9 @@ function batchData(index) {
 
 function stepsFor(batchId, index, options) {
   const d = batchData(index);
+  if (options.location) d.harvest.location = options.location;
+  const less = (value, amount) =>
+    options.exact ? value : round(value - amount);
   const olivePickup = {
     truck_details: d.truck,
     quantity_picked_up: d.olives,
@@ -434,10 +437,10 @@ function stepsFor(batchId, index, options) {
           ],
         ]
       : []),
-    ...leg("olive", "MILL", round(d.olives - 1.5), options.delays),
+    ...leg("olive", "MILL", less(d.olives, 1.5), options.delays),
     receipt("MILL", "mill-intake", {
       arrival_condition: "good",
-      quantity_received: round(d.olives - 1.5),
+      quantity_received: less(d.olives, 1.5),
       olive_quality: index % 3 ? "A" : "Premium",
       storage_condition: "cool hall",
     }),
@@ -470,9 +473,9 @@ function stepsFor(batchId, index, options) {
         loading_details: "pallets",
       },
     ),
-    ...leg("oil-to-exporter", "EXPORTER", round(oil - 0.1), options.delays),
+    ...leg("oil-to-exporter", "EXPORTER", less(oil, 0.1), options.delays),
     receipt("EXPORTER", "receipt", {
-      quantity_received: round(oil - 0.1),
+      quantity_received: less(oil, 0.1),
       shipment_arrival_details: "arrived at the export warehouse",
       received_product_details: "drums intact, seals checked",
       product_condition: "good",
@@ -483,15 +486,15 @@ function stepsFor(batchId, index, options) {
       "exporter-outgoing",
       "IMPORTER",
       {
-        quantity_shipped: round(oil - 0.1),
+        quantity_shipped: less(oil, 0.1),
         shipment_details: `Container MSKU${1000 + index} via Allenby crossing`,
         product_condition: "good",
         packaging_condition: "sealed",
       },
     ),
-    ...leg("oil-to-importer", "IMPORTER", round(oil - 0.2)),
+    ...leg("oil-to-importer", "IMPORTER", less(oil, 0.2)),
     receipt("IMPORTER", "receipt", {
-      quantity_received: round(oil - 0.2),
+      quantity_received: less(oil, 0.2),
       shipment_arrival_details: "cleared customs in Amman",
       received_product_details: "drums intact",
       product_condition: "good",
@@ -502,15 +505,15 @@ function stepsFor(batchId, index, options) {
       "importer-outgoing",
       "RETAILER",
       {
-        quantity_shipped: round(oil - 0.2),
+        quantity_shipped: less(oil, 0.2),
         shipment_details: "refrigerated van",
         product_condition: "good",
         packaging_condition: "bottled, 750 ml",
       },
     ),
-    ...leg("oil-to-retailer", "RETAILER", round(oil - 0.3)),
+    ...leg("oil-to-retailer", "RETAILER", less(oil, 0.3)),
     receipt("RETAILER", "receipt", {
-      quantity_received: round(oil - 0.3),
+      quantity_received: less(oil, 0.3),
       final_receipt_details: "on the shelf",
       product_condition: "good",
     }),
@@ -518,36 +521,44 @@ function stepsFor(batchId, index, options) {
 }
 
 const DEMO_BATCHES = [
-  { batchId: "DEMO-01", until: "farm-listed" },
-  { batchId: "DEMO-02", until: "olive-reserved" },
-  { batchId: "DEMO-03", until: "olive-claimed" },
-  { batchId: "DEMO-04", until: "olive-delivered", delays: true },
-  { batchId: "DEMO-05", until: "mill-received" },
-  { batchId: "DEMO-06", until: "mill-listed" },
-  { batchId: "DEMO-07", until: "oil-to-storage-claimed" },
-  { batchId: "DEMO-08", until: "storage-listed" },
-  { batchId: "DEMO-09", until: "exporter-received", delays: true },
-  { batchId: "DEMO-10", until: "importer-listed" },
+  { batchId: "NAB-2026-H4TX", until: "farm-listed" },
+  { batchId: "JEN-2026-R7KM", until: "olive-reserved" },
+  { batchId: "TUL-2026-W3PD", until: "olive-claimed" },
+  { batchId: "SAL-2026-C8VN", until: "olive-delivered", delays: true },
+  { batchId: "RAM-2026-Q2LF", until: "mill-received" },
+  { batchId: "QAL-2026-M6ZB", until: "mill-listed" },
+  { batchId: "NAB-2026-T9GW", until: "oil-to-storage-claimed" },
+  { batchId: "JEN-2026-B5XH", until: "storage-listed" },
+  { batchId: "TUL-2026-K2RS", until: "exporter-received", delays: true },
+  { batchId: "SAL-2026-F7YJ", until: "importer-listed" },
   {
-    batchId: "DEMO-11",
+    batchId: "RAM-2026-D3NQ",
     until: "retailer-received",
     delays: true,
     releases: true,
   },
-  { batchId: "DEMO-12", until: "retailer-received" },
-  { batchId: "DEMO-13", until: "oil-to-storage-delivered" },
-  { batchId: "DEMO-14", until: "storage-received" },
-  { batchId: "DEMO-15", until: "oil-to-exporter-reserved" },
-  { batchId: "DEMO-16", until: "oil-to-exporter-delivered", delays: true },
-  { batchId: "DEMO-17", until: "exporter-listed" },
-  { batchId: "DEMO-18", until: "oil-to-importer-delivered" },
-  { batchId: "DEMO-19", until: "importer-received" },
-  { batchId: "DEMO-20", until: "oil-to-retailer-claimed" },
-  { batchId: "DEMO-21", until: "oil-to-retailer-delivered" },
-  { batchId: "DEMO-22", until: "retailer-received", tamper: "mill_outgoing" },
-  { batchId: "DEMO-23", until: "oil-to-exporter-claimed", unsaved: true },
+  { batchId: "QAL-2026-P8WE", until: "retailer-received" },
+  { batchId: "NAB-2026-V4CK", until: "oil-to-storage-delivered" },
+  { batchId: "JEN-2026-L6TA", until: "storage-received" },
+  { batchId: "TUL-2026-X9MH", until: "oil-to-exporter-reserved" },
   {
-    batchId: "DEMO-24",
+    batchId: "SAL-2026-G2RZ",
+    until: "oil-to-exporter-delivered",
+    delays: true,
+  },
+  { batchId: "RAM-2026-N5JV", until: "exporter-listed" },
+  { batchId: "QAL-2026-Y3DP", until: "oil-to-importer-delivered" },
+  { batchId: "NAB-2026-E7QS", until: "importer-received" },
+  { batchId: "JEN-2026-S4WB", until: "oil-to-retailer-claimed" },
+  { batchId: "TUL-2026-Z8KF", until: "oil-to-retailer-delivered" },
+  {
+    batchId: "SAL-2026-J6HX",
+    until: "retailer-received",
+    tamper: "mill_outgoing",
+  },
+  { batchId: "RAM-2026-U2VM", until: "oil-to-exporter-claimed", unsaved: true },
+  {
+    batchId: "OLV-2026-A9TR",
     until: "retailer-received",
     arabic: true,
     farmer: "FARMER_AR",
@@ -555,16 +566,22 @@ const DEMO_BATCHES = [
     releases: true,
   },
   {
-    batchId: "DEMO-25",
+    batchId: "OLV-2026-W5NG",
     until: "storage-listed",
     arabic: true,
     farmer: "FARMER_AR",
   },
   {
-    batchId: "DEMO-26",
+    batchId: "OLV-2026-C3ZL",
     until: "olive-claimed",
     arabic: true,
     farmer: "FARMER_AR",
+  },
+  {
+    batchId: "NAB-2026-7K3Q",
+    until: "retailer-received",
+    location: "Nablus",
+    exact: true,
   },
 ];
 

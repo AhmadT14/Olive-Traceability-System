@@ -7,12 +7,14 @@ import {
 
 const STALE_AFTER_INTERVALS = 3;
 
+// Adds each draft outcome count to the metrics.
 function countDrafts(counts) {
   for (const [outcome, count] of Object.entries(counts ?? {})) {
     if (count > 0) reconcilerDrafts.inc({ outcome }, count);
   }
 }
 
+// Creates the tracker of reconciler runs used for health and metrics.
 export function createReconcilerStatus(now = Date.now) {
   const state = {
     enabled: false,
@@ -24,12 +26,14 @@ export function createReconcilerStatus(now = Date.now) {
   };
 
   return {
+    // Marks the reconciler as running at the given interval.
     start(intervalMs) {
       state.enabled = true;
       state.intervalMs = intervalMs;
       state.startedAt = now();
     },
 
+    // Records a successful run and its draft counts.
     succeeded(counts) {
       const at = now();
       state.lastRunAt = at;
@@ -40,10 +44,12 @@ export function createReconcilerStatus(now = Date.now) {
       countDrafts(counts);
     },
 
+    // Records reservations freed by the sweep.
     freed(count) {
       reconcilerFreedReservations.inc(count);
     },
 
+    // Records a failed run, its error and its draft counts.
     failed(err, counts) {
       state.lastRunAt = now();
       state.lastError = err?.message ?? String(err);
@@ -51,6 +57,7 @@ export function createReconcilerStatus(now = Date.now) {
       countDrafts(counts);
     },
 
+    // Reports the reconciler's state, unhealthy if it has not succeeded for three intervals.
     health() {
       const iso = (ms) => (ms === null ? null : new Date(ms).toISOString());
       const view = {

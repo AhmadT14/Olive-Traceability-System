@@ -1,18 +1,6 @@
-// End-to-end check of a running stack. It signs real transactions with
-// Anvil's dev wallets and walks one batch through every stage, then exercises
-// login, signup, attachments and the chain read routes.
-//
-//   docker compose up --build      (in the repo root, wait until it settles)
-//   npm run test:e2e               (in backend/)
-//
-// Settings, all optional:
-//   API_URL  the backend         (default http://localhost:3000)
-//   RPC_URL  the Anvil node      (default http://127.0.0.1:8545)
-//
-// Each run creates its own batch, so it can be repeated. It only works against the seeded demo
-// stack (Anvil accounts 0-7), never a real network.
 import { test } from "vitest";
 import assert from "node:assert/strict";
+import { randomInt } from "node:crypto";
 import { HDNodeWallet, JsonRpcProvider, Wallet } from "ethers";
 
 export const API_URL = process.env.API_URL ?? "http://localhost:3000";
@@ -40,7 +28,12 @@ const privateKey = (role) =>
   ).privateKey;
 export const address = (role) => new Wallet(privateKey(role)).address;
 
-export const newBatchId = () => `E2E-${Date.now()}`;
+const ID_CHARACTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+export const newBatchId = () =>
+  `TST-${new Date().getFullYear()}-${Array.from(
+    { length: 4 },
+    () => ID_CHARACTERS[randomInt(ID_CHARACTERS.length)],
+  ).join("")}`;
 
 const failed = [];
 export function check(label, condition, detail = "") {

@@ -245,11 +245,12 @@ const withReceiptAndFarm = (query) =>
       eq(participantProfiles.walletAddress, farmJob.sourceParty),
     );
 
-function receivedConditions(party, query) {
+function receivedConditions(party, query, detailsType) {
   const conditions = [
     eq(transporterJobs.destinationParty, party),
     eq(transporterJobs.status, "completed"),
   ];
+  if (detailsType) conditions.push(eq(batchEvents.detailsType, detailsType));
   if (query) {
     const pattern = likePattern(query);
     conditions.push(
@@ -263,16 +264,20 @@ function receivedConditions(party, query) {
   return and(...conditions);
 }
 
-export async function countReceivedByParty(party, { query } = {}, exec = db) {
+export async function countReceivedByParty(
+  party,
+  { query, detailsType } = {},
+  exec = db,
+) {
   const [row] = await withReceiptAndFarm(
     exec.select({ total: count() }).from(transporterJobs),
-  ).where(receivedConditions(party, query));
+  ).where(receivedConditions(party, query, detailsType));
   return row?.total ?? 0;
 }
 
 export function listReceivedByParty(
   party,
-  { query: text, limit, offset = 0 } = {},
+  { query: text, detailsType, limit, offset = 0 } = {},
   exec = db,
 ) {
   let query = withReceiptAndFarm(
@@ -281,11 +286,12 @@ export function listReceivedByParty(
         batchId: transporterJobs.batchId,
         txHash: transporterJobs.receiptTxHash,
         receivedAt: batchEvents.recordedAt,
+        detailsType: batchEvents.detailsType,
         details: batchEvents.details,
       })
       .from(transporterJobs),
   )
-    .where(receivedConditions(party, text))
+    .where(receivedConditions(party, text, detailsType))
     .orderBy(desc(batchEvents.recordedAt), desc(transporterJobs.id))
     .$dynamic();
   if (limit !== undefined) query = query.limit(limit);

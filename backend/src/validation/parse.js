@@ -5,6 +5,7 @@ import {
   batchSearchQuerySchema,
   delaysQuerySchema,
   textQuerySchema,
+  receiptTypeQuerySchema,
   destinationRoleQuerySchema,
   jobIdParamSchema,
   jobStatusQuerySchema,
@@ -48,24 +49,28 @@ export function parseBatchId(raw) {
   return parsed.data;
 }
 
+// Parses the batch ID in a request body or throws a 400.
 export function parseBatchIdFromBody(body) {
   const parsed = batchIdParamSchema.safeParse(body?.batchId);
   if (!parsed.success) throw badRequest("invalid batch id");
   return parsed.data;
 }
 
+// Parses a tx hash or throws a 400.
 export function parseTxHash(raw) {
   const parsed = txHashParamSchema.safeParse(raw);
   if (!parsed.success) throw badRequest("invalid tx hash");
   return parsed.data;
 }
 
+// Parses a wallet address or throws a 400.
 export function parseWalletAddress(raw) {
   const parsed = walletAddressParamSchema.safeParse(raw);
   if (!parsed.success) throw badRequest("invalid address");
   return parsed.data;
 }
 
+// Parses the destination role query or throws a 400.
 export function parseDestinationRole(raw) {
   const parsed = destinationRoleQuerySchema.safeParse(raw);
   if (!parsed.success) throw badRequest("role must be MILL");
@@ -113,6 +118,17 @@ export function parseTextQuery(raw) {
   return parsed.data || undefined;
 }
 
+// Parses the receipt details type query or throws a 400.
+export function parseReceiptTypeQuery(raw) {
+  const parsed = receiptTypeQuerySchema.safeParse(raw);
+  if (!parsed.success) {
+    throw badRequest(
+      "detailsType must be mill_intake, storage_intake, exporter_intake, importer_intake or retailer_intake",
+    );
+  }
+  return parsed.data;
+}
+
 export function parseDelaysQuery(query) {
   const parsed = delaysQuerySchema.safeParse({
     reason: query?.reason,
@@ -155,11 +171,7 @@ export function pageOf(items, { limit, offset }) {
   return items.slice(offset, limit === undefined ? undefined : offset + limit);
 }
 
-// -- responses ------------------------------------------------------------
-//
-// Responses are ours, so a schema mismatch means a bug. Fail with a logged
-// 500 instead of sending a shape the frontend does not expect. The original
-// payload is returned unchanged (Zod's parsed copy may strip unknown keys).
+// Checks a response body against its schema or throws a 500.
 export function parseResponse(schema, payload, label = "response") {
   const parsed = schema.safeParse(payload);
   if (!parsed.success) {

@@ -21,6 +21,7 @@ import { sameAddress } from "../chain/addresses.js";
 import { batchExists } from "../chain/enums.js";
 import { confirmDraft } from "./drafts.js";
 
+// Verifies a facility's mined receipt against its record, then saves it.
 export async function recordReceipt(user, rawBatchId, body) {
   const batchId = parseBatchId(rawBatchId);
   const txHash = parseTxHash(body?.txHash);
@@ -85,6 +86,7 @@ export async function recordReceipt(user, rawBatchId, body) {
   return { batchId, txHash, stage: definition.hashStage };
 }
 
+// Saves a receipt record and completes the delivering transport job.
 export async function writeReceipt({
   wallet,
   batchId,

@@ -9,6 +9,7 @@ import { applyReservationDeadline } from "./reservations.js";
 
 export { ROLES };
 
+// Reads a batch's on-chain state, including destination and reservation.
 export async function getBatch(batchId) {
   const [batch, destination, reservedBy, reservedUntil] = await Promise.all([
     batchCustody.batches(batchId),
@@ -29,16 +30,20 @@ export async function getBatch(batchId) {
   );
 }
 
+// Reads the contract's reservation time to live.
 export const getReservationTtl = () => batchCustody.RESERVATION_TTL();
 
+// Checks whether an address holds a named role in the registry.
 export function hasRole(roleName, address) {
   return registry.hasRole(ROLES[roleName], address);
 }
 
+// Checks whether an address holds the registry admin role.
 export function hasAdminRole(address) {
   return registry.hasRole(ZeroHash, address);
 }
 
+// Fetches a tx receipt and decodes the logs emitted by one contract.
 async function decodeReceipt(contract, txHash, toEvent) {
   const receipt = await provider.getTransactionReceipt(txHash);
   if (!receipt) return null;
@@ -57,6 +62,7 @@ async function decodeReceipt(contract, txHash, toEvent) {
   };
 }
 
+// Decodes the BatchCustody events of a mined transaction.
 export function decodeCustodyTx(txHash) {
   return decodeReceipt(batchCustody, txHash, (parsed, log) => ({
     name: parsed.name,
@@ -66,6 +72,7 @@ export function decodeCustodyTx(txHash) {
   }));
 }
 
+// Decodes the ParticipantRegistry events of a mined transaction.
 export function decodeRegistryTx(txHash) {
   return decodeReceipt(registry, txHash, (parsed) => ({
     name: parsed.name,
@@ -73,6 +80,7 @@ export function decodeRegistryTx(txHash) {
   }));
 }
 
+// Reads a contract's logs matching topics from the deploy block to the latest block.
 async function readContractLogs(contract, topics) {
   const toBlock = await provider.getBlockNumber();
   return readInPages(
@@ -91,8 +99,10 @@ async function readContractLogs(contract, topics) {
   );
 }
 
+// Reads BatchCustody logs matching topics.
 const readCustodyLogs = (topics) => readContractLogs(batchCustody, topics);
 
+// Parses a BatchCustody log keyed by batch ID, or returns null for other logs.
 function parseBatchLog(log) {
   const parsed = batchCustody.interface.parseLog(log);
   if (!parsed || parsed.fragment.inputs[0]?.name !== "batchId") return null;
@@ -106,8 +116,10 @@ function parseBatchLog(log) {
   };
 }
 
+// Parses batch logs and drops the ones that are not batch events.
 const parseBatchLogs = (logs) => logs.map(parseBatchLog).filter(Boolean);
 
+// Fetches the timestamp of each distinct block the events are in.
 async function readBlockTimes(events) {
   const numbers = [...new Set(events.map((event) => event.blockNumber))];
   const blocks = await Promise.all(numbers.map((n) => provider.getBlock(n)));
@@ -116,8 +128,10 @@ async function readBlockTimes(events) {
   );
 }
 
+// Pads an address into a 32-byte log topic.
 const addressTopic = (address) => zeroPadValue(address.toLowerCase(), 32);
 
+// Returns all custody events of one batch in chain order.
 export async function getBatchHistory(batchId) {
   const events = parseBatchLogs(await readCustodyLogs([null, id(batchId)]));
   return events.map(({ name, txHash, blockNumber, args }) => ({
@@ -128,6 +142,7 @@ export async function getBatchHistory(batchId) {
   }));
 }
 
+// Returns the BatchCreated events of a farmer with their block times.
 export async function getBatchCreatedEvents(address) {
   const topic = batchCustody.interface.getEvent("BatchCreated").topicHash;
   const events = parseBatchLogs(
@@ -141,6 +156,7 @@ export async function getBatchCreatedEvents(address) {
   }));
 }
 
+// Returns the batch topics of every batch an address appears in.
 export async function getBatchTopicsForAddress(address) {
   const topic = addressTopic(address);
   const pages = await Promise.all([
@@ -160,6 +176,7 @@ const ACTOR_ARGS = {
   ReceiptConfirmed: "newCustodian",
 };
 
+// Returns the custody events an address performed, newest first, with block times.
 export async function getEventsByActor(address) {
   const topic = addressTopic(address);
   const released = batchCustody.interface.getEvent(
@@ -187,6 +204,7 @@ export async function getEventsByActor(address) {
   }));
 }
 
+// Returns every custody event with its block time.
 export async function getCustodyEvents() {
   const events = parseBatchLogs(await readCustodyLogs([]));
   const times = await readBlockTimes(events);
@@ -199,6 +217,7 @@ export async function getCustodyEvents() {
 
 const ROLE_CHANGE_ACTIONS = { RoleGranted: "granted", RoleRevoked: "revoked" };
 
+// Returns role grants and revocations, optionally for one address, newest first.
 export async function getRoleChanges(address) {
   const eventTopics = Object.keys(ROLE_CHANGE_ACTIONS).map(
     (name) => registry.interface.getEvent(name).topicHash,

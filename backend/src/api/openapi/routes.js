@@ -42,6 +42,7 @@ import {
   limitQuerySchema,
   mineQuerySchema,
   offsetQuerySchema,
+  receiptTypeQuerySchema,
   sha256ParamSchema,
   textQuerySchema,
   txHashParamSchema,
@@ -113,6 +114,7 @@ const batchId = { id: batchIdParamSchema };
 const jobId = { id: jobIdParamSchema };
 const address = { address: walletAddressParamSchema };
 
+// Builds the body schema for saving a listing, keyed by txHash.
 const saveListing = (schema) =>
   schema
     .omit({ batchId: true, destinationAddress: true })
@@ -570,7 +572,11 @@ export const routes = [
     tag: "My account",
     summary: "Every batch whose receipt the caller saved",
     auth: true,
-    query: { ...page, query: textQuerySchema },
+    query: {
+      ...page,
+      query: textQuerySchema,
+      detailsType: receiptTypeQuerySchema,
+    },
     response: receivedBatchesResponseSchema,
     errors: [400, ...SIGNED_IN, 500],
   },

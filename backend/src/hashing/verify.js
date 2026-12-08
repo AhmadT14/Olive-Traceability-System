@@ -2,6 +2,7 @@ import { id } from "ethers";
 import { computeRecordHash } from "./canonical.js";
 import { decodeCustodyTx } from "../chain/reader.js";
 
+// Thrown when a record's hash does not match the one on chain.
 export class HashMismatchError extends Error {
   constructor({ stageKey, txHash, onChainHash, computedHash }) {
     super(
@@ -15,6 +16,7 @@ export class HashMismatchError extends Error {
   }
 }
 
+// Thrown when a transaction has no matching event for the batch.
 export class EventNotFoundError extends Error {
   constructor({ stageKey, txHash, eventName, batchId }) {
     super(
@@ -50,6 +52,7 @@ const HASH_EVENTS = {
   retail: { event: "ReceiptConfirmed", arg: "intakeDataHash" },
 };
 
+// Checks that a record's computed hash matches the hash in its transaction's event.
 export async function verifyRecordAgainstChain(
   stageKey,
   txHash,

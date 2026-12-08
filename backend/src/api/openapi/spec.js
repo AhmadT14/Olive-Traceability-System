@@ -15,6 +15,7 @@ const ERRORS = {
   503: "Chain or session store unavailable",
 };
 
+// Converts a Zod schema to JSON Schema, showing dates as date-time strings.
 function jsonSchema(schema, io) {
   const { $schema: _draft, ...rest } = z.toJSONSchema(schema, {
     io,
@@ -29,8 +30,10 @@ function jsonSchema(schema, io) {
   return rest;
 }
 
+// Turns an Express path like /batches/:id into OpenAPI form /batches/{id}.
 const toOpenApiPath = (path) => path.replace(/:([A-Za-z0-9_]+)/g, "{$1}");
 
+// Lists a route's path and query parameters for OpenAPI.
 function parameters({ params = {}, query = {} }) {
   const list = [];
   for (const [name, schema] of Object.entries(params)) {
@@ -52,6 +55,7 @@ function parameters({ params = {}, query = {} }) {
   return list;
 }
 
+// Describes a route's request body: a file upload or a JSON body.
 function requestBody(route) {
   if (route.upload) {
     return {
@@ -72,6 +76,7 @@ function requestBody(route) {
   };
 }
 
+// Describes a route's success response.
 function success(route) {
   const status = route.status ?? 200;
   if (status === 204) return { 204: { description: "No content" } };
@@ -90,6 +95,7 @@ function success(route) {
   return { [status]: { description: "OK", ...body } };
 }
 
+// Builds the OpenAPI operation for one route.
 function operation(route) {
   const responses = { ...success(route) };
   for (const [status, description] of Object.entries(route.responses ?? {})) {
@@ -124,6 +130,7 @@ function operation(route) {
   };
 }
 
+// Builds the full OpenAPI document from the route list.
 export function buildSpec() {
   const paths = {};
   for (const route of routes) {

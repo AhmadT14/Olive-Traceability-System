@@ -1,3 +1,4 @@
+// Splits a block range into inclusive pages of at most pageSize blocks.
 export function blockRanges(fromBlock, toBlock, pageSize) {
   const ranges = [];
   for (let start = fromBlock; start <= toBlock; start += pageSize) {
@@ -6,6 +7,7 @@ export function blockRanges(fromBlock, toBlock, pageSize) {
   return ranges;
 }
 
+// Reads logs one block page at a time and returns them all.
 export async function readInPages(readRange, { fromBlock, toBlock, pageSize }) {
   const logs = [];
   for (const [from, to] of blockRanges(fromBlock, toBlock, pageSize)) {

@@ -2,6 +2,7 @@ import { withTimeout } from "./startup.js";
 
 const TIMEOUT_MS = 2_000;
 
+// Reads the latest block to report chain health, block time and latency.
 export async function checkChainHealth(
   provider,
   { timeoutMs = TIMEOUT_MS, now = () => performance.now() } = {},

@@ -15,6 +15,7 @@ const HEALTH_CHECKS = {
   reconciler: async () => reconcilerStatus.health(),
 };
 
+// Returns the health checks to run, adding Redis when it is configured.
 const activeChecks = () => {
   const client = redisClient();
   return client
@@ -22,6 +23,7 @@ const activeChecks = () => {
     : HEALTH_CHECKS;
 };
 
+// Pings Redis and reports whether it answered and how fast.
 export async function checkRedisHealth(
   client,
   { timeoutMs = 2_000, now = () => performance.now() } = {},
@@ -39,6 +41,7 @@ export async function checkRedisHealth(
   }
 }
 
+// Runs every health check and returns 200 if all pass, else 503.
 export async function runHealthChecks(checks = activeChecks()) {
   const entries = await Promise.all(
     Object.entries(checks).map(async ([name, check]) => [name, await check()]),

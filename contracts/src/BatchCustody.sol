@@ -86,6 +86,7 @@ contract BatchCustody is ERC165 {
             participantRegistry.hasRole(_stageRole(batches[batchId].stage), msg.sender),
             "BatchCustody: caller does not hold the current stage role"
         );
+        require(destinations[batchId] == address(0), "BatchCustody: batch is in transit");
         require(
             participantRegistry.hasRole(_nextStageRole(batches[batchId].stage), destinationAddress),
             "BatchCustody: destination is not the next stage"

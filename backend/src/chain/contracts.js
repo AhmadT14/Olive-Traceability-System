@@ -3,6 +3,7 @@ import { Contract } from "ethers";
 import { config } from "../config.js";
 import { TimedJsonRpcProvider } from "./timedProvider.js";
 
+// Reads a contract ABI from the synced abis folder.
 const loadAbi = (name) =>
   JSON.parse(
     readFileSync(new URL(`./abis/${name}.json`, import.meta.url), "utf8"),

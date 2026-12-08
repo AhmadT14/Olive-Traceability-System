@@ -10,6 +10,7 @@ import * as batchEventRepository from "../db/repositories/batchEvent.repository.
 import { parseBatchId, parseBody } from "../validation/parse.js";
 import { verifyBatchesSchema } from "../validation/batch.schemas.js";
 import { batchExists } from "../chain/enums.js";
+import { createAttachmentChecker } from "./attachmentCheck.service.js";
 
 const VERIFIABLE_EVENT_TYPES = {
   farm: { stageKey: "farm", contractEvent: "BatchCreated" },
@@ -52,6 +53,32 @@ const VERIFIABLE_EVENT_TYPES = {
   retailer_intake: { stageKey: "retail", contractEvent: "ReceiptConfirmed" },
 };
 
+const HASH_ARGS = {
+  BatchCreated: "harvestDataHash",
+  BatchListed: "outgoingDataHash",
+  BatchClaimed: "intakeDataHash",
+  HandoverInitiated: "outgoingDataHash",
+  ReceiptConfirmed: "intakeDataHash",
+};
+
+// Lists chain events with a data hash that have no saved record.
+function findMissingRecords(history, storedEvents) {
+  const saved = new Set(
+    storedEvents.map((event) => String(event.eventTxHash).toLowerCase()),
+  );
+  return history
+    .filter((event) => {
+      const hash = event.args?.[HASH_ARGS[event.name]];
+      return hash && BigInt(hash) !== 0n && !saved.has(event.txHash);
+    })
+    .map(({ txHash, name, blockNumber }) => ({
+      txHash,
+      contractEvent: name,
+      blockNumber,
+    }));
+}
+
+// Checks one saved record against its on-chain hash and returns its integrity status.
 async function verifyEvent(batchId, event) {
   const expected = VERIFIABLE_EVENT_TYPES[event.detailsType];
   if (!expected) {
@@ -97,6 +124,7 @@ async function verifyEvent(batchId, event) {
   }
 }
 
+// Checks every saved record and attachment of a batch and gives an overall integrity status.
 export async function verifyBatch(rawBatchId) {
   const batchId = parseBatchId(rawBatchId);
 
@@ -127,21 +155,31 @@ export async function verifyBatch(rawBatchId) {
         integrity: await verifyEvent(batchId, event),
       })),
     );
+    const checkAttachments = createAttachmentChecker();
+    for (const event of events) {
+      event.attachments = await checkAttachments(event.details);
+    }
     const history = await getBatchHistory(batchId);
-    const statuses = events.map((event) => event.integrity.status);
-    const integrityStatus =
-      statuses.length > 0 && statuses.every((status) => status === "verified")
+    const missingRecords = findMissingRecords(history, storedEvents);
+    const statuses = events.flatMap((event) => [
+      event.integrity.status,
+      ...event.attachments.map((file) => file.status),
+    ]);
+    const integrityStatus = statuses.some((status) =>
+      ["hash_mismatch", "metadata_mismatch", "mismatch"].includes(status),
+    )
+      ? "mismatch"
+      : statuses.length > 0 &&
+          missingRecords.length === 0 &&
+          statuses.every((status) => status === "verified")
         ? "verified"
-        : statuses.some((status) =>
-              ["hash_mismatch", "metadata_mismatch"].includes(status),
-            )
-          ? "mismatch"
-          : "incomplete";
+        : "incomplete";
 
     return {
       batch: { batchId, ...batch },
       integrityStatus,
       events,
+      missingRecords,
       warnings: checkQuantities(events, history),
     };
   } catch (err) {
@@ -151,10 +189,12 @@ export async function verifyBatch(rawBatchId) {
 
 const PARALLEL_CHECKS = 4;
 
+// Returns the integrity status of several batches, a few at a time.
 export async function verifyBatches(body) {
   const { batchIds } = parseBody(verifyBatchesSchema, body);
   const results = new Array(batchIds.length);
   let next = 0;
+  // Verifies the next batch until none are left.
   async function worker() {
     while (next < batchIds.length) {
       const index = next;

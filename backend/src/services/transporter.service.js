@@ -26,8 +26,10 @@ import { sameAddress } from "../chain/addresses.js";
 import { batchExists } from "../chain/enums.js";
 import { confirmDraft } from "./drafts.js";
 
+// Tells whether a batch carries olives or oil from its stage.
 const productTypeFor = (batch) => (batch.stage === "Farm" ? "olive" : "oil");
 
+// Verifies a transporter's mined BatchClaimed against its pickup record, then saves it.
 export async function claimBatch(user, rawBatchId, body) {
   const batchId = parseBatchId(rawBatchId);
 
@@ -93,6 +95,7 @@ export async function claimBatch(user, rawBatchId, body) {
   };
 }
 
+// Saves a pickup record and marks the transport job claimed.
 export async function writeClaim({
   wallet,
   batchId,
@@ -153,6 +156,7 @@ export async function writeClaim({
   }
 }
 
+// Verifies a transporter's mined HandoverInitiated against its delivery record, then saves it.
 export async function handoverBatch(user, rawBatchId, body) {
   const batchId = parseBatchId(rawBatchId);
 
@@ -214,6 +218,7 @@ export async function handoverBatch(user, rawBatchId, body) {
   return { batchId, txHash, targetAddress, productType };
 }
 
+// Saves a delivery record and marks the transport job pending handover.
 export async function writeHandover({
   wallet,
   batchId,

@@ -15,9 +15,10 @@ import {
   section,
   sendPrepared,
   step,
+  uploadFile,
 } from "./support.js";
 
-async function supplyChain(batchId) {
+async function supplyChain(batchId, attachment) {
   const olivePickup = {
     truck_details: "Truck 7",
     quantity_picked_up: 100,
@@ -108,6 +109,7 @@ async function supplyChain(batchId) {
     pesticide_details: "none",
     harvesting_method: "hand-picked",
     quality_details: "grade A",
+    attachments: [attachment],
   };
   const { txHash: createTx } = await sendPrepared(
     "farm create",
@@ -347,6 +349,16 @@ async function supplyChain(batchId) {
       statuses.every((s) => s === "verified"),
     `${verify.body.integrityStatus}: ${statuses.join(",")}`,
   );
+  const farmEvent = (verify.body.events ?? []).find(
+    (e) => e.detailsType === "farm",
+  );
+  check(
+    "the farm record's attached file verifies",
+    farmEvent?.attachments?.length === 1 &&
+      farmEvent.attachments[0].sha256 === attachment.sha256 &&
+      farmEvent.attachments[0].status === "verified",
+    JSON.stringify(farmEvent?.attachments),
+  );
 }
 
 async function reservationRules(batchId, jobId, pickup) {
@@ -533,6 +545,16 @@ async function createdBatches(batchId) {
 
 const batchId = newBatchId();
 
-section("supply chain", () => supplyChain(batchId));
+section("supply chain", async () => {
+  const name = "harvest-certificate.pdf";
+  const bytes = Buffer.from(`%PDF-1.4 harvest certificate for ${batchId}`);
+  const uploaded = await uploadFile("FARMER", bytes, name);
+  if (uploaded.status !== 201) {
+    throw new Error(
+      `upload: ${uploaded.status} ${JSON.stringify(uploaded.body)}`,
+    );
+  }
+  await supplyChain(batchId, { name, sha256: uploaded.body.sha256 });
+});
 section("history and facility names", () => journeyHistory(batchId));
 section("farmer's created batches", () => createdBatches(batchId));

@@ -13,7 +13,7 @@ const { verifyBatches } =
 
 beforeEach(() => {
   reader.getBatch = async (batchId) => ({
-    status: batchId === "UNKNOWN" ? Status[0] : "Listed",
+    status: batchId === "QAL-2026-8NZB" ? Status[0] : "Listed",
     stage: "Farm",
   });
   reader.getBatchHistory = async () => [];
@@ -21,10 +21,12 @@ beforeEach(() => {
 });
 
 test("each batch gets its integrity result, in the order asked", async () => {
-  const { results } = await verifyBatches({ batchIds: ["B-1", "UNKNOWN"] });
+  const { results } = await verifyBatches({
+    batchIds: ["RAM-2026-5TQV", "QAL-2026-8NZB"],
+  });
   assert.deepEqual(results, [
-    { batchId: "B-1", integrityStatus: "incomplete" },
-    { batchId: "UNKNOWN", integrityStatus: "not_found" },
+    { batchId: "RAM-2026-5TQV", integrityStatus: "incomplete" },
+    { batchId: "QAL-2026-8NZB", integrityStatus: "not_found" },
   ]);
 });
 

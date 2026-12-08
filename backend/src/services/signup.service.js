@@ -9,7 +9,6 @@ import {
   notFound,
 } from "../errors.js";
 import * as applicationRepository from "../db/repositories/registrationApplication.repository.js";
-import * as attachmentRepository from "../db/repositories/attachment.repository.js";
 import { jobIdParamSchema } from "../validation/request.schemas.js";
 import { parseBody } from "../validation/parse.js";
 import {
@@ -18,21 +17,25 @@ import {
   submitApplicationSchema,
 } from "../validation/signup.schemas.js";
 import { confirmRoleChange, prepareRoleChange } from "./admin.service.js";
+import { requireStoredPdf } from "./licenseCertificate.js";
 import { buildRoleProfile } from "./roleProfile.js";
 import { splitProfile, toApplicationView } from "./applicationView.js";
 
+// Parses an application ID or throws a 400.
 function parseApplicationId(raw) {
   const parsed = jobIdParamSchema.safeParse(raw);
   if (!parsed.success) throw badRequest("invalid application id");
   return parsed.data;
 }
 
+// Requires the caller to be a registry admin.
 async function requireAdmin(user) {
   if (!(await hasAdminRole(user.address))) {
     throw forbidden("caller is not a registry admin");
   }
 }
 
+// Loads an application and requires it to be pending.
 async function findPendingApplication(id) {
   const [row] = await applicationRepository.findById(id);
   if (!row) throw notFound("application not found");
@@ -42,6 +45,7 @@ async function findPendingApplication(id) {
   return row;
 }
 
+// Marks a pending application as reviewed, or explains why it cannot.
 async function resolveApplication(id, review) {
   const [row] = await applicationRepository.resolve(id, review);
   if (row) return { application: toApplicationView(row) };
@@ -49,6 +53,7 @@ async function resolveApplication(id, review) {
   throw conflict("application state changed");
 }
 
+// Runs signup work and maps unexpected errors to a 500.
 function withErrors(message, work) {
   return work().catch((err) => {
     if (err instanceof AppError) throw err;
@@ -56,17 +61,7 @@ function withErrors(message, work) {
   });
 }
 
-async function checkCertificate(wallet, certificate) {
-  const [file] = await attachmentRepository.findBySha256(certificate.sha256);
-  if (!file) throw conflict("licence certificate file is not stored");
-  if (file.contentType !== "application/pdf") {
-    throw badRequest("licence certificate must be a PDF");
-  }
-  if (String(file.uploadedBy).toLowerCase() !== wallet) {
-    throw forbidden("licence certificate was uploaded by another wallet");
-  }
-}
-
+// Saves a wallet's application for a role it does not hold yet.
 export async function submitApplication(user, body) {
   const { role, profile, licenseCertificate } = parseBody(
     submitApplicationSchema,
@@ -79,7 +74,7 @@ export async function submitApplication(user, body) {
     if (await hasRole(role, user.address)) {
       throw conflict("wallet already has this role");
     }
-    await checkCertificate(wallet, licenseCertificate);
+    await requireStoredPdf(licenseCertificate, { uploadedBy: wallet });
     try {
       const [row] = await applicationRepository.insert({
         walletAddress: wallet,
@@ -96,20 +91,24 @@ export async function submitApplication(user, body) {
   });
 }
 
+// Lets an admin prepare the register transaction for a pending application.
 export async function prepareApproval(user, rawId) {
   const id = parseApplicationId(rawId);
 
   return withErrors("application lookup failed", async () => {
     await requireAdmin(user);
     const application = await findPendingApplication(id);
+    const { licenseCertificate } = splitProfile(application.profile);
     return prepareRoleChange(user, {
       address: application.walletAddress,
       role: application.role,
       action: "register",
+      ...(licenseCertificate && { licenseCertificate }),
     });
   });
 }
 
+// Verifies the mined register transaction, saves the profile and approves the application.
 export async function approveApplication(user, rawId, body) {
   const id = parseApplicationId(rawId);
   const { txHash } = parseBody(approveApplicationSchema, body);
@@ -117,12 +116,16 @@ export async function approveApplication(user, rawId, body) {
   return withErrors("application approval failed", async () => {
     await requireAdmin(user);
     const application = await findPendingApplication(id);
+    const { profile, licenseCertificate } = splitProfile(application.profile);
     await confirmRoleChange(user, {
       address: application.walletAddress,
       role: application.role,
       action: "register",
       txHash,
-      profile: splitProfile(application.profile).profile,
+      profile: {
+        ...profile,
+        ...(licenseCertificate && { licenseCertificate }),
+      },
     });
     return resolveApplication(id, {
       status: "approved",
@@ -131,6 +134,7 @@ export async function approveApplication(user, rawId, body) {
   });
 }
 
+// Lets an admin reject a pending application with a reason.
 export async function rejectApplication(user, rawId, body) {
   const id = parseApplicationId(rawId);
   const { reason } = parseBody(rejectApplicationSchema, body);

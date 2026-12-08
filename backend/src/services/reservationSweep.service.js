@@ -2,6 +2,7 @@ import { sameAddress } from "../chain/addresses.js";
 import { getBatch } from "../chain/reader.js";
 import * as transporterJobRepository from "../db/repositories/transporterJob.repository.js";
 
+// Frees a reserved job whose reservation has expired on chain.
 async function freeIfListed(job) {
   const batch = await getBatch(job.batchId);
   if (batch.status !== "Listed") return false;
@@ -16,6 +17,7 @@ async function freeIfListed(job) {
   return freed.length > 0;
 }
 
+// Frees every reserved job whose reservation has expired and counts them.
 export async function sweepReservations() {
   let freed = 0;
   let error = null;

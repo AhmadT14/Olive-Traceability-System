@@ -1,5 +1,6 @@
 import { Stage } from "./enums.js";
 
+// Counts batches per stage, in stage order, including empty stages.
 export function countByStage(stages) {
   const counts = new Map(Stage.map((stage) => [stage, 0]));
   for (const stage of stages) {

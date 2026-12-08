@@ -1,10 +1,12 @@
 import { toQuantity } from "ethers";
 import { conflict } from "../errors.js";
 
+// Extracts a readable revert reason from an ethers error.
 export function revertReason(err) {
   return err.reason ?? err.revert?.name ?? "execution reverted";
 }
 
+// Estimates gas for an unsigned transaction and returns it ready to sign, or a conflict if it would revert.
 export async function simulateTransaction(
   provider,
   chainId,

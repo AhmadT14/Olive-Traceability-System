@@ -5,8 +5,10 @@ const MAX_RECONNECT_DELAY_MS = 2_000;
 
 let client = null;
 
+// Returns the connected Redis client, or null.
 export const redisClient = () => client;
 
+// Connects to Redis with a timeout and capped reconnect delay.
 export async function connectRedis(url) {
   const connecting = createClient({
     url,
@@ -25,6 +27,7 @@ export async function connectRedis(url) {
   return client;
 }
 
+// Closes the Redis connection if one is open.
 export async function closeRedis() {
   if (!client) return;
   const closing = client;

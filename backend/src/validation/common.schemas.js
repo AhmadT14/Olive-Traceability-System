@@ -1,7 +1,14 @@
 import { isAddress } from "ethers";
 import { z } from "zod";
 
-export const batchIdSchema = z.string().trim().min(1).max(64);
+export const batchIdSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(
+    /^[A-Z]{3}-\d{4}-[A-HJ-NP-Z2-9]{4}$/,
+    "must be a batch id like NAB-2026-7K3Q",
+  );
 export const txHashSchema = z
   .string()
   .regex(/^0x[0-9a-fA-F]{64}$/, "must be a tx hash")
@@ -11,7 +18,6 @@ export const addressSchema = z
   .regex(/^0x[0-9a-fA-F]{40}$/, "must be a 0x address");
 // ethers' isAddress is stricter than the regex above (checks the EIP-55
 // checksum for mixed-case input), which is what auth and the participant
-// lookup used before this schema layer existed.
 export const walletAddressSchema = z
   .string()
   .refine(isAddress, "must be a valid wallet address");
@@ -22,10 +28,19 @@ export const attachmentSchema = z.object({
     .regex(/^[0-9a-fA-F]{64}$/, "must be a SHA-256 hash of 64 hex characters")
     .toLowerCase(),
 });
+export const attachmentsSchema = z
+  .array(attachmentSchema)
+  .max(10)
+  .refine(
+    (list) => new Set(list.map((item) => item.sha256)).size === list.length,
+    "attachments must not repeat a file",
+  )
+  .optional();
 export const requiredText = z
   .string()
   .refine((value) => value.trim().length > 0, "must not be empty");
 
+// Tells whether a value is a number greater than 0.
 const isPositiveQuantity = (value) => {
   const text = typeof value === "string" ? value.trim() : value;
   if (text === "") return false;
@@ -37,6 +52,7 @@ export const quantitySchema = z
   .union([z.string(), z.number()])
   .refine(isPositiveQuantity, "must be a number greater than 0");
 
+// Tells whether a YYYY-MM-DD string is a real calendar date.
 const isCalendarDate = (value) => {
   const date = new Date(`${value}T00:00:00Z`);
   return (
