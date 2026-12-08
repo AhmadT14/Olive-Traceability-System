@@ -1,23 +1,25 @@
-import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { t } from "../../../i18n";
+import { useParams } from "react-router-dom";
 import { getBatchChain, getBatchHistory, prepareReceipt } from "../../../api";
+import { ROLE_LABELS } from "../../../auth/roles";
 import { useAuth } from "../../../auth/useAuth";
-import { useAsync } from "../../../hooks/useAsync";
+import { useLoad } from "../../../hooks/useLoad";
 import { useTxFlow } from "../../../wallet/useTxFlow";
 import { RECORD_FIELDS } from "../../../forms/fields";
-import { buildRecord, validateRecord } from "../../../forms/record";
-import RecordFields from "../../../forms/RecordFields";
-import AttachmentsField from "../../../forms/AttachmentsField";
-import Card from "../../../components/Card";
-import Button from "../../../components/Button";
+import RecordForm from "../../../forms/RecordForm";
 import AddressChip from "../../../components/AddressChip";
+import Button from "../../../components/Button";
+import CardGrid from "../../../components/CardGrid";
+import MessagePage from "../../../components/MessagePage";
+import Page from "../../../components/Page";
 import ParticipantName from "../../../components/ParticipantName";
 import PendingNotice from "../../../components/PendingNotice";
-import TxProgress from "../../../components/TxProgress";
+import SuccessScreen from "../../../components/SuccessScreen";
 import { Loading, ErrorMessage } from "../../../components/State";
 import RecordSummary from "../RecordSummary";
 import QrPreview from "../QrPreview";
 import { FACILITIES } from "../config";
+import { isInFacility } from "../roleBatches";
 import {
   batchPath,
   inboxPath,
@@ -29,67 +31,80 @@ import {
   tracePath,
   traceUrl,
 } from "../flow";
-import { TEXT } from "../strings";
-import "../../../forms/form-page.css";
-
-const T = TEXT.intake;
 
 function Received({ role, batchId }) {
-  const D = TEXT.received;
-  const R = TEXT.roles[role];
   return (
-    <Card page title={D.title}>
-      <p>{D.intro(batchId, R.next)}</p>
-      <div className="form-page__links">
-        <Link to={listPath(role, batchId)} className="button button--primary">
-          {R.list}
-        </Link>
-        <Link to={batchPath(batchId)}>{D.openBatch}</Link>
-        <Link to={inboxPath(role)}>{D.toInbox}</Link>
-      </div>
-    </Card>
+    <SuccessScreen
+      title={t("facility.received.title")}
+      text={t("facility.received.intro", {
+        batchId,
+        next: t(`facility.roles.${role}.next`),
+      })}
+      actions={
+        <>
+          <Button to={listPath(role, batchId)}>
+            {t(`facility.roles.${role}.list`)}
+          </Button>
+          <Button variant="secondary" to={batchPath(batchId)}>
+            {t("facility.received.openBatch")}
+          </Button>
+          <Button variant="secondary" to={inboxPath(role)}>
+            {t("facility.received.toInbox")}
+          </Button>
+        </>
+      }
+    />
   );
 }
 
 // The retailer is the last step: show the public page and its QR.
 function JourneyEnd({ role, batchId }) {
-  const D = TEXT.journeyEnd;
   const url = traceUrl(batchId);
   return (
-    <Card page title={D.title}>
-      <p>{D.intro(batchId)}</p>
-      <dl className="form-page__facts">
-        <dt>{D.link}</dt>
-        <dd>
-          <AddressChip address={url} name={url} />
-        </dd>
-      </dl>
-      <QrPreview role={role} batchId={batchId} hint={D.qrHint} />
-      <div className="form-page__links">
-        <Link to={tracePath(batchId)}>{D.openPublic}</Link>
-        <Link to={batchPath(batchId)}>{TEXT.received.openBatch}</Link>
-        <Link to={`/${role}/inventory`}>{D.toInventory}</Link>
-      </div>
-    </Card>
+    <SuccessScreen
+      title={t("facility.journeyEnd.title")}
+      text={t("facility.journeyEnd.intro", { batchId })}
+      rows={[
+        {
+          label: t("facility.journeyEnd.link"),
+          value: <AddressChip address={url} name={url} />,
+        },
+      ]}
+      actions={
+        <>
+          <Button to={tracePath(batchId)}>
+            {t("facility.journeyEnd.openPublic")}
+          </Button>
+          <Button variant="secondary" to={batchPath(batchId)}>
+            {t("facility.received.openBatch")}
+          </Button>
+          <Button variant="secondary" to={`/${role}/inventory`}>
+            {t("facility.journeyEnd.toInventory")}
+          </Button>
+        </>
+      }
+    >
+      <QrPreview
+        role={role}
+        batchId={batchId}
+        hint={t("facility.journeyEnd.qrHint")}
+      />
+    </SuccessScreen>
   );
 }
 
 // Confirm receipt of a batch a transporter handed over to this facility.
 export default function Intake({ role }) {
   const config = FACILITIES[role];
-  const FIELDS = RECORD_FIELDS[config.receipt];
-  const R = TEXT.roles[role];
   const key = intakeKey(role);
   const { batchId } = useParams();
   const { session } = useAuth();
-  const chain = useAsync(() => getBatchChain(batchId), `chain:${batchId}`);
-  const history = useAsync(
-    () => getBatchHistory(batchId),
-    `history:${batchId}`,
+  const chain = useLoad(["batch", batchId, "chain"], () =>
+    getBatchChain(batchId),
   );
-  const [values, setValues] = useState({});
-  const [errors, setErrors] = useState({});
-  const [uploading, setUploading] = useState(false);
+  const history = useLoad(["batch", batchId, "history"], () =>
+    getBatchHistory(batchId),
+  );
   const flow = useTxFlow({
     key,
     prepare: prepareReceipt,
@@ -100,6 +115,11 @@ export default function Intake({ role }) {
 
   const pending = flow.pending;
   const pendingHere = pending && pending.payload.batchId === batchId;
+  const header = {
+    eyebrow: ROLE_LABELS[role],
+    title: t("facility.intake.title", { batchId }),
+    back: { to: inboxPath(role), label: t("facility.intake.toInbox") },
+  };
 
   if (flow.step === "done") {
     return config.listing ? (
@@ -112,115 +132,96 @@ export default function Intake({ role }) {
   // Another receipt still needs its details saved; that comes first.
   if (pending && !pendingHere) {
     return (
-      <Card page title={T.title(batchId)}>
+      <Page {...header}>
         <PendingNotice kinds={pendingKinds(role)} only={key} blocked />
-      </Card>
+      </Page>
     );
-  }
-
-  if (chain.loading && !chain.data) return <Loading text={TEXT.loading} />;
-  if (chain.error) {
-    return <ErrorMessage error={chain.error} onRetry={chain.reload} />;
   }
 
   const batch = chain.data;
   const waitingForMe =
+    batch &&
     batch.status === "PendingHandover" &&
     batch.stage === config.from &&
     same(batch.pendingTarget, session.address);
-  if (!waitingForMe && !pendingHere && !flow.busy) {
+  const open = waitingForMe || pendingHere || flow.busy;
+
+  if (chain.loading && (!batch || !open))
+    return <Loading text={t("facility.loading")} />;
+  if (!batch) {
+    return <ErrorMessage error={chain.error} onRetry={chain.reload} />;
+  }
+  if (!open) {
+    const mine = same(batch.custodian, session.address);
+    const canList = mine && config.listing && isInFacility(role, batch);
     const here =
-      batch.stage === config.stage && same(batch.custodian, session.address);
+      mine &&
+      (isInFacility(role, batch) ||
+        (batch.stage === config.stage &&
+          ["Listed", "Reserved"].includes(batch.status)));
     return (
-      <Card page title={T.title(batchId)}>
-        <p>{here ? T.alreadyHere : T.notForYou}</p>
-        <div className="form-page__links">
-          {here && config.listing && batch.status === "Created" && (
-            <Link to={listPath(role, batchId)}>{R.list}</Link>
-          )}
-          <Link to={inboxPath(role)}>{T.toInbox}</Link>
-        </div>
-      </Card>
+      <MessagePage
+        {...header}
+        text={
+          here
+            ? t("facility.intake.alreadyHere")
+            : t("facility.intake.notForYou")
+        }
+        actions={
+          canList && (
+            <Button to={listPath(role, batchId)}>
+              {t(`facility.roles.${role}.list`)}
+            </Button>
+          )
+        }
+      />
     );
   }
 
   // The sender's own record (its listing, or the farm record) and the
   // transporter's delivery record, both from the latest handover.
   const events = (history.data && history.data.events) || [];
-  const senderEvent = events
-    .filter((e) => e.name === "BatchCreated" || e.name === "BatchListed")
-    .pop();
-  const deliveryEvent = events
-    .filter((e) => e.name === "HandoverInitiated")
-    .pop();
-
-  const formValues = pendingHere ? keptValues(pending.payload) : values;
-  const fieldErrors = {
-    ...errors,
-    ...((flow.error && flow.error.fieldErrors) || {}),
-  };
-  const locked = flow.busy || Boolean(pending);
-
-  async function submit(event) {
-    event.preventDefault();
-    const next = validateRecord(FIELDS, formValues);
-    setErrors(next);
-    if (Object.keys(next).length) return;
-    // One payload object for both prepare and save.
-    await flow.run({ batchId, ...buildRecord(FIELDS, formValues) });
-  }
+  const last = (...names) => events.filter((e) => names.includes(e.name)).pop();
 
   return (
-    <Card page title={T.title(batchId)}>
-      <dl className="form-page__facts">
-        <dt>{T.broughtBy}</dt>
-        <dd>
-          <ParticipantName address={batch.custodian} />
-        </dd>
-      </dl>
-      {history.loading && !history.data && <Loading text={TEXT.loading} />}
+    <Page
+      {...header}
+      intro={t("facility.intake.intro", {
+        product: t(`facility.roles.${role}.product`),
+        unit: t(`facility.roles.${role}.unit`),
+      })}
+    >
+      {history.loading && !history.data && (
+        <Loading text={t("facility.loading")} />
+      )}
       <ErrorMessage error={history.error} onRetry={history.reload} />
       {history.data && (
-        <>
+        <CardGrid>
           <RecordSummary
-            title={TEXT.records.delivery}
-            event={deliveryEvent}
-            open
+            title={t(`facility.records.sender.${config.from}`)}
+            event={last("BatchCreated", "BatchListed")}
           />
           <RecordSummary
-            title={TEXT.records.sender[config.from]}
-            event={senderEvent}
+            title={t("facility.records.delivery")}
+            event={last("HandoverInitiated")}
+            first={{
+              label: t("facility.intake.broughtBy"),
+              value: <ParticipantName address={batch.custodian} />,
+            }}
           />
-        </>
+        </CardGrid>
       )}
-      <p className="form-page__intro">{T.intro(R.product, R.unit)}</p>
-      <form onSubmit={submit} noValidate>
-        <RecordFields
-          fields={FIELDS}
-          values={formValues}
-          errors={fieldErrors}
-          onChange={(name, value) =>
-            setValues((v) => ({ ...v, [name]: value }))
-          }
-          disabled={locked}
-        />
-        {config.attachments && (
-          <AttachmentsField
-            value={formValues.attachments}
-            onChange={(list) =>
-              setValues((v) => ({ ...v, attachments: list }))
-            }
-            onBusy={setUploading}
-            disabled={locked}
-          />
-        )}
-        {!pending && (
-          <Button type="submit" disabled={locked || uploading}>
-            {locked ? T.working : T.submit}
-          </Button>
-        )}
-      </form>
-      <TxProgress flow={flow} />
-    </Card>
+      <RecordForm
+        title={t("facility.intake.record")}
+        fields={RECORD_FIELDS[config.receipt]}
+        flow={flow}
+        kept={pendingHere ? keptValues(pending.payload) : undefined}
+        // One payload object for both prepare and save.
+        onRecord={(record) => flow.run({ batchId, ...record })}
+        attachments={config.attachments}
+        submit={t("facility.intake.submit")}
+        working={t("facility.intake.working")}
+      />
+    </Page>
   );
 }

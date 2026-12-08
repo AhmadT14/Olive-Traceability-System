@@ -1,6 +1,5 @@
-function isNumeric(type) {
-  return type === "number" || type === "integer";
-}
+import { t } from "../i18n";
+import { fieldsSchema, isNumeric, schemaErrors } from "./schema";
 
 function clean(value) {
   return typeof value === "string" ? value.trim() : value;
@@ -24,38 +23,23 @@ export function buildRecord(fields, values) {
   return record;
 }
 
-// Returns { fieldName: message } for values the form should not send.
-export function validateRecord(fields, values) {
-  const errors = {};
-  for (const field of fields) {
-    const value = clean(values[field.name]);
-    const empty = value === "" || value === undefined || value === null;
-    if (empty) {
-      if (field.required) errors[field.name] = "This field is required.";
-      continue;
-    }
-    if (isNumeric(field.type)) {
-      const n = Number(value);
-      if (Number.isNaN(n)) errors[field.name] = "Enter a number.";
-      else if (field.positive && n <= 0) {
-        errors[field.name] = "Enter a number greater than 0.";
-      } else if (n < 0) errors[field.name] = "Enter zero or more.";
-      else if (field.type === "integer" && !Number.isInteger(n)) {
-        errors[field.name] = "Enter a whole number.";
-      }
-    }
-  }
+// The Zod schema of one record form (a RECORD_FIELDS list).
+export function recordSchema(fields) {
+  const schema = fieldsSchema(fields);
+  if (!fields.some((f) => f.name === "delay_minutes")) return schema;
   // API.md: a delay above 0 minutes needs its reason and place.
-  if (
-    fields.some((f) => f.name === "delay_minutes") &&
-    Number(clean(values.delay_minutes)) > 0
-  ) {
-    if (!clean(values.delay_reason)) {
-      errors.delay_reason = "Choose the reason for the delay.";
-    }
-    if (!clean(values.delay_location)) {
-      errors.delay_location = "Enter where the delay happened.";
-    }
-  }
-  return errors;
+  return schema.superRefine((values, ctx) => {
+    if (!(Number(values.delay_minutes) > 0)) return;
+    const need = (name, message) => {
+      if (!values[name])
+        ctx.addIssue({ code: "custom", path: [name], message });
+    };
+    need("delay_reason", t("record.needDelayReason"));
+    need("delay_location", t("record.needDelayLocation"));
+  });
+}
+
+// { fieldName: message } for values the API would refuse. Used by the mocks.
+export function validateRecord(fields, values) {
+  return schemaErrors(recordSchema(fields), values);
 }

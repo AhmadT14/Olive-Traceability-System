@@ -1,137 +1,130 @@
+import { isAxiosError } from "axios";
+import i18n from "../i18n";
 import { ApiError } from "./client";
 
-function sentence(text) {
-  const s = String(text || "").trim();
-  if (!s) return "";
-  return s[0].toUpperCase() + s.slice(1) + (/[.!?]$/.test(s) ? "" : ".");
-}
+// Every error the UI shows is a ready sentence under `errors.` in
+// i18n/locales, in English and Arabic. The backend answers with an English
+// `error` text and no code, so its known texts (API.md) are matched here,
+// exactly or by their start. Anything else gets a general sentence; the
+// server's own words are never shown.
 
-// Zod flatten() gives { fieldErrors: { name: ["message"] } }.
-function flatFieldErrors(details) {
-  const fieldErrors = (details && details.fieldErrors) || {};
-  return Object.fromEntries(
-    Object.entries(fieldErrors).map(([name, messages]) => [
-      name,
-      Array.isArray(messages) ? messages.join(", ") : String(messages),
-    ]),
-  );
-}
-
-function plain(message) {
-  return { message, fieldErrors: {} };
-}
-
-// 409s with their own text: admin role changes, signup, availability and job
-// reservations. Others get the generic batch state text.
-const CONFLICTS = {
-  "job is not available":
-    "This job is not open any more. Another transporter may have reserved it.",
-  "batch not listed for pickup":
-    "This batch is not waiting for pickup any more. Reload the job board.",
-  "batch is no longer listed by this job's source":
-    "This job is out of date. Reload the job board.",
-  "batch not reserved for pickup":
-    "Reserve this job on the job board before you pick it up.",
-  "batch reserved by another transporter":
-    "Another transporter reserved this batch.",
-  "batch is not reserved by caller on chain":
-    "The blockchain does not show your reservation any more. Reload the page.",
-  "reservation already recorded off-chain":
-    "This reservation is already saved.",
-  "job is not reserved": "This job is not reserved any more. Reload the page.",
-  "batch not reserved": "This batch is not reserved any more. Reload the page.",
-  "job is not reserved by that transporter":
-    "The reservation changed in the meantime. Reload the page.",
-  "participant already has this role": "This wallet already has this role.",
-  "wallet already has this role": "This wallet already has this role.",
-  "an application is already pending for this wallet":
-    "You already sent an application. Wait for the ministry to review it.",
-  "licence certificate file is not stored":
-    "The licence certificate is not on the server. Remove it and choose it again.",
-  "application is already approved":
-    "This application was already approved. Reload the page.",
-  "application is already rejected":
-    "This application was already rejected. Reload the page.",
-  "participant does not have this role":
-    "This wallet does not have this role, so there is nothing to revoke.",
-  "transporter is marked unavailable":
-    "You are marked as unavailable. Mark yourself available in Settings to claim jobs.",
-  "destination is marked unavailable":
-    "That destination is marked as unavailable. Reload the page and pick another one.",
+// Server texts (API.md), matched exactly.
+const BY_MESSAGE = {
+  "job is not available": "jobNotAvailable",
+  "batch not listed for pickup": "batchNotListed",
+  "batch is no longer listed by this job's source": "jobOutdated",
+  "batch not reserved for pickup": "reserveFirst",
+  "batch reserved by another transporter": "reservedByOther",
+  "batch is not reserved by caller on chain": "reservationGone",
+  "reservation already recorded off-chain": "reservationSaved",
+  "job is not reserved": "jobNotReserved",
+  "batch not reserved": "batchNotReserved",
+  "job is not reserved by that transporter": "reservationChanged",
+  "batch was reserved again by that transporter": "reservationChanged",
+  "caller cannot release this reservation": "cannotRelease",
+  "release event was not submitted by caller": "cannotRelease",
+  "reserve event was not submitted by caller": "notAllowed",
+  "no open transporter job for this batch": "noOpenJob",
+  "participant already has this role": "alreadyHasRole",
+  "wallet already has this role": "alreadyHasRole",
+  "an application is already pending for this wallet": "alreadyApplied",
+  "licence certificate file is not stored": "licenceNotStored",
+  "licence certificate must be a PDF": "licenceNotPdf",
+  "licence certificate was uploaded by another wallet": "otherWalletFile",
+  "application is already approved": "alreadyApproved",
+  "application is already rejected": "alreadyRejected",
+  "participant does not have this role": "noSuchRole",
+  "transporter is marked unavailable": "transporterUnavailable",
+  "destination is marked unavailable": "destinationUnavailable",
+  "no mill intake recorded off-chain for this batch yet": "noMillIntake",
+  "batch already recorded off-chain": "alreadySaved",
+  "record already recorded off-chain": "alreadySaved",
+  "event details already recorded": "alreadySaved",
+  "session signed out": "signedOut",
+  "invalid address": "invalidAddress",
+  "too many requests; try again in a minute": "tooMany",
 };
 
-// 409 "attachment file is not stored: <sha256>" from a record prepare.
-const NOT_STORED = "attachment file is not stored";
+// Server texts matched by how they start, in this order.
+const BY_START = [
+  ["attachment file is not stored", "attachmentNotStored"],
+  [
+    "transaction would fail: BatchCustody: reservation expired",
+    "reservationExpired",
+  ],
+  ["transaction would fail", "wouldFail"],
+  ["tx not found", "notFound"],
+];
 
-const OTHER_WALLET = "licence certificate was uploaded by another wallet";
+const BY_STATUS = {
+  400: "badRequest",
+  401: "sessionExpired",
+  403: "notAllowed",
+  404: "notFound",
+  409: "conflict",
+  413: "fileTooBig",
+  415: "fileType",
+  422: "badRequest",
+  429: "tooMany",
+};
 
-// Turns API and wallet errors into { message, fieldErrors } for the UI.
-export function readableError(err) {
+function keyOfServer(err) {
+  const text = String(err.message || "");
+  if (BY_MESSAGE[text]) return BY_MESSAGE[text];
+  const start = BY_START.find(([prefix]) => text.startsWith(prefix));
+  if (start) return start[1];
+  if (err.status === 404 && /batch/i.test(text)) return "batchNotFound";
+  return BY_STATUS[err.status] || "server";
+}
+
+// Zod flatten() gives { fieldErrors: { name: ["message"] } }. The server's
+// words are English, so each refused field gets one ready sentence.
+function fieldNames(details) {
+  return Object.keys((details && details.fieldErrors) || {});
+}
+
+// { key, fieldErrors } for an error: `key` is under `errors.` in the locales.
+// `err.i18nKey` (set by the app's own errors) wins.
+export function errorKey(err) {
+  if (err && err.i18nKey) return err.i18nKey;
   if (err && (err.code === 4001 || err.code === "ACTION_REJECTED")) {
-    return plain("You rejected the request in MetaMask.");
+    return "rejected";
   }
   if (err instanceof ApiError) {
-    const text = sentence(err.message);
-    switch (err.status) {
-      case 400:
-      case 422: {
-        const fieldErrors = flatFieldErrors(err.details);
-        return {
-          message: Object.keys(fieldErrors).length
-            ? "Some fields are not valid. Check the marked fields."
-            : text,
-          fieldErrors,
-        };
-      }
-      case 401:
-        return plain("Your session expired. Sign in again.");
-      case 403:
-        // The server keeps only the first upload of the same bytes.
-        if (err.message === OTHER_WALLET) {
-          return plain(
-            "Another wallet already uploaded this same file. Choose a different PDF of your licence.",
-          );
-        }
-        return plain(`You are not allowed to do this. ${text}`);
-      case 404:
-        return plain(`Not found. ${text}`);
-      case 413:
-        return plain("The file is larger than 5 MB.");
-      case 415:
-        return plain(
-          "This file type is not accepted, or the file does not match its type. Use PDF, PNG, JPEG or WebP.",
-        );
-      case 429:
-        return plain(
-          "Too many attempts in a short time. Wait a minute and try again.",
-        );
-      case 409:
-        if (String(err.message).startsWith(NOT_STORED)) {
-          return plain(
-            "One of the attached files is not on the server. Remove it and attach it again.",
-          );
-        }
-        if (CONFLICTS[err.message]) {
-          return plain(CONFLICTS[err.message]);
-        }
-        return plain(
-          `This does not match the current state of the batch. ${text}`,
-        );
-      default:
-        return plain(`The server had a problem. ${text}`);
+    if (
+      (err.status === 400 || err.status === 422) &&
+      fieldNames(err.details).length
+    ) {
+      return "invalidFields";
     }
+    return keyOfServer(err);
   }
-  if (err && err.code === "CALL_EXCEPTION") {
-    return plain(
-      "The contract rejected the transaction. The batch may have changed, so reload and try again.",
-    );
-  }
-  if (err instanceof TypeError) {
-    return plain("Could not reach the server.");
-  }
-  return plain(
-    sentence(
-      (err && (err.shortMessage || err.message)) || "Something went wrong",
+  if (err && err.code === "CALL_EXCEPTION") return "contractRejected";
+  if (isAxiosError(err)) return "unreachable";
+  return "unexpected";
+}
+
+// An app error with a ready sentence: throw appError("noMetaMask").
+export function appError(key) {
+  return Object.assign(new Error(key), { i18nKey: key });
+}
+
+// Turns API and wallet errors into { key, message, fieldErrors } for the UI.
+// `message` is read when shown, so it follows the page's language.
+export function readableError(err) {
+  const key = errorKey(err);
+  const names =
+    err instanceof ApiError && (err.status === 400 || err.status === 422)
+      ? fieldNames(err.details)
+      : [];
+  return {
+    key,
+    get message() {
+      return i18n.t(`errors.${key}`);
+    },
+    // Kept as one object, because forms compare it to know when it changed.
+    fieldErrors: Object.fromEntries(
+      names.map((name) => [name, i18n.t("errors.fieldNotAccepted")]),
     ),
-  );
+  };
 }

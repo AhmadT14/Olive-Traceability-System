@@ -1,4 +1,5 @@
-import { Link, useParams } from "react-router-dom";
+import { t } from "../../../i18n";
+import { useParams } from "react-router-dom";
 import {
   getBatchChain,
   prepareBatchRelease,
@@ -6,17 +7,20 @@ import {
   saveBatchRelease,
   saveRelease,
 } from "../../../api";
-import { useAsync } from "../../../hooks/useAsync";
+import { useLoad } from "../../../hooks/useLoad";
 import { useTxFlow } from "../../../wallet/useTxFlow";
-import Card from "../../../components/Card";
 import Button from "../../../components/Button";
+import Card from "../../../components/Card";
+import KvList from "../../../components/KvList";
+import MessagePage from "../../../components/MessagePage";
+import Page from "../../../components/Page";
 import ParticipantName from "../../../components/ParticipantName";
-import TxProgress from "../../../components/TxProgress";
 import PendingNotice from "../../../components/PendingNotice";
+import SuccessScreen from "../../../components/SuccessScreen";
+import TxProgress from "../../../components/TxProgress";
+import { FormFooter } from "../../../components/form";
 import { Loading, ErrorMessage } from "../../../components/State";
-import { TEXT as T } from "../strings";
 import { formatDeadline } from "../../../utils/format";
-import "../../../forms/form-page.css";
 
 // The transporter releases by job id, the lister by batch id (it cannot see
 // the job). The payload keeps batchId so PendingNotice can point back here.
@@ -42,58 +46,55 @@ export default function ReleaseReservation({
   pendingKind,
   findJobId,
   back,
+  eyebrow,
 }) {
   const { batchId } = useParams();
-  const load = useAsync(async () => {
+  const load = useLoad(["release", flowKey, batchId], async () => {
     const [chain, jobId] = await Promise.all([
       getBatchChain(batchId),
       findJobId ? findJobId(batchId) : null,
     ]);
     return { chain, jobId };
-  }, `release:${flowKey}:${batchId}`);
+  });
   const flow = useTxFlow({ key: flowKey, ...ROUTES[mode] });
 
   const pending = flow.pending;
   const pendingHere = pending && pending.payload.batchId === batchId;
-  const backLink = <Link to={back.to}>{back.text}</Link>;
+  const header = { eyebrow, title: t("reservation.title", { batchId }), back };
 
   if (flow.step === "done") {
     return (
-      <Card page title={T.done.title}>
-        <p>{T.done.intro(batchId)}</p>
-        <div className="form-page__links">{backLink}</div>
-      </Card>
+      <SuccessScreen
+        title={t("reservation.done.title")}
+        text={t("reservation.done.intro", { batchId })}
+        actions={<Button to={back.to}>{back.label}</Button>}
+      />
     );
   }
 
   // Another release still needs saving; that comes first.
   if (pending && !pendingHere) {
     return (
-      <Card page title={T.title(batchId)}>
+      <Page {...header}>
         <PendingNotice kinds={[pendingKind]} blocked />
-      </Card>
+      </Page>
     );
   }
 
-  if (load.loading && !load.data) return <Loading text={T.loading} />;
-  if (load.error) {
+  const idle = !pendingHere && !flow.busy;
+  const { chain, jobId } = load.data || {};
+  let blocker = null;
+  if (chain && idle && chain.status !== "Reserved")
+    blocker = t("reservation.notReserved");
+  else if (chain && idle && findJobId && !jobId)
+    blocker = t("reservation.noJob");
+
+  if (load.loading && (!chain || blocker))
+    return <Loading text={t("reservation.loading")} />;
+  if (!chain) {
     return <ErrorMessage error={load.error} onRetry={load.reload} />;
   }
-
-  const { chain, jobId } = load.data;
-  const idle = !pendingHere && !flow.busy;
-  let blocker = null;
-  if (idle && chain.status !== "Reserved") blocker = T.notReserved;
-  else if (idle && findJobId && !jobId) blocker = T.noJob;
-
-  if (blocker) {
-    return (
-      <Card page title={T.title(batchId)}>
-        <p>{blocker}</p>
-        <div className="form-page__links">{backLink}</div>
-      </Card>
-    );
-  }
+  if (blocker) return <MessagePage {...header} text={blocker} />;
 
   async function release() {
     const result = await flow.run({ jobId, batchId });
@@ -102,29 +103,31 @@ export default function ReleaseReservation({
 
   const locked = flow.busy || Boolean(pending);
   return (
-    <Card page title={T.title(batchId)}>
-      {mode === "lister" && (
-        <dl className="form-page__facts">
-          <dt>{T.reservedBy}</dt>
-          <dd>
-            <ParticipantName address={chain.reservedBy} />
-          </dd>
-          {chain.reservedUntil && (
-            <>
-              <dt>{T.reservedUntil}</dt>
-              <dd>{formatDeadline(chain.reservedUntil)}</dd>
-            </>
-          )}
-        </dl>
-      )}
-      <p className="form-page__intro">{T.intro[mode]}</p>
-      {!pending && (
-        <Button onClick={release} disabled={locked}>
-          {locked ? T.working : T.submit}
-        </Button>
-      )}
-      <TxProgress flow={flow} />
-      <div className="form-page__links">{backLink}</div>
-    </Card>
+    <Page {...header} intro={t(`reservation.intro.${mode}`)}>
+      <Card>
+        {mode === "lister" && (
+          <KvList
+            rows={[
+              {
+                label: t("reservation.reservedBy"),
+                value: <ParticipantName address={chain.reservedBy} />,
+              },
+              chain.reservedUntil && {
+                label: t("reservation.reservedUntil"),
+                value: formatDeadline(chain.reservedUntil),
+              },
+            ]}
+          />
+        )}
+        {!pending && (
+          <FormFooter note={t("reservation.note")}>
+            <Button variant="danger" onClick={release} disabled={locked}>
+              {locked ? t("reservation.working") : t("reservation.submit")}
+            </Button>
+          </FormFooter>
+        )}
+        <TxProgress flow={flow} />
+      </Card>
+    </Page>
   );
 }

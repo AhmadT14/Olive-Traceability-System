@@ -1,20 +1,15 @@
-import "./style.css";
+import MuiButton from "@mui/material/Button";
+import { Link } from "react-router-dom";
 
-export default function Button({
-  variant = "primary",
-  type = "button",
-  disabled = false,
-  children,
-  ...rest
-}) {
-  return (
-    <button
-      type={type}
-      disabled={disabled}
-      className={`button button--${variant}`}
-      {...rest}
-    >
-      {children}
-    </button>
-  );
+const VARIANTS = {
+  primary: { variant: "contained", color: "primary" },
+  secondary: { variant: "outlined", color: "inherit" },
+  danger: { variant: "contained", color: "error" },
+  dangerOutline: { variant: "outlined", color: "error" },
+};
+
+// `to` makes it a link to another page that looks like a button.
+export default function Button({ variant = "primary", to, ...rest }) {
+  const link = to ? { component: Link, to } : { type: "button" };
+  return <MuiButton {...VARIANTS[variant]} {...link} {...rest} />;
 }

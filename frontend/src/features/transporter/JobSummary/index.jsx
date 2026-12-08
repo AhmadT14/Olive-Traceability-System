@@ -1,44 +1,44 @@
+import { t } from "../../../i18n";
+import { Typography } from "@mui/material";
+import Card from "../../../components/Card";
+import CardGrid from "../../../components/CardGrid";
+import KvList from "../../../components/KvList";
 import { formatDay } from "../../../utils/format";
 import { outgoingRows, partyName, productLabel } from "../jobs";
-import { TEXT } from "../strings";
-import "./style.css";
 
-const T = TEXT.job;
-
-// Product, route and the sender's outgoing record for one job.
+// The job and the sender's outgoing record, side by side.
 export default function JobSummary({ job }) {
   const rows = outgoingRows(job.outgoingDetails, job.stage);
   return (
-    <div className="job-summary">
-      <dl className="job-summary__facts">
-        <dt>{T.product}</dt>
-        <dd>{productLabel(job.stage)}</dd>
-        <dt>{T.from}</dt>
-        <dd>{partyName(job.source)}</dd>
-        <dt>{T.to}</dt>
-        <dd className="job-summary__strong">{partyName(job.destination)}</dd>
-        {job.createdAt && (
-          <>
-            <dt>{T.listed}</dt>
-            <dd>{formatDay(job.createdAt)}</dd>
-          </>
+    <CardGrid>
+      <Card title={t("transporter.job.title")}>
+        <KvList
+          rows={[
+            {
+              label: t("transporter.job.product"),
+              value: productLabel(job.stage),
+            },
+            { label: t("transporter.job.from"), value: partyName(job.source) },
+            {
+              label: t("transporter.job.to"),
+              value: partyName(job.destination),
+            },
+            job.createdAt && {
+              label: t("transporter.job.listed"),
+              value: formatDay(job.createdAt),
+            },
+          ]}
+        />
+      </Card>
+      <Card title={t("transporter.job.senderNotes")}>
+        {rows.length > 0 ? (
+          <KvList rows={rows} />
+        ) : (
+          <Typography variant="body2" sx={{ color: "text.secondary" }}>
+            {t("transporter.job.noSenderNotes")}
+          </Typography>
         )}
-      </dl>
-      {rows.length > 0 ? (
-        <details className="job-summary__details">
-          <summary>{T.senderNotes}</summary>
-          <dl className="job-summary__facts">
-            {rows.map((r) => (
-              <div key={r.key} className="job-summary__row">
-                <dt>{r.label}</dt>
-                <dd>{r.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </details>
-      ) : (
-        <p className="job-summary__none">{T.noSenderNotes}</p>
-      )}
-    </div>
+      </Card>
+    </CardGrid>
   );
 }

@@ -28,7 +28,7 @@ export function nonceMock(address) {
   return {
     address,
     nonce,
-    message: `Sign in to Olive Traceability. Nonce: ${nonce}`,
+    message: `Sign in to Zaytuna Trace. Nonce: ${nonce}`,
   };
 }
 

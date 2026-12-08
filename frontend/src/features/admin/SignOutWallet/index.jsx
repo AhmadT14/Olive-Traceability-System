@@ -1,16 +1,15 @@
+import { t } from "../../../i18n";
 import { useState } from "react";
+import { Box, Typography } from "@mui/material";
 import { readableError, signOutParticipant } from "../../../api";
 import Button from "../../../components/Button";
-import { TEXT } from "../strings";
-import "./style.css";
-
-const T = TEXT.signOut;
 
 // Ends every session of a wallet, after a second click to confirm. A new
-// MetaMask sign-in still works. `compact` for a table row.
-export default function SignOutWallet({ address, name, compact = false }) {
+// MetaMask sign-in still works.
+export default function SignOutWallet({ address, name }) {
   const [step, setStep] = useState("idle");
   const [error, setError] = useState("");
+  const working = step === "working";
 
   async function confirm() {
     setStep("working");
@@ -26,45 +25,56 @@ export default function SignOutWallet({ address, name, compact = false }) {
 
   if (step === "done") {
     return (
-      <span className="sign-out-wallet__done" role="status">
-        {T.done(name)}
-      </span>
+      <Typography
+        variant="body2"
+        role="status"
+        sx={{ fontWeight: 600, color: "success.main" }}
+      >
+        {t("admin.signOut.done", { name })}
+      </Typography>
     );
   }
 
   return (
-    <span className={`sign-out-wallet${compact ? " sign-out-wallet--compact" : ""}`}>
-      {step === "idle" && (
+    <div>
+      {step === "idle" ? (
         <Button variant="secondary" onClick={() => setStep("confirm")}>
-          {T.button}
+          {t("admin.signOut.button")}
         </Button>
-      )}
-      {step !== "idle" && (
+      ) : (
         <>
-          <span>{T.confirm(name)}</span>
-          <span className="sign-out-wallet__buttons">
+          <Typography variant="body2" sx={{ mb: 1 }}>
+            {t("admin.signOut.confirm", { name })}
+          </Typography>
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
             <Button
               variant="danger"
+              size="small"
               onClick={confirm}
-              disabled={step === "working"}
+              disabled={working}
             >
-              {step === "working" ? T.working : T.yes}
+              {working ? t("admin.signOut.working") : t("admin.signOut.yes")}
             </Button>
             <Button
               variant="secondary"
+              size="small"
               onClick={() => setStep("idle")}
-              disabled={step === "working"}
+              disabled={working}
             >
-              {T.cancel}
+              {t("admin.signOut.cancel")}
             </Button>
-          </span>
+          </Box>
         </>
       )}
       {error && (
-        <span className="sign-out-wallet__error" role="alert">
+        <Typography
+          variant="body2"
+          role="alert"
+          sx={{ mt: 1, color: "error.main" }}
+        >
           {error}
-        </span>
+        </Typography>
       )}
-    </span>
+    </div>
   );
 }

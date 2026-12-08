@@ -1,16 +1,24 @@
-import { Link } from "react-router-dom";
-import PublicBar from "../PublicBar";
-import "./style.css";
+import { Box, Typography } from "@mui/material";
+import { useTranslation } from "react-i18next";
+import Button from "../../../components/Button";
+import CenterPage from "../CenterPage";
 
 export default function NotFound() {
+  const { t } = useTranslation();
   return (
-    <>
-      <PublicBar showAccount />
-      <main className="not-found">
-        <h1 className="not-found__title">Page not found</h1>
-        <p>The page you asked for does not exist.</p>
-        <Link to="/">Back to home</Link>
-      </main>
-    </>
+    <CenterPage>
+      <Box sx={{ textAlign: "center" }}>
+        <Typography variant="mono" sx={{ color: "ui.faintText" }}>
+          404
+        </Typography>
+        <Typography variant="h1" sx={{ my: 1.5, fontSize: "3rem" }}>
+          {t("notFound.title")}
+        </Typography>
+        <Typography sx={{ mb: 3, color: "text.secondary" }}>
+          {t("notFound.text")}
+        </Typography>
+        <Button to="/">{t("notFound.home")}</Button>
+      </Box>
+    </CenterPage>
   );
 }

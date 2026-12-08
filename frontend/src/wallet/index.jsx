@@ -4,11 +4,12 @@ import { WalletContext } from "./context";
 
 const CHAIN_HEX = "0x" + CHAIN_ID.toString(16);
 
-function readableError(err) {
+// The key (under `errors.` in i18n/locales) of a wallet error.
+function errorKey(err) {
   if (err && (err.code === 4001 || err.code === "ACTION_REJECTED")) {
-    return "You rejected the request in MetaMask.";
+    return "rejected";
   }
-  return (err && err.message) || "Wallet error.";
+  return "walletError";
 }
 
 async function ensureChain(eth) {
@@ -40,6 +41,7 @@ export function WalletProvider({ children }) {
   // Without MetaMask there is nothing to wait for.
   const [ready, setReady] = useState(() => !eth);
   const [connecting, setConnecting] = useState(false);
+  // A key under `errors.` in i18n/locales, or "".
   const [error, setError] = useState("");
   const listeners = useRef(new Set());
 
@@ -83,7 +85,7 @@ export function WalletProvider({ children }) {
 
   const connect = useCallback(async () => {
     if (!eth) {
-      setError("MetaMask was not found in this browser.");
+      setError("noMetaMask");
       return null;
     }
     setConnecting(true);
@@ -96,7 +98,7 @@ export function WalletProvider({ children }) {
       setChainId(parseInt(chain, 16));
       return accounts[0] || null;
     } catch (err) {
-      setError(readableError(err));
+      setError(errorKey(err));
       return null;
     } finally {
       setConnecting(false);
@@ -110,7 +112,7 @@ export function WalletProvider({ children }) {
       await ensureChain(eth);
       return true;
     } catch (err) {
-      setError(readableError(err));
+      setError(errorKey(err));
       return false;
     }
   }, [eth]);

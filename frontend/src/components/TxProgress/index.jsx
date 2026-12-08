@@ -1,8 +1,10 @@
+import { t } from "../../i18n";
 import { useEffect, useState } from "react";
+import { Box, Stack, Typography } from "@mui/material";
 import { TX_STEPS } from "../../wallet/useTxFlow";
 import Button from "../Button";
+import Notice from "../Notice";
 import TxLink from "../TxLink";
-import "./style.css";
 
 function stepStatus(flow, index) {
   if (flow.step === "done") return "done";
@@ -12,6 +14,13 @@ function stepStatus(flow, index) {
   if (index > at) return "todo";
   return flow.step === "error" ? "failed" : "active";
 }
+
+const BAR = {
+  done: "success.main",
+  active: "ui.accent",
+  failed: "error.main",
+  todo: "ui.border",
+};
 
 // Written for a real network, where a block takes seconds and a busy network
 // or a low fee can keep a transaction waiting much longer.
@@ -26,19 +35,7 @@ function SlowMining() {
     return () => clearTimeout(timer);
   }, []);
   if (!slow) return null;
-  return (
-    <div className="tx-progress__slow" role="status">
-      <p>
-        The transaction is taking longer than expected. Do not send it again,
-        because it can still go through. Open MetaMask to check it.
-      </p>
-      <p>
-        If MetaMask keeps showing it as pending, the network may be busy or
-        the fee too low. Use Speed up in MetaMask to send it with a higher
-        fee, or Cancel to drop it. This page updates once it is mined.
-      </p>
-    </div>
-  );
+  return <Notice>{t("tx.slow")}</Notice>;
 }
 
 // Progress of a useTxFlow run, with the retry button for a failed save.
@@ -46,48 +43,77 @@ export default function TxProgress({ flow }) {
   if (flow.step === "idle") return null;
 
   return (
-    <div className="tx-progress">
-      <ol className="tx-progress__steps">
-        {TX_STEPS.map((s, i) => (
-          <li
-            key={s.key}
-            className={`tx-progress__step tx-progress__step--${stepStatus(flow, i)}`}
-          >
-            {s.label}
-          </li>
-        ))}
-      </ol>
+    <Stack spacing={1.5} sx={{ mt: 2.5 }}>
+      <Box
+        component="ol"
+        sx={{
+          display: "grid",
+          gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+          gap: 1,
+          m: 0,
+          p: 0,
+          listStyle: "none",
+        }}
+      >
+        {TX_STEPS.map((s, i) => {
+          const status = stepStatus(flow, i);
+          const now = status === "active" || status === "failed";
+          return (
+            <Box
+              component="li"
+              key={s.key}
+              aria-current={now ? "step" : undefined}
+              sx={{
+                fontSize: 13,
+                fontWeight: now ? 600 : 400,
+                color: now ? "text.primary" : "text.secondary",
+                "&::before": {
+                  content: '""',
+                  display: "block",
+                  height: 4,
+                  mb: 0.75,
+                  borderRadius: 2,
+                  bgcolor: BAR[status],
+                },
+              }}
+            >
+              {s.label}
+            </Box>
+          );
+        })}
+      </Box>
       {flow.txHash && (
-        <p className="tx-progress__line">
-          Transaction: <TxLink hash={flow.txHash} />
-        </p>
+        <Typography variant="body2" sx={{ color: "text.secondary" }}>
+          {t("tx.transaction")} <TxLink hash={flow.txHash} />
+        </Typography>
       )}
       {flow.step === "mining" && <SlowMining key={flow.txHash} />}
       {flow.error && (
-        <p className="tx-progress__error" role="alert">
+        <Notice tone="danger" role="alert">
           {flow.error.message}
-        </p>
+        </Notice>
       )}
       {flow.pending && (
-        <div className="tx-progress__retry">
-          <p className="tx-progress__line">
-            The transaction
-            {flow.pending.payload.batchId
-              ? ` for batch ${flow.pending.payload.batchId}`
-              : ""}{" "}
-            is already on chain. Only its details still need saving, so you will
-            not be asked to sign again.
-          </p>
-          <Button onClick={flow.retrySave} disabled={flow.busy}>
-            Retry saving details
-          </Button>
-        </div>
+        <Notice
+          action={
+            <Button onClick={flow.retrySave} disabled={flow.busy} size="small">
+              {t("tx.retry")}
+            </Button>
+          }
+        >
+          {flow.pending.payload.batchId
+            ? t("tx.pendingBatch", { batchId: flow.pending.payload.batchId })
+            : t("tx.pending")}
+        </Notice>
       )}
       {flow.step === "done" && (
-        <p className="tx-progress__success" role="status">
-          Saved on chain and in the database.
-        </p>
+        <Typography
+          role="status"
+          sx={{ fontWeight: 600, color: "success.main" }}
+        >
+          {t("tx.saved")}
+        </Typography>
       )}
-    </div>
+    </Stack>
   );
 }

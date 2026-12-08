@@ -1,119 +1,138 @@
-import {
-  Bar,
-  BarChart as Chart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import "./style.css";
+import { Box, Typography } from "@mui/material";
+import { FONT_MONO } from "../../theme/fonts";
 
-// `unit` is { one, other }: "1 batch", "4 batches".
-function amount(value, unit) {
-  return `${value.toLocaleString()} ${value === 1 ? unit.one : unit.other}`;
-}
+const number = { fontFamily: FONT_MONO, fontSize: 12, color: "text.primary" };
 
-function ChartTooltip({ active, payload, unit }) {
-  if (!active || !payload || !payload.length) return null;
-  const { label, value } = payload[0].payload;
+function Row({ label, value, share }) {
   return (
-    <div className="bar-chart__tooltip">
-      <span>{label}</span>
-      <strong>{amount(value, unit)}</strong>
-    </div>
+    <Box
+      component="li"
+      sx={{
+        display: "grid",
+        gridTemplateColumns: "minmax(0, 110px) minmax(0, 1fr) auto",
+        alignItems: "center",
+        gap: 1.5,
+        py: 0.625,
+        fontSize: 13,
+        color: "text.secondary",
+      }}
+    >
+      <Box component="span" sx={{ overflowWrap: "anywhere" }}>
+        {label}
+      </Box>
+      <Box
+        component="span"
+        aria-hidden
+        sx={{
+          height: 12,
+          borderRadius: 999,
+          bgcolor: "ui.sidebar",
+          overflow: "hidden",
+        }}
+      >
+        <Box
+          component="span"
+          sx={{
+            display: "block",
+            height: "100%",
+            borderRadius: 999,
+            bgcolor: "ui.chart",
+          }}
+          style={{ width: share }}
+        />
+      </Box>
+      <Box component="span" sx={{ ...number, minWidth: 24, textAlign: "end" }}>
+        {value.toLocaleString()}
+      </Box>
+    </Box>
   );
 }
 
-const tick = { fill: "var(--color-text-muted)", fontSize: 12 };
+function Column({ label, value, share }) {
+  return (
+    <Box
+      component="li"
+      sx={{
+        flex: 1,
+        minWidth: 0,
+        fontSize: 12,
+        textAlign: "center",
+        color: "text.secondary",
+      }}
+    >
+      <Box
+        sx={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "flex-end",
+          gap: 0.75,
+          height: 180,
+          mb: 1,
+          borderBottom: 1,
+          borderColor: "ui.border",
+        }}
+      >
+        <Box component="span" sx={number}>
+          {value.toLocaleString()}
+        </Box>
+        <Box
+          aria-hidden
+          sx={{
+            width: "70%",
+            maxWidth: 36,
+            // Leaves room for the number above a full bar.
+            maxHeight: "calc(100% - 26px)",
+            borderRadius: "6px 6px 0 0",
+            bgcolor: value > 0 ? "ui.chart" : "ui.border",
+          }}
+          style={{ height: value > 0 ? share : 2 }}
+        />
+      </Box>
+      {label}
+    </Box>
+  );
+}
 
-// One series of bars from [{ label, value }], with a hover tooltip and a
-// table view. `horizontal` puts the labels on the left (long category names).
+// One series of bars from [{ label, short, value }], with every value
+// written next to its bar. `horizontal` is for categories with long names;
+// months stand side by side. `unit` is { one, other } ("batch", "batches").
 export default function BarChart({
   data,
   unit,
   title,
   horizontal = false,
   emptyText,
-  tableLabel = "Show as a table",
 }) {
-  if (!data.some((d) => d.value > 0)) {
-    return <p className="bar-chart__empty">{emptyText}</p>;
+  const max = Math.max(0, ...data.map((d) => d.value));
+  if (max === 0) {
+    return (
+      <Typography variant="body2" sx={{ color: "text.secondary" }}>
+        {emptyText}
+      </Typography>
+    );
   }
-  const height = horizontal ? Math.max(data.length * 36 + 40, 160) : 220;
-  const axisLabels = new Map(data.map((d) => [d.label, d.short ?? d.label]));
-  const valueAxis = {
-    type: "number",
-    allowDecimals: false,
-    tick,
-    axisLine: false,
-    tickLine: false,
-  };
-  const labelAxis = {
-    type: "category",
-    dataKey: "label",
-    tick,
-    axisLine: { stroke: "var(--color-border)" },
-    tickLine: false,
-    interval: 0,
-  };
-
+  const Bar = horizontal ? Row : Column;
   return (
-    <figure className="bar-chart">
-      <div role="img" aria-label={title}>
-        <ResponsiveContainer width="100%" height={height}>
-          <Chart
-            data={data}
-            layout={horizontal ? "vertical" : "horizontal"}
-            margin={{ top: 8, right: 16, bottom: 0, left: 0 }}
-          >
-            <CartesianGrid
-              stroke="var(--color-border)"
-              strokeDasharray="2 4"
-              horizontal={!horizontal}
-              vertical={horizontal}
-            />
-            {horizontal ? (
-              <>
-                <XAxis {...valueAxis} />
-                <YAxis {...labelAxis} width={130} />
-              </>
-            ) : (
-              <>
-                <XAxis
-                  {...labelAxis}
-                  tickFormatter={(label) => axisLabels.get(label)}
-                />
-                <YAxis {...valueAxis} width={40} />
-              </>
-            )}
-            <Tooltip
-              content={<ChartTooltip unit={unit} />}
-              cursor={{ fill: "var(--color-surface-2)", opacity: 0.6 }}
-            />
-            <Bar
-              dataKey="value"
-              fill="var(--color-chart)"
-              maxBarSize={24}
-              radius={horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0]}
-              isAnimationActive={false}
-            />
-          </Chart>
-        </ResponsiveContainer>
-      </div>
-      <details className="bar-chart__table">
-        <summary>{tableLabel}</summary>
-        <table>
-          <tbody>
-            {data.map((d) => (
-              <tr key={d.label}>
-                <th scope="row">{d.label}</th>
-                <td>{amount(d.value, unit)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
-    </figure>
+    <Box
+      component="ul"
+      aria-label={unit ? `${title}, ${unit.other}` : title}
+      sx={{
+        display: horizontal ? "block" : "flex",
+        gap: 1,
+        m: 0,
+        p: 0,
+        listStyle: "none",
+      }}
+    >
+      {data.map((d) => (
+        <Bar
+          key={d.label}
+          label={horizontal ? d.label : (d.short ?? d.label)}
+          value={d.value}
+          share={`${(d.value / max) * 100}%`}
+        />
+      ))}
+    </Box>
   );
 }

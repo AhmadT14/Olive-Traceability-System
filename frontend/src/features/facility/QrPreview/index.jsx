@@ -1,27 +1,48 @@
+import { t } from "../../../i18n";
+import { Box, Typography } from "@mui/material";
 import { QRCodeSVG } from "qrcode.react";
+import Button from "../../../components/Button";
 import { labelPath, traceUrl } from "../flow";
-import { TEXT } from "../strings";
-import "./style.css";
 
-const T = TEXT.list;
-
-// A small QR of the public page, with a link to the printable label.
-export default function QrPreview({ role, batchId, hint = T.qrHint }) {
+// A QR of the public page, with a link to the printable label.
+export default function QrPreview({
+  role,
+  batchId,
+  hint = t("facility.list.qrHint"),
+}) {
   return (
-    <div className="qr-preview">
-      <QRCodeSVG
-        value={traceUrl(batchId)}
-        size={128}
-        marginSize={2}
-        title={T.qrTitle}
-      />
-      <div>
-        <p className="qr-preview__title">{T.qrTitle}</p>
-        <p className="form-page__hint">{hint}</p>
-        <a href={labelPath(role, batchId)} target="_blank" rel="noreferrer">
-          {T.printLabel}
-        </a>
-      </div>
-    </div>
+    <Box
+      sx={{
+        display: "flex",
+        flexWrap: "wrap",
+        alignItems: "center",
+        gap: 2.5,
+        mt: 1,
+      }}
+    >
+      {/* Black on white in dark mode too, or phones cannot read it. */}
+      <Box sx={{ p: 1, borderRadius: "10px", bgcolor: "#fff", lineHeight: 0 }}>
+        <QRCodeSVG
+          value={traceUrl(batchId)}
+          size={148}
+          marginSize={1}
+          title={t("facility.list.qrTitle")}
+        />
+      </Box>
+      <Box sx={{ flex: "1 1 14rem" }}>
+        <Typography variant="body2" sx={{ mb: 1.5, color: "text.secondary" }}>
+          {hint}
+        </Typography>
+        <Button
+          variant="secondary"
+          size="small"
+          to={labelPath(role, batchId)}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {t("facility.list.printLabel")}
+        </Button>
+      </Box>
+    </Box>
   );
 }

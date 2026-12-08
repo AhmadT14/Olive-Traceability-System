@@ -1,7 +1,7 @@
+import { t } from "../../../i18n";
 import { getMyTransporterJobs } from "../../../api";
 import ReleaseReservation from "../../reservation/ReleaseReservation";
 import { PENDING_KINDS, RELEASE_KEY } from "../jobs";
-import { TEXT } from "../strings";
 
 async function findMyReservedJob(batchId) {
   const mine = await getMyTransporterJobs();
@@ -12,7 +12,12 @@ async function findMyReservedJob(batchId) {
 }
 
 const PENDING_KIND = PENDING_KINDS.find((k) => k.key === RELEASE_KEY);
-const BACK = { to: "/transporter/active", text: TEXT.myJobs.backToMyJobs };
+const BACK = {
+  to: "/transporter/active",
+  get label() {
+    return t("transporter.myJobs.backToMyJobs");
+  },
+};
 
 // The transporter gives back a job it reserved.
 export default function ReleaseJob() {
@@ -23,6 +28,7 @@ export default function ReleaseJob() {
       pendingKind={PENDING_KIND}
       findJobId={findMyReservedJob}
       back={BACK}
+      eyebrow={t("transporter.role")}
     />
   );
 }

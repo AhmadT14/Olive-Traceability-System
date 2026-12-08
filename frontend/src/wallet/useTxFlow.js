@@ -1,14 +1,19 @@
+import { t } from "../i18n";
 import { useCallback, useState } from "react";
-import { ApiError, readableError, USE_MOCKS } from "../api";
+import { ApiError, appError, readableError, USE_MOCKS } from "../api";
+import { refreshAll } from "../lib/queryClient";
 import { useWallet } from "./useWallet";
 import { sendPreparedTransaction } from "./sendTransaction";
 
-export const TX_STEPS = [
-  { key: "preparing", label: "Preparing" },
-  { key: "wallet", label: "Waiting for wallet" },
-  { key: "mining", label: "Mining" },
-  { key: "saving", label: "Saving details" },
-];
+// The steps of a transaction. The label is read when shown.
+export const TX_STEPS = ["preparing", "wallet", "mining", "saving"].map(
+  (key) => ({
+    key,
+    get label() {
+      return t(`tx.steps.${key}`);
+    },
+  }),
+);
 
 const PENDING_PREFIX = "olive_pending_save:";
 
@@ -68,7 +73,10 @@ function pendingState(pending) {
     step: "error",
     failedStep: "saving",
     error: {
-      message: "The transaction is on chain, but its details were not saved.",
+      key: "notSaved",
+      get message() {
+        return t("tx.notSaved");
+      },
       fieldErrors: {},
     },
     txHash: pending.txHash,
@@ -93,6 +101,7 @@ export function useTxFlow({ key, prepare, save }) {
       try {
         const result = await save(payload, txHash);
         writePending(key, null);
+        refreshAll();
         setState({ ...IDLE, step: "done", txHash, result });
         return result;
       } catch (err) {
@@ -100,6 +109,7 @@ export function useTxFlow({ key, prepare, save }) {
           // No answer body: the payload stands in for it (batchId, target).
           const result = { ...payload, txHash, alreadySaved: true };
           writePending(key, null);
+          refreshAll();
           setState({ ...IDLE, step: "done", txHash, result });
           return result;
         }
@@ -138,10 +148,10 @@ export function useTxFlow({ key, prepare, save }) {
       try {
         if (!USE_MOCKS) {
           if (!wallet.hasProvider) {
-            throw new Error("MetaMask was not found in this browser.");
+            throw appError("noMetaMask");
           }
           if (wallet.wrongChain && !(await wallet.switchChain())) {
-            throw new Error("Switch MetaMask to the local network first.");
+            throw appError("switchNetworkFirst");
           }
         }
         prepared = await prepare(payload);

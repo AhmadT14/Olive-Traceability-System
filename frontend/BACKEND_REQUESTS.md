@@ -1,7 +1,7 @@
 # Requests from the frontend
 
 What the frontend still needs from the backend, sorted by priority.
-Last updated: 2026-12-04.
+Last updated: 2026-12-08 (after merging main).
 
 Priority:
 - **High**: blocks a frontend phase. Nothing is blocked right now.
@@ -19,19 +19,31 @@ Who owns what:
 
 ## Database and API
 
-### Medium: take `attachments` in batch records again
+### Medium: a code with every error
 
-- **Now:** since the backend update of 2026-11-30 the prepare and save routes
-  drop `attachments` without an error. A file attached to a record uploads
-  fine, but it is not in the saved record, not in the hash and not in
-  `/batches/:id/verify`.
-- **Ask:** bring back what the backend had before that update: the optional
-  `attachments` list (`[{ name, sha256 }]`, up to 10) in every record, in the
-  hash, and the file statuses in `/verify`. Please also put the paragraph
-  back in API.md.
-- **Frontend:** the farm and facility forms still have the file field and
-  send the list as before, so nothing changes here once it is back.
-- **Needed by:** 10.6b (files on the transporter forms).
+- **Now:** errors come as `{ "error": "<English text>", details }`. To show
+  a ready sentence in Arabic and English, the frontend matches the exact
+  English text of every error listed in API.md (`api/errors.js`). A changed
+  or new text falls back to a general sentence such as "The server had a
+  problem".
+- **Ask:** add a stable `code` next to the text, for example
+  `{ "error": "job is not available", "code": "JOB_NOT_AVAILABLE" }`, and
+  list the codes in API.md. Keep `error` as it is, so nothing breaks.
+- **Frontend:** `api/errors.js` then maps codes instead of texts; the
+  sentences in `i18n/locales` stay the same.
+- **Needed by:** Phase 11 (Arabic for the whole app). It works without it.
+
+### Low: decide reservation expiry by the chain's clock
+
+- **Now:** `backend/src/chain/reservations.js` compares `reservedUntil` with
+  the server's clock (`Date.now()`), while the contract uses the block time.
+  When Anvil's clock is not the real time (it was 29 hours behind once, and a
+  test moved it 48 hours ahead), the API still reports `Reserved` for a
+  reservation the contract already treats as expired, the job does not come
+  back on the board, and the farmer still sees "Reserved until".
+- **Ask:** compare with the latest block's timestamp instead.
+- **Frontend:** nothing to change; it shows what the API reports.
+- **Needed by:** the demo, if the clock drifts again.
 
 ### Low (optional): more statistics
 
@@ -44,23 +56,26 @@ Who owns what:
 
 ## Smart contract and chain
 
-### Medium: keep the licence certificate when an application is approved
-
-- **Now:** `POST /admin/registration-applications/:id/approve` saves the
-  profile without `licenseCertificate` (`approveApplication` in
-  signup.service.js passes `splitProfile(application.profile).profile`, which
-  leaves it out). Seen 2026-12-04 with the demo data: application 1 is
-  approved and has a PDF, but that participant's `licenseCertificate` is
-  `null` in `GET /me/profile` and `GET /admin/participants`.
-- **Ask:** save the application's `licenseCertificate` in the profile on
-  approval.
-- **Workaround now:** the participant uploads the PDF again in Settings. The
-  admin still sees it on the application.
-- **Needed by:** the demo (10g).
+Nothing open.
 
 ## Done
 
 Closed and already used by the frontend.
+
+Merged from main on 2026-12-08 (frontend follow-ups done the same day):
+
+- `attachments` in batch records again, with per-file `status` and
+  `missingRecords` in `/verify` (the batch page lists hashed steps with no
+  saved record)
+- `detailsType` in `/me/batches/received`, with a `detailsType` filter (the
+  facility overview and history ask for their own role only)
+- the licence certificate is kept through approval, and an optional
+  `licenseCertificate` on the admin's registration (added to the register
+  form)
+- a transporter can no longer list a batch it is carrying (contract)
+- the example batch `NAB-2026-7K3Q` is in the demo data
+- batch IDs must have the form `NAB-2026-7K3Q`; small letters and spaces are
+  accepted (the frontend also turns typed IDs into capitals)
 
 Smart contract and chain:
 

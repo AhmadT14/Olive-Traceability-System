@@ -138,7 +138,12 @@ const isPast = (iso) => Boolean(iso) && new Date(iso).getTime() <= Date.now();
 function chainOf(chain) {
   const state = { reservedBy: ZERO, reservedUntil: null, ...chain };
   if (state.status === "Reserved" && isPast(state.reservedUntil)) {
-    return { ...state, status: "Listed", reservedBy: ZERO, reservedUntil: null };
+    return {
+      ...state,
+      status: "Listed",
+      reservedBy: ZERO,
+      reservedUntil: null,
+    };
   }
   return state;
 }
@@ -201,6 +206,14 @@ function integrityOf(event) {
   return { status: "verified", onChainHash, computedHash: onChainHash };
 }
 
+const HASHED_EVENTS = [
+  "BatchCreated",
+  "BatchListed",
+  "BatchClaimed",
+  "HandoverInitiated",
+  "ReceiptConfirmed",
+];
+
 export async function verifyMock(batchId) {
   await wait();
   refresh();
@@ -234,15 +247,73 @@ export async function verifyMock(batchId) {
           )
         ? "mismatch"
         : "incomplete";
+  // Hashed chain steps with no saved record (API.md missingRecords).
+  const missingRecords = batch.events
+    .filter((e) => !e.details && HASHED_EVENTS.includes(e.name))
+    .map((e) => ({
+      txHash: e.txHash,
+      contractEvent: e.name,
+      blockNumber: e.blockNumber,
+    }));
   return {
     batch: { batchId, ...chainOf(batch.chain) },
-    integrityStatus,
+    integrityStatus:
+      integrityStatus === "verified" && missingRecords.length
+        ? "incomplete"
+        : integrityStatus,
     events,
+    missingRecords,
     warnings: quantityWarnings(events),
   };
 }
 
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+
+// Shape of POST /batches/verify.
+export async function verifyBatchesMock(batchIds) {
+  const results = await Promise.all(
+    batchIds.map(async (batchId) => {
+      try {
+        const { integrityStatus } = await verifyMock(batchId);
+        return { batchId, integrityStatus };
+      } catch {
+        return { batchId, integrityStatus: "not_found" };
+      }
+    }),
+  );
+  return { results };
+}
+
+// The chain steps one wallet took, newest first. Shape of the `events` of
+// GET /admin/participants/:address/events.
+const ACTOR_ARG = {
+  BatchCreated: "farmer",
+  BatchListed: "custodian",
+  HandoverInitiated: "currentCustodian",
+  BatchReserved: "transporter",
+  BatchClaimed: "transporter",
+  ReservationReleased: "releasedBy",
+  ReceiptConfirmed: "newCustodian",
+};
+export function mockWalletEvents(address) {
+  refresh();
+  const list = [];
+  for (const [batchId, { events }] of batches) {
+    for (const e of events) {
+      if (!same(e.args[ACTOR_ARG[e.name]], address)) continue;
+      list.push({
+        batchId,
+        eventName: e.name,
+        txHash: e.txHash,
+        blockNumber: e.blockNumber,
+        at: (e.details && e.details.recordedAt) || new Date().toISOString(),
+        recordedAt: e.details ? e.details.recordedAt : null,
+        integrity: e.details ? integrityOf(e).status : null,
+      });
+    }
+  }
+  return list.sort((a, b) => b.blockNumber - a.blockNumber);
+}
 
 // Shape of GET /me/batches, sorted like backend chain/checks.js.
 export async function myBatchesMock() {
@@ -264,7 +335,7 @@ export async function myBatchesMock() {
 
 // Shape of GET /me/batches/received: every batch whose receipt the caller
 // confirmed and saved, newest first.
-export async function receivedBatchesMock() {
+export async function receivedBatchesMock({ detailsType } = {}) {
   await wait();
   refresh();
   const caller = mockCaller();
@@ -274,12 +345,14 @@ export async function receivedBatchesMock() {
       if (
         e.name !== "ReceiptConfirmed" ||
         !e.details ||
-        !same(e.args.newCustodian, caller)
+        !same(e.args.newCustodian, caller) ||
+        (detailsType && e.details.type !== detailsType)
       )
         continue;
       list.push({
         batchId,
         txHash: e.txHash,
+        detailsType: e.details.type,
         receivedAt: e.details.recordedAt,
         quantityReceived: e.details.values.quantity_received ?? null,
       });
@@ -311,7 +384,9 @@ export async function searchBatchesMock(filters = {}) {
     const found =
       !text ||
       [batchId, values.olive_type, name].some((v) =>
-        String(v || "").toLowerCase().includes(text),
+        String(v || "")
+          .toLowerCase()
+          .includes(text),
       );
     if (!found) continue;
     if (stage && chain.stage !== stage) continue;
@@ -332,7 +407,12 @@ export async function searchBatchesMock(filters = {}) {
     });
   }
   list.sort((a, b) => b.block - a.block);
-  return { batches: pageOf(list.map((x) => x.batch), filters) };
+  return {
+    batches: pageOf(
+      list.map((x) => x.batch),
+      filters,
+    ),
+  };
 }
 
 // Every saved transport delivery record, for the admin delay routes:

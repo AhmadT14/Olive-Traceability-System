@@ -1,147 +1,151 @@
+import { t } from "../../../i18n";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Box } from "@mui/material";
 import { getAdminParticipants } from "../../../api";
-import { useAsync } from "../../../hooks/useAsync";
-import { roleLabel } from "../../../auth/roles";
+import { useLoad } from "../../../hooks/useLoad";
+import { usePages } from "../../../hooks/usePages";
+import Button from "../../../components/Button";
 import Card from "../../../components/Card";
-import RefreshButton from "../../../components/RefreshButton";
-import Badge from "../../../components/Badge";
 import FileLink from "../../../components/FileLink";
-import Field from "../../../components/Field";
+import Page from "../../../components/Page";
+import Pager from "../../../components/Pager";
+import RefreshButton from "../../../components/RefreshButton";
+import RoleBadges from "../../../components/RoleBadges";
 import Table from "../../../components/Table";
+import WalletName from "../../../components/WalletName";
+import Availability from "../../../components/Availability";
 import { Loading, ErrorMessage } from "../../../components/State";
-import { shortAddress } from "../../../utils/format";
-import { TEXT } from "../strings";
-import SignOutWallet from "../SignOutWallet";
-import "../../../components/Button/style.css";
-import "./style.css";
-
-const T = TEXT.directory;
-const C = T.columns;
-
-const withAddress = (path, address) =>
-  `${path}?address=${encodeURIComponent(address)}`;
+import { SearchInput } from "../../../components/form";
+import { participantPath, registerPath, revokePath } from "../paths";
+import { matchesParticipant } from "../search";
 
 const COLUMNS = [
   {
     key: "name",
-    label: C.name,
+    get label() {
+      return t("admin.directory.columns.name");
+    },
     render: (p) => (
-      <span className="participants__who" title={p.address}>
-        <span className="participants__name">{p.name || T.noName}</span>
-        <span className="participants__wallet">{shortAddress(p.address)}</span>
-      </span>
+      <WalletName
+        address={p.address}
+        name={p.name || t("admin.directory.noName")}
+        to={participantPath(p.address)}
+      />
     ),
   },
-  { key: "location", label: C.location, render: (p) => p.location || "" },
+  {
+    key: "location",
+    get label() {
+      return t("admin.directory.columns.location");
+    },
+    render: (p) => p.location || "",
+  },
   {
     key: "roles",
-    label: C.roles,
-    render: (p) =>
-      p.roles.length ? (
-        <span className="participants__roles">
-          {p.roles.map((r) => (
-            <Badge key={r} tone="success">
-              {roleLabel(r)}
-            </Badge>
-          ))}
-        </span>
-      ) : (
-        <Badge>{T.noRoles}</Badge>
-      ),
+    get label() {
+      return t("admin.directory.columns.roles");
+    },
+    render: (p) => (
+      <RoleBadges roles={p.roles} none={t("admin.directory.noRoles")} />
+    ),
   },
   {
     key: "availability",
-    label: C.availability,
-    render: (p) =>
-      p.availability === "unavailable" ? (
-        <Badge tone="warning">{T.unavailable}</Badge>
-      ) : (
-        T.available
-      ),
+    get label() {
+      return t("admin.directory.columns.availability");
+    },
+    render: (p) => <Availability value={p.availability} />,
   },
   {
     key: "licence",
-    label: C.licence,
+    get label() {
+      return t("admin.directory.columns.licence");
+    },
     render: (p) =>
       p.licenseCertificate ? <FileLink file={p.licenseCertificate} /> : "",
   },
   {
     key: "actions",
-    label: C.actions,
+    label: "",
+    get hidden() {
+      return t("app.actions");
+    },
+    align: "right",
     render: (p) => (
-      <span className="participants__actions">
-        <Link to={withAddress("/admin/participants/new", p.address)}>
-          {T.addRole}
-        </Link>
+      <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}>
+        <Button size="small" variant="secondary" to={registerPath(p.address)}>
+          {t("admin.directory.addRole")}
+        </Button>
         {p.roles.length > 0 && (
-          <Link to={withAddress("/admin/participants/revoke", p.address)}>
-            {T.revoke}
-          </Link>
+          <Button
+            size="small"
+            variant="dangerOutline"
+            to={revokePath(p.address)}
+          >
+            {t("admin.directory.revokeAny")}
+          </Button>
         )}
-        <Link to={withAddress("/admin/role-history", p.address)}>
-          {T.history}
-        </Link>
-        <SignOutWallet
-          address={p.address}
-          name={p.name || T.noName}
-          compact
-        />
-      </span>
+      </Box>
     ),
   },
 ];
 
-function matches(p, query) {
-  const q = query.trim().toLowerCase();
-  if (!q) return true;
-  return [p.name, p.location, p.address].some((v) =>
-    String(v || "")
-      .toLowerCase()
-      .includes(q),
-  );
-}
-
 // The admin's participant directory from GET /admin/participants.
 export default function Participants() {
-  const list = useAsync(getAdminParticipants, "admin-participants");
+  const load = useLoad(["admin", "participants"], getAdminParticipants);
   const [query, setQuery] = useState("");
-  const all = (list.data && list.data.participants) || [];
-  const rows = all
-    .filter((p) => matches(p, query))
-    .map((p) => ({ ...p, id: p.address }));
+  const all = (load.data && load.data.participants) || [];
+  const pages = usePages(
+    all.filter((p) => matchesParticipant(p, query)),
+    query,
+  );
 
   return (
-    <Card page title={T.title}>
-      <p className="participants__intro">{T.intro}</p>
-      <div className="participants__bar">
-        <Field label={T.search} name="participant-search" hint={T.searchHint}>
-          <input
-            id="participant-search"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </Field>
-        <div className="participants__buttons">
-          <RefreshButton loading={list.loading} onClick={list.reload}>
-            {T.refresh}
+    <Page
+      eyebrow={t("admin.role")}
+      title={t("admin.directory.title")}
+      intro={t("admin.directory.intro")}
+      actions={
+        <>
+          <RefreshButton loading={load.loading} onClick={load.reload}>
+            {t("admin.directory.refresh")}
           </RefreshButton>
-          <Link to="/admin/participants/new" className="button button--primary">
-            {T.register}
-          </Link>
-        </div>
-      </div>
-
-      {list.loading && !list.data && <Loading text={T.loading} />}
-      <ErrorMessage error={list.error} onRetry={list.reload} />
-      {list.data && (
-        <Table
-          columns={COLUMNS}
-          rows={rows}
-          emptyText={all.length ? T.noMatch : T.empty}
-        />
+          <Button to="/admin/participants/new">
+            {t("admin.directory.register")}
+          </Button>
+        </>
+      }
+    >
+      {load.loading && !load.data && (
+        <Loading text={t("admin.directory.loading")} />
       )}
-    </Card>
+      <ErrorMessage error={load.error} onRetry={load.reload} />
+      {load.data && (
+        <Card
+          title={t("admin.directory.table")}
+          count={all.length}
+          flush
+          action={
+            <SearchInput
+              id="participant-search"
+              label={t("admin.directory.search")}
+              value={query}
+              onChange={setQuery}
+            />
+          }
+        >
+          <Table
+            columns={COLUMNS}
+            rows={pages.rows.map((p) => ({ ...p, id: p.address }))}
+            emptyText={
+              all.length
+                ? t("admin.directory.noMatch")
+                : t("admin.directory.empty")
+            }
+          />
+          <Pager list={pages} />
+        </Card>
+      )}
+    </Page>
   );
 }

@@ -4,40 +4,33 @@ import {
   readableError,
   uploadAttachment,
 } from "../../api";
-import FileLink from "../../components/FileLink";
-import "../AttachmentsField/style.css";
+import FileDrop from "../../components/FileDrop";
+import FileRow from "../../components/FileRow";
+import { Labeled } from "../../components/form";
+import { useTexts } from "../../i18n/useTexts";
 
 const PDF = "application/pdf";
-const T = {
-  hint: "One PDF file, up to 5 MB.",
-  add: "Choose a PDF",
-  replace: "Choose another PDF",
-  uploading: (name) => `Uploading ${name}`,
-  remove: "Remove",
-  badType: "Choose a PDF file.",
-  notPdf: "This file is not a real PDF. Choose another one.",
-  tooBig: "The file is larger than 5 MB.",
-};
-
 // The PDF licence certificate. Uploads the file at once (POST /attachments)
 // and gives { name, sha256 } through onChange, or null when removed.
-// `onBusy(true)` while uploading, so the form can wait.
+// `onBusy(true)` while uploading, so the form can wait. The texts follow the
+// page's language; `text` replaces them.
 export default function CertificateField({
   id,
   label,
+  required,
   value,
   error,
   onChange,
   onBusy = () => {},
   disabled = false,
+  text,
 }) {
+  const texts = useTexts();
+  const T = text || texts("certificate");
   const [uploading, setUploading] = useState("");
   const [problem, setProblem] = useState("");
 
-  async function pick(event) {
-    const file = event.target.files[0];
-    event.target.value = "";
-    if (!file) return;
+  async function pick([file]) {
     setProblem("");
     if (file.type !== PDF) return setProblem(T.badType);
     if (file.size > MAX_ATTACHMENT_BYTES) return setProblem(T.tooBig);
@@ -55,43 +48,31 @@ export default function CertificateField({
   }
 
   const locked = disabled || Boolean(uploading);
-  const shown = problem || error;
   return (
-    <div className={`field${shown ? " field--error" : ""}`}>
-      <span className="field__label" id={`${id}-label`}>
-        {label}
-      </span>
+    <Labeled
+      id={id}
+      label={label}
+      required={required}
+      hint={T.hint}
+      error={problem || error}
+      sx={{ mt: 2 }}
+    >
       {value && (
-        <div className="attachments__item">
-          <FileLink file={value} />
-          <button
-            type="button"
-            className="attachments__remove"
-            onClick={() => onChange(null)}
-            disabled={locked}
-          >
-            {T.remove}
-          </button>
-        </div>
-      )}
-      <label className={`attachments__add${locked ? " is-disabled" : ""}`}>
-        {uploading ? T.uploading(uploading) : value ? T.replace : T.add}
-        <input
-          id={id}
-          type="file"
-          accept={PDF}
-          aria-describedby={`${id}-label`}
-          onChange={pick}
-          disabled={locked}
+        <FileRow
+          file={value}
+          onRemove={() => onChange(null)}
+          locked={locked}
+          removeText={T.remove}
         />
-      </label>
-      {shown ? (
-        <p className="field__error" role="alert">
-          {shown}
-        </p>
-      ) : (
-        <p className="field__hint">{T.hint}</p>
       )}
-    </div>
+      <FileDrop
+        id={id}
+        text={uploading ? T.uploading.replace("{{name}}", uploading) : T.drop}
+        button={T.add}
+        accept={PDF}
+        disabled={locked}
+        onFiles={pick}
+      />
+    </Labeled>
   );
 }

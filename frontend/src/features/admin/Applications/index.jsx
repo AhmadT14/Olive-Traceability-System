@@ -1,93 +1,73 @@
+import { t } from "../../../i18n";
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { getApplications } from "../../../api";
-import { usePagedList } from "../../../hooks/usePagedList";
-import Pager from "../../../components/Pager";
-import { roleLabel } from "../../../auth/roles";
+import { useLoad } from "../../../hooks/useLoad";
+import { usePages } from "../../../hooks/usePages";
 import Card from "../../../components/Card";
+import FilterChips from "../../../components/FilterChips";
+import Page from "../../../components/Page";
+import Pager from "../../../components/Pager";
+import PendingNotice from "../../../components/PendingNotice";
 import RefreshButton from "../../../components/RefreshButton";
-import Badge from "../../../components/Badge";
-import Field from "../../../components/Field";
 import Table from "../../../components/Table";
 import { Loading, ErrorMessage } from "../../../components/State";
-import { formatDay, shortAddress } from "../../../utils/format";
-import { TEXT } from "../../signup/strings";
-import { reviewPath } from "../paths";
-import "../Participants/style.css";
+import { applicationColumns } from "../applicationTable";
+import { ADMIN_PENDING, APPROVE_KEY } from "../paths";
 
-const T = TEXT.admin;
-const C = T.columns;
-const TONES = { pending: "warning", approved: "success", rejected: "neutral" };
-
-export function ApplicationStatus({ status }) {
-  return <Badge tone={TONES[status]}>{T.statuses[status] || status}</Badge>;
-}
-
-const COLUMNS = [
-  {
-    key: "name",
-    label: C.name,
-    render: (a) => (
-      <span className="participants__who" title={a.address}>
-        <span className="participants__name">{a.profile.name}</span>
-        <span className="participants__wallet">{shortAddress(a.address)}</span>
-      </span>
-    ),
-  },
-  { key: "role", label: C.role, render: (a) => roleLabel(a.role) },
-  { key: "sent", label: C.sent, render: (a) => formatDay(a.createdAt) },
-  {
-    key: "status",
-    label: C.status,
-    render: (a) => <ApplicationStatus status={a.status} />,
-  },
-  {
-    key: "actions",
-    label: C.actions,
-    render: (a) => <Link to={reviewPath(a.id)}>{T.review}</Link>,
-  },
-];
-
-// The admin's list of signup applications, waiting ones first by default.
+// The signup applications, the waiting ones first.
 export default function Applications() {
   const [status, setStatus] = useState("pending");
-  const list = usePagedList(
-    () => getApplications(status).then((r) => r.applications),
-    `applications:${status}`,
+  const load = useLoad(["admin", "applications"], () =>
+    getApplications().then((r) => r.applications),
   );
+  const all = load.data || [];
+  const of = (s) => (s ? all.filter((a) => a.status === s) : all);
+  const pages = usePages(of(status), status);
 
   return (
-    <Card page title={T.title}>
-      <p className="participants__intro">{T.intro}</p>
-      <div className="participants__bar">
-        <Field label={T.filter} name="application-status">
-          <select
-            id="application-status"
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-          >
-            {Object.entries(T.filters).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <div className="participants__buttons">
-          <RefreshButton loading={list.loading} onClick={list.reload}>
-            {T.refresh}
-          </RefreshButton>
-        </div>
-      </div>
-
-      {list.loading && !list.data && <Loading text={T.loading} />}
-      <ErrorMessage error={list.error} onRetry={list.reload} />
-      {list.rows && (
-        <>
-          <Table columns={COLUMNS} rows={list.rows} emptyText={T.empty} />
-          <Pager list={list} />
-        </>
+    <Page
+      eyebrow={t("admin.role")}
+      title={t("applications.admin.title")}
+      intro={t("applications.admin.intro")}
+      actions={
+        <RefreshButton loading={load.loading} onClick={load.reload}>
+          {t("applications.admin.refresh")}
+        </RefreshButton>
+      }
+    >
+      <PendingNotice kinds={ADMIN_PENDING} only={APPROVE_KEY} />
+      {load.loading && !load.data && (
+        <Loading text={t("applications.admin.loading")} />
       )}
-    </Card>
+      <ErrorMessage error={load.error} onRetry={load.reload} />
+      {load.data && (
+        <Card
+          title={t("applications.admin.title")}
+          count={all.length}
+          flush
+          action={
+            <FilterChips
+              label={t("applications.admin.filter")}
+              value={status}
+              onChange={setStatus}
+              options={Object.entries(
+                t("applications.admin.filters", { returnObjects: true }),
+              ).map(([value, label]) => ({
+                value,
+                label,
+                count: of(value).length,
+              }))}
+            />
+          }
+        >
+          <Table
+            columns={applicationColumns}
+            rows={pages.rows}
+            emptyText={t("applications.admin.empty")}
+          />
+          <Pager list={pages} />
+        </Card>
+      )}
+    </Page>
   );
 }

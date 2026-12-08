@@ -1,3 +1,4 @@
+import { dateLocale } from "../i18n";
 // Small counting helpers for the Overview charts. Each returns
 // [{ label, value }] in display order.
 
@@ -15,11 +16,11 @@ export function perMonth(
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     buckets.push({
       key: `${d.getFullYear()}-${d.getMonth()}`,
-      label: d.toLocaleDateString(undefined, {
+      label: d.toLocaleDateString(dateLocale(), {
         month: "short",
         year: "numeric",
       }),
-      short: d.toLocaleDateString(undefined, { month: "short" }),
+      short: d.toLocaleDateString(dateLocale(), { month: "short" }),
       value: 0,
     });
   }

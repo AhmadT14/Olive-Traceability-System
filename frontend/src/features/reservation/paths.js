@@ -1,4 +1,4 @@
-import { TEXT } from "./strings";
+import { t } from "../../i18n";
 
 const enc = encodeURIComponent;
 
@@ -10,6 +10,6 @@ export const listerReleasePath = (role, id) =>
 
 export const listerPendingKind = (role) => ({
   key: listerReleaseKey(role),
-  text: TEXT.pending,
+  text: (batchId) => t("reservation.pending", { batchId }),
   path: (id) => listerReleasePath(role, id),
 });

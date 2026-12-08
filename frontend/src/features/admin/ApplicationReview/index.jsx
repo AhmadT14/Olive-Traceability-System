@@ -1,5 +1,6 @@
+import { t } from "../../../i18n";
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import {
   approveApplication,
   getApplications,
@@ -7,126 +8,124 @@ import {
   readableError,
   rejectApplication,
 } from "../../../api";
-import { useAsync } from "../../../hooks/useAsync";
-import { useTxFlow } from "../../../wallet/useTxFlow";
 import { roleLabel } from "../../../auth/roles";
 import { PROFILE_DETAILS } from "../../../forms/profileFields";
-import Card from "../../../components/Card";
-import Field from "../../../components/Field";
+import { useLoad } from "../../../hooks/useLoad";
+import { useTxFlow } from "../../../wallet/useTxFlow";
 import Button from "../../../components/Button";
+import Card from "../../../components/Card";
 import FileLink from "../../../components/FileLink";
+import KvList from "../../../components/KvList";
+import MessagePage from "../../../components/MessagePage";
+import Page from "../../../components/Page";
 import ParticipantName from "../../../components/ParticipantName";
+import PendingNotice from "../../../components/PendingNotice";
+import SuccessScreen from "../../../components/SuccessScreen";
 import TxProgress from "../../../components/TxProgress";
 import { Loading, ErrorMessage } from "../../../components/State";
+import { FormFooter, TextInput } from "../../../components/form";
 import { formatDay } from "../../../utils/format";
-import { ApplicationStatus } from "../Applications";
-import { reviewPath } from "../paths";
-import { TEXT } from "../../signup/strings";
-import "../../../forms/form-page.css";
-import "./style.css";
-
-const T = TEXT.review;
-const APPROVE_KEY = "admin-approve";
+import ApplicationStatus from "../ApplicationStatus";
+import { ADMIN_PENDING, APPROVE_KEY } from "../paths";
 
 // The payload keeps the id, so a failed save is retried for the same
 // application; name and role are only for the texts.
 const prepare = (payload) => prepareApproval(payload.id);
 const save = (payload, txHash) => approveApplication(payload.id, txHash);
 
-async function loadApplication(id) {
-  const { applications } = await getApplications();
-  return applications.find((a) => String(a.id) === String(id)) || null;
-}
-
-// Details labels for the applied role, falling back to the raw key.
-function detailRows(role, details) {
+function Applicant({ application: a }) {
+  const p = a.profile;
   const labels = Object.fromEntries(
-    // The form labels end with " *" (required); not needed when reading.
-    (PROFILE_DETAILS[role] || []).map((f) => [
-      f.name,
-      f.label.replace(/ \*$/, ""),
-    ]),
+    (PROFILE_DETAILS[a.role] || []).map((f) => [f.name, f.label]),
   );
-  return Object.entries(details || {})
-    .filter(([, value]) => value !== null && value !== "")
-    .map(([key, value]) => [labels[key] || key, String(value)]);
-}
-
-function Profile({ application }) {
-  const p = application.profile;
-  const rows = [
-    [T.name, p.name],
-    [T.location, p.location],
-    [T.contactPhone, p.contactPhone],
-    [T.email, p.email],
-    [T.postal, p.address],
-  ];
-  const details = detailRows(application.role, p.details);
+  const details = Object.entries(p.details || {}).map(([key, value]) => ({
+    label: labels[key] || key,
+    value: String(value),
+  }));
   return (
-    <dl className="form-page__facts">
-      <dt>{T.role}</dt>
-      <dd>{roleLabel(application.role)}</dd>
-      <dt>{T.status}</dt>
-      <dd>
-        <ApplicationStatus status={application.status} />
-      </dd>
-      <dt>{T.sent}</dt>
-      <dd>{formatDay(application.createdAt)}</dd>
-      <dt>{T.wallet}</dt>
-      <dd className="review__wallet">{application.address}</dd>
-      {rows.map(([label, value]) => (
-        <FactRow key={label} label={label} value={value || T.none} />
-      ))}
-      {details.map(([label, value]) => (
-        <FactRow key={label} label={label} value={value} />
-      ))}
-      <FactRow
-        label={T.licence}
-        value={
-          application.licenseCertificate ? (
-            <FileLink file={application.licenseCertificate} />
-          ) : (
-            T.none
-          )
-        }
+    <Card title={t("applications.review.applicant")}>
+      <KvList
+        labelWidth={180}
+        rows={[
+          { label: t("applications.review.role"), value: roleLabel(a.role) },
+          {
+            label: t("applications.review.status"),
+            value: <ApplicationStatus status={a.status} />,
+          },
+          {
+            label: t("applications.review.sent"),
+            value: formatDay(a.createdAt),
+          },
+          {
+            label: t("applications.review.wallet"),
+            value: a.address,
+            mono: true,
+          },
+          {
+            label: t("applications.review.name"),
+            value: p.name || t("applications.review.none"),
+          },
+          {
+            label: t("applications.review.location"),
+            value: p.location || t("applications.review.none"),
+          },
+          {
+            label: t("applications.review.contactPhone"),
+            value: p.contactPhone || t("applications.review.none"),
+          },
+          {
+            label: t("applications.review.email"),
+            value: p.email || t("applications.review.none"),
+          },
+          {
+            label: t("applications.review.postal"),
+            value: p.address || t("applications.review.none"),
+          },
+          ...details,
+          {
+            label: t("applications.review.licence"),
+            value: a.licenseCertificate ? (
+              <FileLink file={a.licenseCertificate} />
+            ) : (
+              t("applications.review.none")
+            ),
+          },
+          a.reviewedBy && {
+            label: t("applications.review.reviewedBy"),
+            value: <ParticipantName address={a.reviewedBy} />,
+          },
+          a.rejectionReason && {
+            label: t("applications.review.reason"),
+            value: a.rejectionReason,
+          },
+        ]}
       />
-      {application.reviewedBy && (
-        <>
-          <dt>{T.reviewedBy}</dt>
-          <dd>
-            <ParticipantName address={application.reviewedBy} />
-          </dd>
-        </>
-      )}
-      {application.rejectionReason && (
-        <FactRow label={T.reason} value={application.rejectionReason} />
-      )}
-    </dl>
+    </Card>
   );
 }
 
-function FactRow({ label, value }) {
-  return (
-    <>
-      <dt>{label}</dt>
-      <dd>{value}</dd>
-    </>
-  );
-}
-
-function RejectForm({ application, onRejected, disabled }) {
+// Approve (prepare, sign, approve) or reject with a reason, which needs no
+// transaction.
+function Decision({ application, flow, onRejected, reload }) {
   const [reason, setReason] = useState("");
-  const [error, setError] = useState(null);
+  const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
+  const pending = flow.pending;
+  const locked = flow.busy || sending;
 
-  async function submit(event) {
-    event.preventDefault();
-    if (!reason.trim()) {
-      setError(T.needReason);
-      return;
-    }
+  async function approve() {
+    const result = await flow.run({
+      id: application.id,
+      name: application.profile.name,
+      role: application.role,
+    });
+    if (!result) reload();
+  }
+
+  async function reject() {
+    if (!reason.trim()) return setError(t("applications.review.needReason"));
     setSending(true);
-    setError(null);
+    setError("");
     try {
       await rejectApplication(application.id, reason.trim());
       onRejected();
@@ -138,121 +137,123 @@ function RejectForm({ application, onRejected, disabled }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="review__reject">
-      <h2 className="review__heading">{T.rejectTitle}</h2>
-      <Field
-        label={T.rejectReason}
-        name="reject-reason"
-        hint={T.rejectHint}
-        error={error}
-      >
-        <textarea
-          id="reject-reason"
-          rows={3}
-          maxLength={1000}
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          disabled={disabled || sending}
-        />
-      </Field>
-      <Button type="submit" variant="danger" disabled={disabled || sending}>
-        {sending ? T.rejecting : T.reject}
-      </Button>
-    </form>
+    <Card title={t("applications.review.decision")}>
+      {!pending && (
+        <>
+          <TextInput
+            id="reject-reason"
+            type="textarea"
+            label={t("applications.review.rejectReason")}
+            hint={t("applications.review.rejectHint")}
+            error={error}
+            value={reason}
+            onChange={setReason}
+            disabled={locked}
+            inputProps={{ maxLength: 1000 }}
+          />
+          <FormFooter note={t("admin.form.note")}>
+            <Button variant="dangerOutline" onClick={reject} disabled={locked}>
+              {sending
+                ? t("applications.review.rejecting")
+                : t("applications.review.reject")}
+            </Button>
+            <Button onClick={approve} disabled={locked}>
+              {flow.busy
+                ? t("applications.review.working")
+                : t("applications.review.approve")}
+            </Button>
+          </FormFooter>
+        </>
+      )}
+      <TxProgress flow={flow} />
+    </Card>
   );
 }
 
-// One application: approve (prepare, sign, approve) or reject with a reason.
 export default function ApplicationReview() {
   const { id } = useParams();
-  const load = useAsync(() => loadApplication(id), `application:${id}`);
+  // There is no route for one application.
+  const load = useLoad(["admin", "applications"], () =>
+    getApplications().then((r) => r.applications),
+  );
   const flow = useTxFlow({ key: APPROVE_KEY, prepare, save });
   const [rejected, setRejected] = useState(false);
 
   const pending = flow.pending;
   const pendingHere = pending && String(pending.payload.id) === String(id);
-  const back = (
-    <Link to="/admin/applications" className="review__back">
-      {T.back}
-    </Link>
-  );
+  const back = {
+    to: "/admin/applications",
+    label: t("applications.review.back"),
+  };
+  const header = {
+    eyebrow: t("admin.role"),
+    title: t("applications.review.title"),
+    back,
+  };
+  const backButton = <Button to={back.to}>{back.label}</Button>;
+  const application =
+    load.data && load.data.find((a) => String(a.id) === String(id));
 
-  if (flow.step === "done" && flow.result) {
-    const done = flow.result.application;
+  if (flow.step === "done") {
+    // The application is the one on this page, whichever way it was saved.
+    const done = (flow.result && flow.result.application) || application;
     return (
-      <Card page title={T.approvedTitle}>
-        <p>{T.approvedDone(done.profile.name, roleLabel(done.role))}</p>
-        <div className="form-page__links">{back}</div>
-      </Card>
+      <SuccessScreen
+        title={t("applications.review.approvedTitle")}
+        text={
+          done &&
+          t("applications.review.approvedDone", {
+            name: done.profile.name,
+            role: roleLabel(done.role),
+          })
+        }
+        actions={backButton}
+      />
+    );
+  }
+  if (rejected && application) {
+    return (
+      <SuccessScreen
+        title={t("applications.review.rejectedTitle")}
+        text={t("applications.review.rejectedDone", {
+          name: application.profile.name,
+        })}
+        actions={backButton}
+      />
     );
   }
 
   // Another approval still needs saving; that comes first.
   if (pending && !pendingHere) {
     return (
-      <Card page title={T.title}>
-        <p>{T.pending(pending.payload.name)}</p>
-        <div className="form-page__links">
-          <Link to={reviewPath(pending.payload.id)}>{T.title}</Link>
-        </div>
-      </Card>
+      <Page {...header}>
+        <PendingNotice kinds={ADMIN_PENDING} only={APPROVE_KEY} blocked />
+      </Page>
     );
   }
 
-  if (load.loading && !load.data) return <Loading text={T.loading} />;
-  if (load.error) {
+  if (load.loading && !application)
+    return <Loading text={t("applications.review.loading")} />;
+  if (load.error && !application) {
     return <ErrorMessage error={load.error} onRetry={load.reload} />;
   }
-  const application = load.data;
-  if (!application) {
-    return (
-      <Card page title={T.title}>
-        <p>{T.notFound}</p>
-        <div className="form-page__links">{back}</div>
-      </Card>
-    );
-  }
-
-  if (rejected) {
-    return (
-      <Card page title={T.rejectedTitle}>
-        <p>{T.rejectedDone(application.profile.name)}</p>
-        <div className="form-page__links">{back}</div>
-      </Card>
-    );
-  }
-
-  const open = application.status === "pending" || pendingHere;
-  const locked = flow.busy || Boolean(pending);
-
-  async function approve() {
-    const result = await flow.run({
-      id: application.id,
-      name: application.profile.name,
-      role: application.role,
-    });
-    if (!result) load.reload();
-  }
+  if (!application)
+    return <MessagePage {...header} text={t("applications.review.notFound")} />;
 
   return (
-    <Card page title={T.title}>
-      <Profile application={application} />
-      {open && !pending && (
-        <div className="form-page__links">
-          <Button onClick={approve} disabled={locked}>
-            {locked ? T.working : T.approve}
-          </Button>
-        </div>
-      )}
-      <TxProgress flow={flow} />
-      {open && !pendingHere && (
-        <RejectForm
+    <Page {...header}>
+      <Applicant application={application} />
+      {(application.status === "pending" || pendingHere || flow.busy) && (
+        <Decision
           application={application}
-          onRejected={() => setRejected(true)}
-          disabled={locked}
+          flow={flow}
+          onRejected={() => {
+            setRejected(true);
+            load.reload();
+          }}
+          reload={load.reload}
         />
       )}
-      <div className="form-page__links">{back}</div>
-    </Card>
+    </Page>
   );
 }

@@ -1,159 +1,125 @@
-import { useEffect } from "react";
-import {
-  Link,
-  NavLink,
-  Outlet,
-  useLocation,
-  useNavigate,
-} from "react-router-dom";
+import { t } from "../../../i18n";
+import { useState } from "react";
+import { Box, Drawer, Link as MuiLink, Stack } from "@mui/material";
+import { Menu } from "lucide-react";
+import { Outlet, useLocation } from "react-router-dom";
+import { ROLE_HOME } from "../../../auth/roles";
 import { useAuth } from "../../../auth/useAuth";
-import { useWallet } from "../../../wallet/useWallet";
-import {
-  ROLE_HOME,
-  ROLE_LABELS,
-  ROLE_NAV,
-  SHARED_NAV,
-} from "../../../auth/roles";
-import {
-  CHAIN_ID,
-  USE_MOCKS,
-  getParticipantProfile,
-  onParticipantChange,
-  resetMockData,
-} from "../../../api";
-import { useAsync } from "../../../hooks/useAsync";
-import Badge from "../../../components/Badge";
+import Brand from "../../../components/Brand";
 import Button from "../../../components/Button";
 import LoadBoundary from "../../../components/LoadBoundary";
-import { shortAddress } from "../../../utils/format";
-import "./style.css";
+import ThemeToggle from "../../../components/ThemeToggle";
+import Sidebar from "../Sidebar";
+import WalletNotices from "../WalletNotices";
 
-function linkClass({ isActive }) {
-  return `app-shell__link${isActive ? " app-shell__link--active" : ""}`;
-}
-
+// Every page behind sign in: the sidebar on the side, or behind a Menu button
+// on narrow screens (under 900px).
 export default function AppShell() {
-  const { session, switchRole, signOut } = useAuth();
-  const wallet = useWallet();
-  const navigate = useNavigate();
+  const { session } = useAuth();
   const { pathname } = useLocation();
+  // The menu belongs to the page it was opened on, so moving closes it.
+  const [menuOn, setMenuOn] = useState(null);
   const role = session.activeRole;
-  const {
-    data: profile,
-    loading: profileLoading,
-    reload: reloadProfile,
-  } = useAsync(
-    () => getParticipantProfile(session.address),
-    session.address,
-  );
-  // The header name follows an edit on the Settings page.
-  useEffect(
-    () =>
-      onParticipantChange((address) => {
-        if (address === session.address.toLowerCase()) reloadProfile();
-      }),
-    [session.address, reloadProfile],
-  );
-  const walletUnavailable =
-    wallet.hasProvider && wallet.ready && !wallet.account;
-
-  // Mock mode only: back to the demo batches, in every tab.
-  function handleResetMocks() {
-    if (!window.confirm("Delete every batch made in mock mode?")) return;
-    resetMockData();
-    window.location.reload();
-  }
-
-  function handleRoleChange(event) {
-    const next = event.target.value;
-    switchRole(next);
-    navigate(ROLE_HOME[next]);
-  }
 
   return (
-    <div className="app-shell">
-      <a href="#main-content" className="app-shell__skip">
-        Skip to content
-      </a>
-      <aside className="app-shell__sidebar">
-        <Link to={ROLE_HOME[role]} className="app-shell__brand">
-          Olive Traceability
-        </Link>
-        <nav className="app-shell__nav">
-          {[...ROLE_NAV[role], ...SHARED_NAV].map((link) => (
-            <NavLink key={link.path} to={link.path} end className={linkClass}>
-              {link.label}
-            </NavLink>
-          ))}
-        </nav>
-      </aside>
-      <div className="app-shell__main">
-        <header className="app-shell__header">
-          {session.roles.length > 1 ? (
-            <select
-              className="app-shell__role-select"
-              value={role}
-              onChange={handleRoleChange}
-              aria-label="Active role"
-            >
-              {session.roles.map((r) => (
-                <option key={r} value={r}>
-                  {ROLE_LABELS[r] || r}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <Badge tone="success">{ROLE_LABELS[role] || role}</Badge>
-          )}
-          <span className="app-shell__wallet" title={session.address}>
-            {(profile && profile.name) ||
-              (profileLoading ? "..." : shortAddress(session.address))}
-          </span>
-          {USE_MOCKS && (
-            <Button variant="secondary" onClick={handleResetMocks}>
-              Reset mock data
-            </Button>
-          )}
-          <Button variant="secondary" onClick={signOut}>
-            Sign out
-          </Button>
-        </header>
-        {wallet.wrongChain && (
-          <div className="app-shell__notice" role="alert">
-            <span>
-              MetaMask is on the wrong network (chain {wallet.chainId}). Switch
-              to chain {CHAIN_ID} before you send any transaction.
-            </span>
-            <Button variant="secondary" onClick={() => wallet.switchChain()}>
-              Switch network
-            </Button>
-          </div>
-        )}
-        {walletUnavailable && (
-          <div className="app-shell__notice" role="alert">
-            <span>
-              MetaMask is not connected to this site. You are still signed in,
-              but you need to connect it again before you send any transaction.
-            </span>
-            <Button
-              variant="secondary"
-              onClick={() => wallet.connect()}
-              disabled={wallet.connecting}
-            >
-              Connect wallet
-            </Button>
-          </div>
-        )}
-        {wallet.error && (wallet.wrongChain || walletUnavailable) && (
-          <p className="app-shell__notice-error">{wallet.error}</p>
-        )}
-        <main id="main-content" className="app-shell__content" tabIndex={-1}>
-          {/* The key clears a failed load when the user moves to another page. */}
+    <Box
+      sx={{
+        display: "grid",
+        gridTemplateColumns: {
+          xs: "minmax(0, 1fr)",
+          md: "240px minmax(0, 1fr)",
+        },
+        minHeight: "100vh",
+        alignContent: "start",
+      }}
+    >
+      <MuiLink
+        href="#main-content"
+        sx={{
+          position: "fixed",
+          top: 8,
+          left: 8,
+          zIndex: "tooltip",
+          px: 2,
+          py: 1,
+          borderRadius: "8px",
+          bgcolor: "background.paper",
+          transform: "translateY(-200%)",
+          "&:focus": { transform: "none" },
+        }}
+      >
+        {t("app.skip")}
+      </MuiLink>
+      <Box
+        component="aside"
+        sx={{
+          display: { xs: "none", md: "block" },
+          position: "sticky",
+          top: 0,
+          height: "100vh",
+          borderRight: 1,
+          borderColor: "ui.border",
+          bgcolor: "ui.sidebar",
+        }}
+      >
+        <Sidebar />
+      </Box>
+      <Box
+        component="header"
+        sx={{
+          display: { xs: "flex", md: "none" },
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 1,
+          position: "sticky",
+          top: 0,
+          zIndex: "appBar",
+          px: 2,
+          py: 1.25,
+          borderBottom: 1,
+          borderColor: "ui.border",
+          bgcolor: "ui.sidebar",
+        }}
+      >
+        <Button
+          variant="secondary"
+          size="small"
+          startIcon={<Menu size={16} />}
+          onClick={() => setMenuOn(pathname)}
+        >
+          {t("app.menu")}
+        </Button>
+        <Brand to={ROLE_HOME[role]} size={15} />
+        <ThemeToggle />
+      </Box>
+      <Drawer
+        open={menuOn === pathname}
+        onClose={() => setMenuOn(null)}
+        slotProps={{ paper: { sx: { width: 280, bgcolor: "ui.sidebar" } } }}
+      >
+        <Sidebar />
+      </Drawer>
+      <Box
+        component="main"
+        id="main-content"
+        tabIndex={-1}
+        sx={{
+          minWidth: 0,
+          px: { xs: 2, md: 5 },
+          pt: { xs: 2, md: 4.5 },
+          pb: { xs: 6, md: 8 },
+          "&:focus": { outline: "none" },
+        }}
+      >
+        <Stack spacing={3} sx={{ maxWidth: 1120, mx: "auto" }}>
+          <WalletNotices />
+          {/* The key clears a failed load when the user moves to another
+              page. */}
           <LoadBoundary key={pathname}>
             <Outlet />
           </LoadBoundary>
-        </main>
-      </div>
-    </div>
+        </Stack>
+      </Box>
+    </Box>
   );
 }

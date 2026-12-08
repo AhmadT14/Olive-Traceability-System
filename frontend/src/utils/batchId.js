@@ -22,6 +22,13 @@ function yearOf(harvestDate) {
   return match ? match[1] : String(new Date().getFullYear());
 }
 
+// A batch ID as typed or scanned, in the form batches use: no spaces around
+// it and capital letters ("nab-2026-7k3q " -> "NAB-2026-7K3Q").
+export const normalizeBatchId = (value) =>
+  String(value || "")
+    .trim()
+    .toUpperCase();
+
 export function makeBatchId({ location, harvestDate, suffix }) {
   return `${prefixOf(location)}-${yearOf(harvestDate)}-${suffix}`;
 }

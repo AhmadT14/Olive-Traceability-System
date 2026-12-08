@@ -8,6 +8,7 @@ import {
   minedMockTx,
   mockBatchStages,
   mockDeliveries,
+  mockWalletEvents,
   prepareMockTx,
 } from "./batches";
 import {
@@ -74,6 +75,14 @@ export async function signOutParticipantMock(address) {
   requireAdmin();
   if (!ADDRESS.test(address || "")) throw new ApiError(400, "invalid address");
   return null;
+}
+
+// Shape of GET /admin/participants/:address/events.
+export async function participantEventsMock(address) {
+  await wait();
+  requireAdmin();
+  if (!ADDRESS.test(address || "")) throw new ApiError(400, "invalid address");
+  return { events: mockWalletEvents(address) };
 }
 
 // Like the backend: a delay counts when delay_minutes is a number above 0,

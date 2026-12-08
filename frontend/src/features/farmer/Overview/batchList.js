@@ -1,4 +1,4 @@
-// Filtering and sorting for the farmer's batch list, all in the browser.
+// Sorting of the farmer's batch list, in the browser.
 
 // Missing values go last in both directions.
 function by(valueOf, direction) {
@@ -25,22 +25,9 @@ const SORTS = {
   quantityLowest: by(quantityOf, 1),
 };
 
-export function hasQuantity(batches) {
-  return batches.some((b) => b.quantity != null);
-}
-
-export function oliveTypes(batches) {
-  const types = batches.map((b) => b.olive_type).filter(Boolean);
-  return [...new Set(types)].sort((a, b) => a.localeCompare(b));
-}
-
-// status and oliveType are "" for all. Equal values keep newest first.
-export function viewBatches(batches, { status, oliveType, sort }) {
+// `status` is "" for all. Equal values keep newest first.
+export function viewBatches(batches, { status, sort }) {
   return batches
-    .filter(
-      (b) =>
-        (!status || b.status === status) &&
-        (!oliveType || b.olive_type === oliveType),
-    )
+    .filter((b) => !status || b.status === status)
     .sort((a, b) => SORTS[sort](a, b) || SORTS.newest(a, b));
 }

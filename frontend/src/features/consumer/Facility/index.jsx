@@ -1,34 +1,29 @@
-import { getParticipantProfile } from "../../../api";
-import { useAsync } from "../../../hooks/useAsync";
+import { Box } from "@mui/material";
+import { useTranslation } from "react-i18next";
+import { useParticipant } from "../../../hooks/useParticipant";
 import { shortAddress } from "../../../utils/format";
-import { useLanguage } from "../language/useLanguage";
-import "./style.css";
 
 // Facility name (and location) for a wallet. The address stays in the tooltip.
 export default function Facility({ address, withLocation = false }) {
-  const { text: TEXT } = useLanguage();
-  const { data, loading } = useAsync(
-    () => getParticipantProfile(address),
-    address || null,
-  );
+  const { t } = useTranslation();
+  const { data, loading } = useParticipant(address);
   if (!address) return null;
   // "Registered participant" is only for a wallet that really has no name.
-  if (loading && !data) {
-    return (
-      <span className="facility" title={address}>
-        <span className="facility__name">...</span>
-      </span>
-    );
-  }
-
   const name =
-    (data && data.name) ||
-    `${TEXT.trace.unknownFacility} ${shortAddress(address)}`;
+    loading && !data
+      ? "..."
+      : (data && data.name) ||
+        `${t("trace.unknownFacility")} ${shortAddress(address)}`;
   return (
-    <span className="facility" title={address}>
-      <bdi className="facility__name">{name}</bdi>
+    <span title={address}>
+      <Box component="bdi" sx={{ fontWeight: 600, color: "text.primary" }}>
+        {name}
+      </Box>
       {withLocation && data && data.location && (
-        <bdi className="facility__location">{data.location}</bdi>
+        <>
+          {" · "}
+          <bdi>{data.location}</bdi>
+        </>
       )}
     </span>
   );

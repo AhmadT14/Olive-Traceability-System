@@ -1,37 +1,107 @@
+import { t } from "../../i18n";
+import { Box, Paper } from "@mui/material";
 import { Link } from "react-router-dom";
-import "./style.css";
+import { FONT_MONO } from "../../theme/fonts";
+import FilledGrid from "../FilledGrid";
 
-// A row of key numbers. Each item is { label, value, to? }; `to` links the
-// tile to the page that lists those items. A null value shows `missing`.
-export default function StatTiles({ items, missing = "Not available" }) {
+const TONES = { warning: "warning.main", success: "success.main" };
+
+// "14 h 5 min" with large numbers and small units. A number never leaves its
+// unit, and plain numbers stay as they are.
+function Value({ value }) {
+  const parts = String(value).match(/[\d.,]+ [a-z]+/gi);
+  if (!parts) return value;
   return (
-    <ul className="stat-tiles">
-      {items.map((item) => {
-        const known = item.value !== null && item.value !== undefined;
-        const body = (
-          <>
-            <span
-              className={
-                known ? "stat-tiles__number" : "stat-tiles__number--missing"
-              }
-            >
-              {known ? item.value : missing}
-            </span>
-            <span>{item.label}</span>
-          </>
-        );
+    <Box
+      component="span"
+      sx={{ display: "flex", flexWrap: "wrap", columnGap: 1, rowGap: 0.5 }}
+    >
+      {parts.map((part) => {
+        const [number, unit] = part.split(" ");
         return (
-          <li key={item.label} className="stat-tiles__item">
-            {item.to ? (
-              <Link to={item.to} className="stat-tiles__tile">
-                {body}
-              </Link>
-            ) : (
-              <div className="stat-tiles__tile">{body}</div>
-            )}
-          </li>
+          <Box component="span" key={unit} sx={{ whiteSpace: "nowrap" }}>
+            {number}{" "}
+            <Box
+              component="span"
+              sx={{
+                ml: -1.75,
+                fontFamily: "fontFamily",
+                fontSize: 16,
+                color: "text.secondary",
+              }}
+            >
+              {unit}
+            </Box>
+          </Box>
         );
       })}
-    </ul>
+    </Box>
+  );
+}
+
+// Key numbers in one strip, in full rows on a narrow screen. Each item is { label, value, to?, tone? }; `to`
+// links the cell to the page that lists those items. A null value shows
+// `missing`. The tone only colors a number above 0.
+export default function StatTiles({ items, missing = t("app.notAvailable") }) {
+  return (
+    <Paper variant="outlined" sx={{ overflow: "hidden" }}>
+      <FilledGrid
+        component="ul"
+        min={170}
+        minPair={130}
+        sx={{ m: 0, p: 0, listStyle: "none" }}
+      >
+        {items.map((item) => {
+          const known = item.value !== null && item.value !== undefined;
+          const link = item.to ? { component: Link, to: item.to } : {};
+          const color =
+            (Number(item.value) > 0 && TONES[item.tone]) || "text.primary";
+          return (
+            <Box
+              component="li"
+              key={item.label}
+              sx={(theme) => ({
+                boxShadow: `1px 0 0 ${theme.palette.ui.border}, 0 1px 0 ${theme.palette.ui.border}`,
+              })}
+            >
+              <Box
+                {...link}
+                sx={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 0.75,
+                  height: "100%",
+                  px: 2.75,
+                  py: 2.5,
+                  color: "text.secondary",
+                  fontSize: 14,
+                  textDecoration: "none",
+                  "&[href]:hover": { bgcolor: "ui.rowHover" },
+                  "&:focus-visible": { outlineOffset: -2 },
+                }}
+              >
+                <Box
+                  component="span"
+                  sx={
+                    known
+                      ? {
+                          color,
+                          fontFamily: FONT_MONO,
+                          fontWeight: 500,
+                          fontSize: 34,
+                          lineHeight: 1,
+                        }
+                      : { fontWeight: 600 }
+                  }
+                >
+                  {known ? <Value value={item.value} /> : missing}
+                </Box>
+                <span>{item.label}</span>
+              </Box>
+            </Box>
+          );
+        })}
+      </FilledGrid>
+    </Paper>
   );
 }

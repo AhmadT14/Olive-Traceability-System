@@ -1,13 +1,23 @@
-export const ROLE_LABELS = {
-  admin: "Admin",
-  farmer: "Farmer",
-  transporter: "Transporter",
-  mill: "Olive mill",
-  storage: "Storage",
-  exporter: "Exporter",
-  importer: "Importer",
-  retailer: "Retailer",
-};
+import { t } from "../i18n";
+// Role names in the page's language, read when shown. "admin" -> "Admin".
+export const ROLE_LABELS = Object.defineProperties(
+  {},
+  Object.fromEntries(
+    [
+      "admin",
+      "farmer",
+      "transporter",
+      "mill",
+      "storage",
+      "exporter",
+      "importer",
+      "retailer",
+    ].map((role) => [
+      role,
+      { enumerable: true, get: () => t(`roleNames.${role}`) },
+    ]),
+  ),
+);
 
 // Registry role names as the API takes them (admin role routes, roles lookup).
 export const PARTICIPANT_ROLES = [
@@ -24,62 +34,58 @@ export const PARTICIPANT_ROLES = [
 export const roleLabel = (role) =>
   ROLE_LABELS[String(role).toLowerCase()] || role;
 
-// Sidebar links per role, taken from the route map in docs/frontend-plan.md.
-// The first link is the role's home.
+// Sidebar links per role. The first link is the role's home. `badge` names a
+// count shown next to the link (features/shell/useNavCounts). The label is
+// read when shown, so it follows the language.
+const link = (path, key, extra = {}) => ({
+  path,
+  ...extra,
+  get label() {
+    return t(`nav.${key}`);
+  },
+});
+
+const facility = (role, extra = []) => [
+  link(`/${role}`, "overview"),
+  link(`/${role}/inbox`, "inbox", { badge: "inbox" }),
+  ...extra,
+];
+
 export const ROLE_NAV = {
   admin: [
-    { path: "/admin", label: "Overview" },
-    { path: "/admin/participants", label: "Participants" },
-    { path: "/admin/batches", label: "All batches" },
-    { path: "/admin/applications", label: "Applications" },
-    { path: "/admin/delays", label: "Delays" },
-    { path: "/admin/participants/new", label: "Register participant" },
-    { path: "/admin/participants/revoke", label: "Revoke a role" },
-    { path: "/admin/role-history", label: "Role history" },
+    link("/admin", "overview"),
+    link("/admin/batches", "batches"),
+    link("/admin/delays", "delays"),
+    link("/admin/participants", "participants"),
+    link("/admin/applications", "applications", { badge: "applications" }),
+    link("/admin/participants/new", "register"),
+    link("/admin/participants/revoke", "revoke"),
+    link("/admin/role-history", "roleHistory"),
   ],
   farmer: [
-    { path: "/farmer", label: "Overview" },
-    { path: "/farmer/batches/new", label: "Create batch" },
+    link("/farmer", "overview"),
+    link("/farmer/batches/new", "createBatch"),
   ],
   transporter: [
-    { path: "/transporter", label: "Overview" },
-    { path: "/transporter/jobs", label: "Job board" },
-    { path: "/transporter/active", label: "My active jobs" },
+    link("/transporter", "overview"),
+    link("/transporter/jobs", "jobBoard"),
+    link("/transporter/active", "activeJobs"),
   ],
-  mill: [
-    { path: "/mill", label: "Overview" },
-    { path: "/mill/inbox", label: "Inbox" },
-    { path: "/mill/history", label: "Batch history" },
-  ],
-  storage: [
-    { path: "/storage", label: "Overview" },
-    { path: "/storage/inbox", label: "Inbox" },
-    { path: "/storage/history", label: "Batch history" },
-  ],
-  exporter: [
-    { path: "/exporter", label: "Overview" },
-    { path: "/exporter/inbox", label: "Inbox" },
-    { path: "/exporter/history", label: "Batch history" },
-  ],
-  importer: [
-    { path: "/importer", label: "Overview" },
-    { path: "/importer/inbox", label: "Inbox" },
-    { path: "/importer/history", label: "Batch history" },
-  ],
-  retailer: [
-    { path: "/retailer", label: "Overview" },
-    { path: "/retailer/inbox", label: "Inbox" },
-    { path: "/retailer/inventory", label: "Inventory" },
-    { path: "/retailer/history", label: "Batch history" },
-  ],
+  mill: facility("mill"),
+  storage: facility("storage"),
+  exporter: facility("exporter"),
+  importer: facility("importer"),
+  retailer: facility("retailer", [link("/retailer/inventory", "inventory")]),
 };
 
 export const ROLE_HOME = Object.fromEntries(
   Object.entries(ROLE_NAV).map(([role, links]) => [role, links[0].path]),
 );
 
-// Links every signed in role sees under its own links.
-export const SHARED_NAV = [
-  { path: "/batches", label: "Find a batch" },
-  { path: "/settings", label: "Settings" },
+// The "General" links under the role's own ones. The admin holds no batches,
+// so it has no history. Settings is in the account menu.
+export const sharedNav = (role) => [
+  link("/batches", "findBatch"),
+  ...(role === "admin" ? [] : [link(`/${role}/history`, "history")]),
+  link("/pending", "waitingToSave", { badge: "pending" }),
 ];
