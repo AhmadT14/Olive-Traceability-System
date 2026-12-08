@@ -43,15 +43,18 @@ export async function prepareRoleChange(user, body) {
 
   try {
     if (!(await hasAdminRole(user.address))) {
-      throw forbidden("caller is not a registry admin");
+      throw forbidden("NOT_ADMIN", "caller is not a registry admin");
     }
 
     const alreadyHasRole = await hasRole(role, address);
     if (action === "register" && alreadyHasRole) {
-      throw conflict("participant already has this role");
+      throw conflict("ALREADY_HAS_ROLE", "participant already has this role");
     }
     if (action === "revoke" && !alreadyHasRole) {
-      throw conflict("participant does not have this role");
+      throw conflict(
+        "DOES_NOT_HAVE_ROLE",
+        "participant does not have this role",
+      );
     }
     if (action === "register" && parsed.licenseCertificate) {
       await requireStoredPdf(parsed.licenseCertificate);
@@ -88,12 +91,12 @@ export async function confirmRoleChange(user, body) {
 
   try {
     if (!(await hasAdminRole(user.address))) {
-      throw forbidden("caller is not a registry admin");
+      throw forbidden("NOT_ADMIN", "caller is not a registry admin");
     }
 
     const decoded = await decodeRegistryTx(txHash);
     if (!decoded?.success) {
-      throw notFound("transaction not found or failed");
+      throw notFound("TX_NOT_FOUND", "transaction not found or failed");
     }
 
     const eventName = action === "register" ? "RoleGranted" : "RoleRevoked";
@@ -106,13 +109,17 @@ export async function confirmRoleChange(user, body) {
     );
     if (!roleEvent) {
       throw conflict(
+        "TX_EVENT_NOT_FOUND",
         `transaction has no matching ${eventName} event from caller`,
       );
     }
 
     const roleActive = await hasRole(role, address);
     if (roleActive !== (action === "register")) {
-      throw conflict("on-chain role state does not match the action");
+      throw conflict(
+        "ROLE_STATE_MISMATCH",
+        "on-chain role state does not match the action",
+      );
     }
 
     if (action === "register") {
@@ -163,7 +170,7 @@ export async function listParticipants(user, query) {
 
   try {
     if (!(await hasAdminRole(user.address))) {
-      throw forbidden("caller is not a registry admin");
+      throw forbidden("NOT_ADMIN", "caller is not a registry admin");
     }
 
     const matches = await participantRepository.listDirectory({ query: text });
@@ -195,7 +202,7 @@ export async function listRoleChanges(user, query) {
 
   try {
     if (!(await hasAdminRole(user.address))) {
-      throw forbidden("caller is not a registry admin");
+      throw forbidden("NOT_ADMIN", "caller is not a registry admin");
     }
     const changes = await getRoleChanges(address);
     return { total: changes.length, changes: pageOf(changes, page) };

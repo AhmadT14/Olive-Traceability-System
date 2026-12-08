@@ -7,6 +7,7 @@ import {
   isUniqueViolation,
   notFound,
 } from "../errors.js";
+import { notRoleCode } from "../errorCodes.js";
 import {
   EventNotFoundError,
   HashMismatchError,
@@ -29,11 +30,13 @@ export async function recordReceipt(user, rawBatchId, body) {
   let definition;
   try {
     const batch = await getBatch(batchId);
-    if (!batchExists(batch)) throw notFound("batch not found");
+    if (!batchExists(batch))
+      throw notFound("BATCH_NOT_FOUND", "batch not found");
 
     definition = receiptSchemas[batch.stage];
     if (!definition) {
       throw conflict(
+        "RECEIPT_NOT_DEFINED_FOR_STAGE",
         `receipt persistence is not defined for stage ${batch.stage}`,
       );
     }
@@ -41,10 +44,16 @@ export async function recordReceipt(user, rawBatchId, body) {
       batch.status !== "Created" ||
       !sameAddress(batch.custodian, user.address)
     ) {
-      throw conflict("caller is not the confirmed receipt custodian");
+      throw conflict(
+        "NOT_RECEIPT_CUSTODIAN",
+        "caller is not the confirmed receipt custodian",
+      );
     }
     if (!(await hasRole(definition.role, user.address))) {
-      throw forbidden(`caller is not a ${definition.role.toLowerCase()}`);
+      throw forbidden(
+        notRoleCode(definition.role),
+        `caller is not a ${definition.role.toLowerCase()}`,
+      );
     }
   } catch (err) {
     if (err instanceof AppError) throw err;
@@ -64,10 +73,14 @@ export async function recordReceipt(user, rawBatchId, body) {
     ));
   } catch (err) {
     if (err instanceof HashMismatchError) {
-      throw conflict("record does not match the on-chain hash");
+      throw conflict(
+        "HASH_MISMATCH",
+        "record does not match the on-chain hash",
+      );
     }
     if (err instanceof EventNotFoundError) {
       throw notFound(
+        "TX_EVENT_NOT_FOUND",
         "tx not found or has no ReceiptConfirmed event for this batch",
       );
     }
@@ -103,7 +116,10 @@ export async function writeReceipt({
         sameAddress(event.args.newCustodian, wallet),
     );
     if (!receipt) {
-      throw conflict("receipt event was not submitted by caller");
+      throw conflict(
+        "TX_NOT_FROM_CALLER",
+        "receipt event was not submitted by caller",
+      );
     }
 
     const jobs =
@@ -112,7 +128,10 @@ export async function writeReceipt({
         wallet.toLowerCase(),
       );
     if (jobs.length === 0) {
-      throw conflict("no transporter handover is pending for this batch");
+      throw conflict(
+        "NO_PENDING_HANDOVER",
+        "no transporter handover is pending for this batch",
+      );
     }
 
     await runInTransaction(async (exec) => {
@@ -134,13 +153,17 @@ export async function writeReceipt({
         { status: "completed", receiptTxHash: txHash },
         exec,
       );
-      if (updated.length === 0) throw conflict("job state changed");
+      if (updated.length === 0)
+        throw conflict("JOB_STATE_CHANGED", "job state changed");
       await confirmDraft(wallet, batchId, dataHash, txHash, exec);
     });
   } catch (err) {
     if (err instanceof AppError) throw err;
     if (isUniqueViolation(err)) {
-      throw conflict("event details already recorded");
+      throw conflict(
+        "RECORD_ALREADY_RECORDED",
+        "event details already recorded",
+      );
     }
     throw internalError("db write failed", err);
   }

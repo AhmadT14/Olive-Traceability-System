@@ -113,7 +113,7 @@ test("the middleware passes the session id and rejects a token without one", asy
   );
   assert.deepEqual(await callAuth(legacy), {
     status: 401,
-    body: { error: "invalid or expired token" },
+    body: { error: "invalid or expired token", code: "INVALID_TOKEN" },
     user: undefined,
   });
 });
@@ -129,6 +129,7 @@ test("logout ends the session and its refreshed tokens, not other sessions", asy
   for (const revoked of [token, refreshed.token]) {
     assert.deepEqual((await callAuth(revoked)).body, {
       error: "session signed out",
+      code: "SESSION_SIGNED_OUT",
     });
   }
   assert.equal((await callAuth(other)).status, 200);

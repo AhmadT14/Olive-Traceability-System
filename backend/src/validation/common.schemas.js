@@ -52,6 +52,17 @@ export const quantitySchema = z
   .union([z.string(), z.number()])
   .refine(isPositiveQuantity, "must be a number greater than 0");
 
+// Tells whether a quantity has at most two decimals.
+const hasAtMostTwoDecimals = (value) => {
+  const cents = Number(typeof value === "string" ? value.trim() : value) * 100;
+  return Math.abs(cents - Math.round(cents)) < 1e-6;
+};
+
+export const recordQuantitySchema = quantitySchema.refine(
+  hasAtMostTwoDecimals,
+  "must have at most 2 decimals",
+);
+
 // Tells whether a YYYY-MM-DD string is a real calendar date.
 const isCalendarDate = (value) => {
   const date = new Date(`${value}T00:00:00Z`);

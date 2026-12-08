@@ -19,6 +19,7 @@ import {
   internalError,
   notFound,
 } from "../errors.js";
+import { notRoleCode } from "../errorCodes.js";
 import { computeRecordHash } from "../hashing/canonical.js";
 import * as batchEventRepository from "../db/repositories/batchEvent.repository.js";
 import * as participantRepository from "../db/repositories/participant.repository.js";
@@ -44,6 +45,7 @@ import { batchExists } from "../chain/enums.js";
 import { requireOwnStoredAttachments } from "./attachmentCheck.service.js";
 import { saveDraft } from "./drafts.js";
 import { prepareTransaction } from "./transaction.js";
+import { quantityWarningsFor } from "./quantityWarnings.js";
 
 const LISTINGS = {
   mill: {
@@ -114,7 +116,9 @@ export async function prepareBatch(user, body) {
     });
 
     if (!check.allowed) {
-      throw new AppError(farmer ? 409 : 403, check.reason);
+      throw new AppError(farmer ? 409 : 403, check.reason, {
+        code: check.code,
+      });
     }
 
     const [destination, destinationHasRole] = await Promise.all([
@@ -122,13 +126,22 @@ export async function prepareBatch(user, body) {
       hasRole("MILL", destinationAddress),
     ]);
     if (!destination) {
-      throw badRequest("destination must be a registered participant");
+      throw badRequest(
+        "DESTINATION_NOT_REGISTERED",
+        "destination must be a registered participant",
+      );
     }
     if (!destinationHasRole) {
-      throw badRequest("destination must have MILL role");
+      throw badRequest(
+        "DESTINATION_WRONG_ROLE",
+        "destination must have MILL role",
+      );
     }
     if (!isAvailable(destination.availability)) {
-      throw conflict("destination is marked unavailable");
+      throw conflict(
+        "DESTINATION_UNAVAILABLE",
+        "destination is marked unavailable",
+      );
     }
 
     await requireOwnStoredAttachments(record, user.address);
@@ -193,19 +206,22 @@ async function prepareStageListing(user, body, spec) {
       hasRole(spec.role, user.address),
       getBatch(batchId),
     ]);
-    if (!hasStageRole) throw forbidden(spec.roleError);
-    if (!batchExists(batch)) throw notFound("batch not found");
-    if (batch.stage !== spec.stage) throw conflict(spec.stageError);
+    if (!hasStageRole) throw forbidden(notRoleCode(spec.role), spec.roleError);
+    if (!batchExists(batch))
+      throw notFound("BATCH_NOT_FOUND", "batch not found");
+    if (batch.stage !== spec.stage)
+      throw conflict("BATCH_WRONG_STAGE", spec.stageError);
 
     const check = checkCanPostForPickup({ batch, actor: user.address });
-    if (!check.allowed) throw conflict(check.reason);
+    if (!check.allowed) throw conflict(check.code, check.reason);
 
     if (spec.intakeType) {
       const intakeExists = await batchEventRepository.existsByBatchAndType(
         batchId,
         spec.intakeType,
       );
-      if (!intakeExists) throw conflict(spec.intakeError);
+      if (!intakeExists)
+        throw conflict("INTAKE_RECORD_MISSING", spec.intakeError);
     }
 
     const nextRole = getNextStageRole(batch.stage);
@@ -214,13 +230,22 @@ async function prepareStageListing(user, body, spec) {
       hasRole(nextRole, destinationAddress),
     ]);
     if (!destination) {
-      throw badRequest("destination must be a registered participant");
+      throw badRequest(
+        "DESTINATION_NOT_REGISTERED",
+        "destination must be a registered participant",
+      );
     }
     if (!destinationHasRole) {
-      throw badRequest(`destination must have ${nextRole} role`);
+      throw badRequest(
+        "DESTINATION_WRONG_ROLE",
+        `destination must have ${nextRole} role`,
+      );
     }
     if (!isAvailable(destination.availability)) {
-      throw conflict("destination is marked unavailable");
+      throw conflict(
+        "DESTINATION_UNAVAILABLE",
+        "destination is marked unavailable",
+      );
     }
 
     await requireOwnStoredAttachments(record, user.address);
@@ -260,28 +285,34 @@ export async function prepareClaim(user, body) {
       hasRole("TRANSPORTER", user.address),
       getBatch(batchId),
     ]);
-    if (!transporter) throw forbidden("caller is not a transporter");
-    if (!batchExists(batch)) throw notFound("batch not found");
+    if (!transporter)
+      throw forbidden("NOT_TRANSPORTER", "caller is not a transporter");
+    if (!batchExists(batch))
+      throw notFound("BATCH_NOT_FOUND", "batch not found");
 
     const check = checkCanClaimBatch({
       batch,
       actor: user.address,
       role: "TRANSPORTER",
     });
-    if (!check.allowed) throw conflict(check.reason);
+    if (!check.allowed) throw conflict(check.code, check.reason);
 
     const self = await participantRepository.findAvailability(
       user.address.toLowerCase(),
     );
     if (self && !isAvailable(self.availability)) {
-      throw conflict("transporter is marked unavailable");
+      throw conflict(
+        "TRANSPORTER_UNAVAILABLE",
+        "transporter is marked unavailable",
+      );
     }
 
     const job = await transporterJobRepository.findClaimableForTransporter(
       batchId,
       user.address.toLowerCase(),
     );
-    if (!job) throw conflict("no open transporter job for this batch");
+    if (!job)
+      throw conflict("NO_OPEN_JOB", "no open transporter job for this batch");
 
     const productType = batch.stage === "Farm" ? "olive" : "oil";
     const schema =
@@ -316,6 +347,11 @@ export async function prepareClaim(user, body) {
       productType,
       dataHash,
       transaction,
+      quantityWarnings: await quantityWarningsFor(
+        batchId,
+        `transporter_${productType}_pickup`,
+        record,
+      ),
     };
   } catch (err) {
     if (err instanceof AppError) throw err;
@@ -332,8 +368,10 @@ export async function prepareHandover(user, body) {
       hasRole("TRANSPORTER", user.address),
       getBatch(batchId),
     ]);
-    if (!transporter) throw forbidden("caller is not a transporter");
-    if (!batchExists(batch)) throw notFound("batch not found");
+    if (!transporter)
+      throw forbidden("NOT_TRANSPORTER", "caller is not a transporter");
+    if (!batchExists(batch))
+      throw notFound("BATCH_NOT_FOUND", "batch not found");
 
     const expectedRole = getNextStageRole(batch.stage);
     const check = checkCanInitiateHandover({
@@ -342,7 +380,7 @@ export async function prepareHandover(user, body) {
       role: "TRANSPORTER",
       targetRole: expectedRole,
     });
-    if (!check.allowed) throw conflict(check.reason);
+    if (!check.allowed) throw conflict(check.code, check.reason);
 
     const schema =
       batch.stage === "Farm"
@@ -359,15 +397,22 @@ export async function prepareHandover(user, body) {
       hasRole(expectedRole, targetAddress),
     ]);
     if (job.length === 0) {
-      throw conflict("transporter has no claimed job for this batch");
+      throw conflict(
+        "NO_CLAIMED_JOB",
+        "transporter has no claimed job for this batch",
+      );
     }
     if (!sameAddress(job[0].destinationParty, targetAddress)) {
       throw badRequest(
+        "TARGET_NOT_DESTINATION",
         "target must match the destination selected for this job",
       );
     }
     if (!targetHasNextRole) {
-      throw badRequest(`target must have ${expectedRole} role`);
+      throw badRequest(
+        "TARGET_WRONG_ROLE",
+        `target must have ${expectedRole} role`,
+      );
     }
 
     const productType = batch.stage === "Farm" ? "olive" : "oil";
@@ -401,6 +446,11 @@ export async function prepareHandover(user, body) {
       productType,
       dataHash,
       transaction,
+      quantityWarnings: await quantityWarningsFor(
+        batchId,
+        `transporter_${productType}_delivery`,
+        record,
+      ),
     };
   } catch (err) {
     if (err instanceof AppError) throw err;
@@ -414,24 +464,32 @@ export async function prepareReceipt(user, body) {
 
   try {
     const batch = await getBatch(batchId);
-    if (!batchExists(batch)) throw notFound("batch not found");
+    if (!batchExists(batch))
+      throw notFound("BATCH_NOT_FOUND", "batch not found");
 
     const receivingStage = getNextStage(batch.stage);
     const receipt = receivingStage && receiptSchemas[receivingStage];
     if (!receipt) {
-      throw conflict(`receipt schema is not defined for stage ${batch.stage}`);
+      throw conflict(
+        "RECEIPT_NOT_DEFINED_FOR_STAGE",
+        `receipt schema is not defined for stage ${batch.stage}`,
+      );
     }
 
     const expectedRole = getNextStageRole(batch.stage);
-    if (!expectedRole) throw conflict("batch is already at final stage");
+    if (!expectedRole)
+      throw conflict("BATCH_AT_FINAL_STAGE", "batch is already at final stage");
 
     const roleValid = await hasRole(expectedRole, user.address);
     if (!roleValid) {
-      throw forbidden(`caller is not a ${expectedRole.toLowerCase()}`);
+      throw forbidden(
+        notRoleCode(expectedRole),
+        `caller is not a ${expectedRole.toLowerCase()}`,
+      );
     }
 
     const check = checkCanConfirmReceipt({ batch, actor: user.address });
-    if (!check.allowed) throw conflict(check.reason);
+    if (!check.allowed) throw conflict(check.code, check.reason);
 
     const parsed = parseBody(
       receipt.schema.extend({ batchId: batchIdSchema }),
@@ -457,6 +515,11 @@ export async function prepareReceipt(user, body) {
       batchId,
       dataHash,
       transaction,
+      quantityWarnings: await quantityWarningsFor(
+        batchId,
+        receipt.detailsType,
+        record,
+      ),
     };
   } catch (err) {
     if (err instanceof AppError) throw err;

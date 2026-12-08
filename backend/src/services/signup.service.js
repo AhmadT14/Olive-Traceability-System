@@ -24,23 +24,27 @@ import { splitProfile, toApplicationView } from "./applicationView.js";
 // Parses an application ID or throws a 400.
 function parseApplicationId(raw) {
   const parsed = jobIdParamSchema.safeParse(raw);
-  if (!parsed.success) throw badRequest("invalid application id");
+  if (!parsed.success)
+    throw badRequest("INVALID_APPLICATION_ID", "invalid application id");
   return parsed.data;
 }
 
 // Requires the caller to be a registry admin.
 async function requireAdmin(user) {
   if (!(await hasAdminRole(user.address))) {
-    throw forbidden("caller is not a registry admin");
+    throw forbidden("NOT_ADMIN", "caller is not a registry admin");
   }
 }
 
 // Loads an application and requires it to be pending.
 async function findPendingApplication(id) {
   const [row] = await applicationRepository.findById(id);
-  if (!row) throw notFound("application not found");
+  if (!row) throw notFound("APPLICATION_NOT_FOUND", "application not found");
   if (row.status !== "pending") {
-    throw conflict(`application is already ${row.status}`);
+    throw conflict(
+      "APPLICATION_ALREADY_REVIEWED",
+      `application is already ${row.status}`,
+    );
   }
   return row;
 }
@@ -50,7 +54,7 @@ async function resolveApplication(id, review) {
   const [row] = await applicationRepository.resolve(id, review);
   if (row) return { application: toApplicationView(row) };
   await findPendingApplication(id);
-  throw conflict("application state changed");
+  throw conflict("APPLICATION_STATE_CHANGED", "application state changed");
 }
 
 // Runs signup work and maps unexpected errors to a 500.
@@ -72,7 +76,7 @@ export async function submitApplication(user, body) {
 
   return withErrors("application save failed", async () => {
     if (await hasRole(role, user.address)) {
-      throw conflict("wallet already has this role");
+      throw conflict("ALREADY_HAS_ROLE", "wallet already has this role");
     }
     await requireStoredPdf(licenseCertificate, { uploadedBy: wallet });
     try {
@@ -84,7 +88,10 @@ export async function submitApplication(user, body) {
       return { application: toApplicationView(row) };
     } catch (err) {
       if (isUniqueViolation(err)) {
-        throw conflict("an application is already pending for this wallet");
+        throw conflict(
+          "APPLICATION_ALREADY_PENDING",
+          "an application is already pending for this wallet",
+        );
       }
       throw err;
     }

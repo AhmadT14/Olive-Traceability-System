@@ -61,6 +61,7 @@ test("authRateLimit answers 429 in the API error shape after the limit", async (
     assert.deepEqual(statuses, [200, 200, 429]);
     assert.deepEqual(await blocked.json(), {
       error: "too many requests; try again in a minute",
+      code: "TOO_MANY_REQUESTS",
     });
     assert.ok(blocked.headers.get("ratelimit-policy"));
   } finally {

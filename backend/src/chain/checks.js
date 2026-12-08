@@ -3,9 +3,9 @@ import { sameAddress } from "./addresses.js";
 import { batchExists, Stage, StageRole } from "./enums.js";
 
 // Builds an allowed check result.
-const allow = () => ({ allowed: true, reason: null });
+const allow = () => ({ allowed: true, code: null, reason: null });
 // Builds a denied check result with its reason.
-const deny = (reason) => ({ allowed: false, reason });
+const deny = (code, reason) => ({ allowed: false, code, reason });
 
 // Compares two addresses, treating the zero address as no participant.
 const sameParticipant = (left, right) =>
@@ -46,82 +46,97 @@ export function classifyBatchForParticipant(batch, address) {
 
 // Checks that a farmer can create a batch with an unused ID.
 export function checkCanCreateBatch({ role, batchExists }) {
-  if (role !== "FARMER") return deny("caller is not a farmer");
-  if (batchExists) return deny("batch already exists");
+  if (role !== "FARMER") return deny("NOT_FARMER", "caller is not a farmer");
+  if (batchExists) return deny("BATCH_ALREADY_EXISTS", "batch already exists");
   return allow();
 }
 
 // Checks that the custodian can list a batch for pickup.
 export function checkCanPostForPickup({ batch, actor }) {
-  if (!batch || !batchExists(batch)) return deny("batch not found");
+  if (!batch || !batchExists(batch))
+    return deny("BATCH_NOT_FOUND", "batch not found");
   if (!sameAddress(batch.custodian, actor)) {
-    return deny("caller is not current custodian");
+    return deny("NOT_CUSTODIAN", "caller is not current custodian");
   }
-  if (batch.status !== "Created") return deny("batch not in a listable state");
+  if (batch.status !== "Created")
+    return deny("BATCH_NOT_LISTABLE", "batch not in a listable state");
   if (getNextStage(batch.stage) === null)
-    return deny("batch already at final stage");
+    return deny("BATCH_AT_FINAL_STAGE", "batch already at final stage");
   if (batch.destination && !sameAddress(batch.destination, ZeroAddress)) {
-    return deny("batch is in transit");
+    return deny("BATCH_IN_TRANSIT", "batch is in transit");
   }
   return allow();
 }
 
 // Checks that a transporter can reserve a listed batch.
 export function checkCanReserveBatch({ batch, role }) {
-  if (role !== "TRANSPORTER") return deny("caller is not a transporter");
+  if (role !== "TRANSPORTER")
+    return deny("NOT_TRANSPORTER", "caller is not a transporter");
   if (!batch || batch.status !== "Listed") {
-    return deny("batch not listed for pickup");
+    return deny("BATCH_NOT_LISTED", "batch not listed for pickup");
   }
   return allow();
 }
 
 // Checks that the reserving transporter or the custodian can release a reservation.
 export function checkCanReleaseBatch({ batch, actor }) {
-  if (!batch || batch.status !== "Reserved") return deny("batch not reserved");
+  if (!batch || batch.status !== "Reserved")
+    return deny("BATCH_NOT_RESERVED", "batch not reserved");
   if (
     !sameParticipant(batch.reservedBy, actor) &&
     !sameParticipant(batch.custodian, actor)
   ) {
-    return deny("caller cannot release this reservation");
+    return deny("CANNOT_RELEASE", "caller cannot release this reservation");
   }
   return allow();
 }
 
 // Checks that the transporter holding the reservation can claim the batch.
 export function checkCanClaimBatch({ batch, actor, role }) {
-  if (role !== "TRANSPORTER") return deny("caller is not a transporter");
+  if (role !== "TRANSPORTER")
+    return deny("NOT_TRANSPORTER", "caller is not a transporter");
   if (!batch || batch.status !== "Reserved") {
-    return deny("batch not reserved for pickup");
+    return deny("BATCH_NOT_RESERVED", "batch not reserved for pickup");
   }
   if (!sameParticipant(batch.reservedBy, actor)) {
-    return deny("batch reserved by another transporter");
+    return deny(
+      "BATCH_RESERVED_BY_OTHER",
+      "batch reserved by another transporter",
+    );
   }
   return allow();
 }
 
 // Checks that the carrying transporter can hand the batch to the next stage's role.
 export function checkCanInitiateHandover({ batch, actor, role, targetRole }) {
-  if (!batch || !batchExists(batch)) return deny("batch not found");
+  if (!batch || !batchExists(batch))
+    return deny("BATCH_NOT_FOUND", "batch not found");
   if (!sameAddress(batch.custodian, actor)) {
-    return deny("caller is not current custodian");
+    return deny("NOT_CUSTODIAN", "caller is not current custodian");
   }
-  if (role !== "TRANSPORTER") return deny("caller is not a transporter");
+  if (role !== "TRANSPORTER")
+    return deny("NOT_TRANSPORTER", "caller is not a transporter");
   if (batch.status !== "Created") {
-    return deny("batch not in a handover-ready state");
+    return deny(
+      "BATCH_NOT_HANDOVER_READY",
+      "batch not in a handover-ready state",
+    );
   }
   const expectedRole = getNextStageRole(batch.stage);
-  if (!expectedRole) return deny("no stage after retailer");
-  if (targetRole !== expectedRole) return deny("target is not the next stage");
+  if (!expectedRole)
+    return deny("BATCH_AT_FINAL_STAGE", "no stage after retailer");
+  if (targetRole !== expectedRole)
+    return deny("TARGET_WRONG_ROLE", "target is not the next stage");
   return allow();
 }
 
 // Checks that the pending target can confirm receipt of a batch.
 export function checkCanConfirmReceipt({ batch, actor }) {
   if (!batch || batch.status !== "PendingHandover") {
-    return deny("batch not pending handover");
+    return deny("NO_PENDING_HANDOVER", "batch not pending handover");
   }
   if (!sameAddress(batch.pendingTarget, actor)) {
-    return deny("caller is not the pending target");
+    return deny("NOT_PENDING_TARGET", "caller is not the pending target");
   }
   return allow();
 }

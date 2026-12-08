@@ -1,6 +1,9 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { checkQuantities } from "../../src/hashing/quantities.js";
+import {
+  checkNewQuantity,
+  checkQuantities,
+} from "../../src/hashing/quantities.js";
 import { verificationResponseSchema } from "../../src/validation/response.schemas.js";
 
 const tx = (n) => `0x${String(n).padStart(64, "0")}`;
@@ -142,4 +145,57 @@ test("the verify response schema accepts the warnings", () => {
   };
   assert.equal(response.warnings.length, 1);
   assert.ok(verificationResponseSchema.safeParse(response).success);
+});
+
+test("a record being prepared is compared with the saved records of its leg", () => {
+  const saved = farmToMill().slice(0, 3);
+  const history = historyOf(saved);
+
+  assert.deepEqual(
+    checkNewQuantity(saved, history, "mill_intake", {
+      quantity_received: 500,
+    }),
+    [],
+  );
+
+  const [warning] = checkNewQuantity(saved, history, "mill_intake", {
+    quantity_received: 450,
+  });
+  assert.equal(warning.check, "received_vs_delivered");
+  assert.equal(warning.earlier.txHash, tx(3));
+  assert.deepEqual(warning.later, {
+    detailsType: "mill_intake",
+    field: "quantity_received",
+    value: "450.00",
+    txHash: "",
+  });
+});
+
+test("a record being prepared does not repeat warnings of saved records", () => {
+  const saved = farmToMill({ pickedUp: 600 }).slice(0, 2);
+  assert.equal(run(saved).length, 1);
+  assert.deepEqual(
+    checkNewQuantity(saved, historyOf(saved), "transporter_olive_delivery", {
+      quantity_delivered: 600,
+    }),
+    [],
+  );
+  assert.equal(
+    checkNewQuantity(saved, historyOf(saved), "transporter_olive_pickup", {
+      quantity_picked_up: 700,
+    }).length,
+    0,
+  );
+});
+
+test("a pickup being prepared above the listed quantity is a warning", () => {
+  const saved = farmToMill().slice(0, 1);
+  const warnings = checkNewQuantity(
+    saved,
+    historyOf(saved),
+    "transporter_olive_pickup",
+    { quantity_picked_up: 520 },
+  );
+  assert.equal(warnings.length, 1);
+  assert.equal(warnings[0].check, "picked_up_vs_listed");
 });

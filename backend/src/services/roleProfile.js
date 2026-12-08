@@ -20,7 +20,11 @@ export function buildRoleProfile(address, role, profile, storedDetails) {
   if (profile.details !== undefined) {
     const result = profileDetailsSchemas[role].safeParse(profile.details);
     if (!result.success) {
-      throw unprocessable("invalid profile details", result.error.flatten());
+      throw unprocessable(
+        "INVALID_PROFILE_DETAILS",
+        "invalid profile details",
+        result.error.flatten(),
+      );
     }
     updates.details = { ...(storedDetails ?? {}), ...result.data };
   }

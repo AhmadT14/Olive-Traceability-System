@@ -24,7 +24,7 @@ export async function listApplications(user, query) {
 
   try {
     if (!(await hasAdminRole(user.address))) {
-      throw forbidden("caller is not a registry admin");
+      throw forbidden("NOT_ADMIN", "caller is not a registry admin");
     }
 
     const [rows, total] = await Promise.all([

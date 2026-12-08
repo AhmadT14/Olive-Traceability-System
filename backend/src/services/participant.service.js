@@ -33,7 +33,7 @@ export async function getPublicProfile(rawAddress) {
       participantRepository.findProfile(wallet),
       readRoles(address),
     ]);
-    if (!row) throw notFound("participant not found");
+    if (!row) throw notFound("PARTICIPANT_NOT_FOUND", "participant not found");
     return {
       address: wallet,
       name: row.name ?? null,

@@ -18,7 +18,10 @@ export async function simulateTransaction(
     gas = await provider.estimateGas({ ...transaction, from });
   } catch (err) {
     if (err.code === "CALL_EXCEPTION") {
-      throw conflict(`transaction would fail: ${revertReason(err)}`);
+      throw conflict(
+        "TRANSACTION_WOULD_FAIL",
+        `transaction would fail: ${revertReason(err)}`,
+      );
     }
     throw err;
   }

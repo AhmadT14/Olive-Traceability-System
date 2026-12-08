@@ -129,6 +129,18 @@ const quantityReferenceSchema = z.object({
   txHash: z.string(),
 });
 
+const quantityWarningSchema = z.object({
+  type: z.literal("quantity_mismatch"),
+  leg: z.string(),
+  check: z.enum([
+    "picked_up_vs_listed",
+    "delivered_vs_picked_up",
+    "received_vs_delivered",
+  ]),
+  earlier: quantityReferenceSchema,
+  later: quantityReferenceSchema,
+});
+
 export const verificationResponseSchema = z.object({
   batch: chainBatchSchema,
   integrityStatus: z.enum(["verified", "mismatch", "incomplete"]),
@@ -157,19 +169,7 @@ export const verificationResponseSchema = z.object({
       blockNumber: z.number(),
     }),
   ),
-  warnings: z.array(
-    z.object({
-      type: z.literal("quantity_mismatch"),
-      leg: z.string(),
-      check: z.enum([
-        "picked_up_vs_listed",
-        "delivered_vs_picked_up",
-        "received_vs_delivered",
-      ]),
-      earlier: quantityReferenceSchema,
-      later: quantityReferenceSchema,
-    }),
-  ),
+  warnings: z.array(quantityWarningSchema),
 });
 
 export const transactionResponseSchema = z.object({
@@ -369,6 +369,7 @@ export const preparedClaimResponseSchema = z.object({
   productType: z.enum(["olive", "oil"]),
   dataHash: z.string(),
   transaction: transactionSchema,
+  quantityWarnings: z.array(quantityWarningSchema),
 });
 
 export const preparedHandoverResponseSchema = z.object({
@@ -377,12 +378,14 @@ export const preparedHandoverResponseSchema = z.object({
   productType: z.enum(["olive", "oil"]),
   dataHash: z.string(),
   transaction: transactionSchema,
+  quantityWarnings: z.array(quantityWarningSchema),
 });
 
 export const preparedReceiptResponseSchema = z.object({
   batchId: z.string(),
   dataHash: z.string(),
   transaction: transactionSchema,
+  quantityWarnings: z.array(quantityWarningSchema),
 });
 
 export const preparedReservationResponseSchema = z.object({

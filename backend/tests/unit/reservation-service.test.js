@@ -45,6 +45,7 @@ const drafts = stubModule("db/repositories/pendingSave.repository.js", [
 ]);
 const events = stubModule("db/repositories/batchEvent.repository.js", [
   "insert",
+  "findByBatchId",
 ]);
 stubModule("db/repositories/attachment.repository.js", ["findInfo"]);
 const unitOfWork = stubModule("db/repositories/unitOfWork.js", [
@@ -108,6 +109,8 @@ let calls;
 beforeEach(() => {
   calls = [];
   encoded.length = 0;
+  events.findByBatchId = async () => [];
+  reader.getBatchHistory = async () => [];
   reader.hasRole = async (role, address) =>
     role === "TRANSPORTER" &&
     address.toLowerCase() === TRANSPORTER.toLowerCase();
@@ -166,6 +169,7 @@ test("the checks follow the contract's reservation rules", () => {
     checkCanReserveBatch({ batch: listed, role: "TRANSPORTER" }),
     {
       allowed: true,
+      code: null,
       reason: null,
     },
   );
@@ -861,6 +865,7 @@ describe("the claim needs the caller's reservation", () => {
     const result = await prepareClaim(user, body);
     assert.equal(result.batchId, "NAB-2026-7K3Q");
     assert.equal(result.productType, "olive");
+    assert.deepEqual(result.quantityWarnings, []);
     assert.deepEqual(calls, [
       [
         "findClaimableForTransporter",

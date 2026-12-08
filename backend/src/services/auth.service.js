@@ -24,7 +24,11 @@ import { parseWalletAddress } from "../validation/parse.js";
 // Runs a session store call and turns its failure into a 503.
 function sessionStore(work) {
   return work().catch((err) => {
-    throw serviceUnavailable("session store unavailable", err);
+    throw serviceUnavailable(
+      "SESSION_STORE_UNAVAILABLE",
+      "session store unavailable",
+      err,
+    );
   });
 }
 
@@ -49,6 +53,7 @@ function parseLoginBody(body) {
   if (!parsed.success) {
     const field = parsed.error.issues[0]?.path?.[0];
     throw unprocessable(
+      field === "signature" ? "MISSING_SIGNATURE" : "INVALID_ADDRESS",
       field === "signature" ? "missing signature" : "invalid address",
       parsed.error.flatten(),
     );
@@ -60,7 +65,11 @@ function parseLoginBody(body) {
 function parseNonceBody(body) {
   const parsed = nonceBodySchema.safeParse(body ?? {});
   if (!parsed.success) {
-    throw unprocessable("invalid address", parsed.error.flatten());
+    throw unprocessable(
+      "INVALID_ADDRESS",
+      "invalid address",
+      parsed.error.flatten(),
+    );
   }
   return parsed.data;
 }
@@ -70,16 +79,19 @@ export async function login(body) {
   const { address, signature } = parseLoginBody(body);
 
   const entry = await sessionStore(() => consumeNonce(address));
-  if (!entry) throw unauthorized("nonce missing or expired");
+  if (!entry) throw unauthorized("NONCE_EXPIRED", "nonce missing or expired");
 
   let signer;
   try {
     signer = verifyMessage(signInMessage(address, entry), signature);
   } catch {
-    throw unauthorized("invalid signature");
+    throw unauthorized("INVALID_SIGNATURE", "invalid signature");
   }
   if (!sameAddress(signer, address)) {
-    throw unauthorized("signature does not match address");
+    throw unauthorized(
+      "SIGNATURE_MISMATCH",
+      "signature does not match address",
+    );
   }
 
   return issueSession(address, await readChainAccess(address));
@@ -94,7 +106,7 @@ async function readChainAccess(address) {
     ]);
     return { roles, isAdmin };
   } catch (err) {
-    throw serviceUnavailable("chain unavailable", err);
+    throw serviceUnavailable("CHAIN_UNAVAILABLE", "chain unavailable", err);
   }
 }
 
@@ -116,7 +128,7 @@ function issueSession(address, { roles, isAdmin }, authTime, sessionId) {
 // Issues a fresh token for a session that is not too old.
 export async function refreshSession(user) {
   if (!canRefresh(user.authTime)) {
-    throw unauthorized("session too old; sign in again");
+    throw unauthorized("SESSION_TOO_OLD", "session too old; sign in again");
   }
   return issueSession(
     user.address,
@@ -136,7 +148,7 @@ export async function signOutWallet(user, rawAddress) {
   const address = parseWalletAddress(rawAddress);
   try {
     if (!(await hasAdminRole(user.address))) {
-      throw forbidden("caller is not a registry admin");
+      throw forbidden("NOT_ADMIN", "caller is not a registry admin");
     }
   } catch (err) {
     if (err instanceof AppError) throw err;

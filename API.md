@@ -16,7 +16,7 @@ Protected routes require a JWT in the header:
 Authorization: Bearer <token>
 ```
 
-The API returns JSON. Errors always use the same envelope: `{ "error": "<message>" }`, plus `details` (Zod's `flatten()` output) when a request field failed validation. Status codes are `400` for a malformed request (invalid JSON, unknown path, bad path/query parameter, or a missing body), `422` for a well-formed JSON body that fails its field schema, `401` for missing or invalid authentication, `403` for a role or caller permission failure, `404` for a missing chain record, `409` for a conflict with the current workflow state, `500` for a chain or database failure, `503` (`chain unavailable`) when login or `/auth/me` cannot read the chain, `503` (`session store unavailable`) when the auth routes or a Bearer route cannot reach Redis, and `429` (`too many requests; try again in a minute`) when `/auth/nonce` or `/auth/login` is called more than 20 times a minute from one IP address (each route counts separately; the `RateLimit` and `RateLimit-Policy` headers show the remaining allowance). Every response carries an `X-Request-Id` header; a client may send its own (letters, digits, `-` and `_`, up to 64 characters), and the backend logs it with any server error, so quote it when reporting a problem. Responses are also validated against a schema before they are sent; a mismatch is a server bug and returns a generic `500`.
+The API returns JSON. Errors always use the same envelope: `{ "error": "<message>", "code": "<CODE>" }` (see [Error codes](#error-codes)), plus `details` (Zod's `flatten()` output) when a request field failed validation. Status codes are `400` for a malformed request (invalid JSON, unknown path, bad path/query parameter, or a missing body), `422` for a well-formed JSON body that fails its field schema, `401` for missing or invalid authentication, `403` for a role or caller permission failure, `404` for a missing chain record, `409` for a conflict with the current workflow state, `500` for a chain or database failure, `503` (`chain unavailable`) when login or `/auth/me` cannot read the chain, `503` (`session store unavailable`) when the auth routes or a Bearer route cannot reach Redis, and `429` (`too many requests; try again in a minute`) when `/auth/nonce` or `/auth/login` is called more than 20 times a minute from one IP address (each route counts separately; the `RateLimit` and `RateLimit-Policy` headers show the remaining allowance). Every response carries an `X-Request-Id` header; a client may send its own (letters, digits, `-` and `_`, up to 64 characters), and the backend logs it with any server error, so quote it when reporting a problem. Responses are also validated against a schema before they are sent; a mismatch is a server bug and returns a generic `500`.
 
 Batch IDs: every batch ID, in a path (`/batches/:id/...`) or in a body (`batchId`, `batchIds`), must have the form `NAB-2026-7K3Q`: three capital letters for the farm's place, the four-digit harvest year, and four characters from `A`-`Z` and `2`-`9` except `I` and `O` (no `0`, `1`, `I` or `O`, so the code reads easily off a label). Spaces around it are ignored and small letters are read as capitals, so `nab-2026-7k3q` finds `NAB-2026-7K3Q`; responses and stored records always use the capital form. A malformed ID is a `400` (`invalid batch id`) in a path and in `prepare-claim`, `prepare-handover` and `prepare-receipt`, and a `422` (`invalid payload`) in the other bodies, such as `POST /batches/prepare` and the listing routes.
 
@@ -25,6 +25,57 @@ Paging: `GET /batches`, `GET /admin/delays`, `GET /transporter-jobs` (every vari
 CORS is off by default, which is all a same-origin setup needs (the Vite dev proxy, or the frontend and the API behind one domain). To serve the frontend from another origin, set `CORS_ORIGIN` to that origin, or to several separated by commas (for example `CORS_ORIGIN=https://olive.example,http://localhost:5173`). Only the listed origins get CORS headers; preflight requests are answered, and `X-Request-Id` is exposed to the browser.
 
 Proxies: the sign-in rate limit counts requests per client IP. Behind a reverse proxy (such as the nginx of the Docker frontend) every request comes from the proxy's IP, so set `TRUST_PROXY` to the number of proxies in front of the API (`1` for one nginx) and have the proxy send `X-Forwarded-For`; the limit then counts the client address the nearest proxy reports. The default, `0`, ignores `X-Forwarded-For`, which is right when clients reach the API directly. The Docker setup sets `TRUST_PROXY=1` and publishes the API port only on `127.0.0.1`, so other machines reach it through nginx. Only trust a proxy that clients cannot bypass: a client that reaches the API directly can then send its own `X-Forwarded-For`.
+
+### Error codes
+
+Every error carries `code`, a stable name for what went wrong. A client should branch on `code`, not on the `error` text: the text may be reworded or carry values (a role, a file hash, a revert reason), the code does not change. Several messages can share one code when they mean the same thing to the user (for example every `... event was not submitted by caller` is `TX_NOT_FROM_CALLER`). Every `500` is `INTERNAL_ERROR`; its `error` text names the failing step for the logs only. The OpenAPI `Error` schema lists the codes as an enum.
+
+| Code | Status | Meaning |
+| --- | --- | --- |
+| `INVALID_JSON` | 400 | The body is not valid JSON. |
+| `INVALID_PAYLOAD` | 400, 422 | The body is missing (400) or fails its schema (422, with `details`). |
+| `BODY_TOO_LARGE` | 413 | The body is over the size limit. |
+| `UNSUPPORTED_ENCODING` | 415 | The body has an unsupported content encoding. |
+| `NOT_FOUND` | 404 | No route matches the path. |
+| `TOO_MANY_REQUESTS` | 429 | The sign-in rate limit is reached. |
+| `INTERNAL_ERROR` | 500 | A chain, database or server failure. |
+| `CHAIN_UNAVAILABLE` | 503 | Login or `/auth/me` cannot read the chain. |
+| `SESSION_STORE_UNAVAILABLE` | 503 | Redis cannot be reached. |
+| `INVALID_ADDRESS`, `INVALID_APPLICATION_ID`, `INVALID_BATCH_ID`, `INVALID_FILE_HASH`, `INVALID_JOB_ID`, `INVALID_TX_HASH` | 400, 422 | A path parameter or body field has the wrong form. |
+| `INVALID_DELAY_FILTER`, `INVALID_DETAILS_TYPE`, `INVALID_LIMIT`, `INVALID_MINE`, `INVALID_OFFSET`, `INVALID_QUERY`, `INVALID_ROLE`, `INVALID_SEARCH`, `INVALID_STATUS`, `STATUS_REQUIRES_MINE` | 400 | A query parameter is wrong. |
+| `INVALID_PROFILE_DETAILS` | 422 | Profile `details` do not fit the role. |
+| `INVALID_FILE_NAME` | 400 | `X-File-Name` is not URL-encoded. |
+| `MISSING_FILE` | 400 | An upload has an empty body. |
+| `UNSUPPORTED_FILE_TYPE`, `FILE_TYPE_MISMATCH` | 415 | An upload is not PDF, PNG, JPEG or WebP, or its bytes do not match its type. |
+| `MISSING_TOKEN`, `INVALID_TOKEN`, `SESSION_SIGNED_OUT`, `SESSION_TOO_OLD` | 401 | No usable session; sign in again. |
+| `NONCE_EXPIRED`, `MISSING_SIGNATURE`, `INVALID_SIGNATURE`, `SIGNATURE_MISMATCH` | 401, 422 | Login failed. |
+| `NOT_FARMER`, `NOT_MILL`, `NOT_STORAGE`, `NOT_EXPORTER`, `NOT_IMPORTER`, `NOT_RETAILER`, `NOT_TRANSPORTER`, `NOT_ADMIN` | 403 | The caller lacks the role the action needs. |
+| `NO_ROLE` | 403 | The wallet has no registered role. |
+| `ROLE_REQUIRED_FOR_UPLOAD` | 403 | A wallet without a role may upload only its PDF licence certificate. |
+| `NOT_CUSTODIAN`, `NOT_PENDING_TARGET`, `NOT_RECEIPT_CUSTODIAN` | 403, 409 | The caller does not hold the batch, or is not the handover target. |
+| `TX_NOT_FROM_CALLER` | 403, 409 | The transaction was sent by another wallet. |
+| `CANNOT_RELEASE` | 403 | Only the reserving transporter or the custodian can release. |
+| `APPLICATION_NOT_FOUND`, `APPLICATION_ALREADY_PENDING`, `APPLICATION_ALREADY_REVIEWED`, `APPLICATION_STATE_CHANGED` | 404, 409 | Registration application state. |
+| `ALREADY_HAS_ROLE`, `DOES_NOT_HAVE_ROLE`, `ROLE_STATE_MISMATCH` | 409 | A role change does not fit the wallet's roles on chain. |
+| `PARTICIPANT_NOT_FOUND`, `PROFILE_NOT_FOUND` | 404 | No such participant or profile. |
+| `FILE_NOT_FOUND` | 404 | No stored file with that hash. |
+| `ATTACHMENT_NOT_STORED`, `ATTACHMENT_NOT_OWNED` | 409, 403 | A cited attachment was not uploaded, or was uploaded by another wallet. |
+| `LICENSE_NOT_PDF`, `LICENSE_NOT_STORED`, `LICENSE_NOT_OWNED` | 400, 409, 403 | The licence certificate is not a stored PDF of the caller. |
+| `BATCH_NOT_FOUND`, `NO_EVENTS` | 404 | No such batch, or no events for it. |
+| `BATCH_ALREADY_EXISTS` | 409 | The batch ID is taken. |
+| `BATCH_WRONG_STAGE`, `BATCH_NOT_LISTED_BY_STAGE` | 409 | The batch is not at the caller's stage. |
+| `BATCH_NOT_LISTABLE`, `BATCH_AT_FINAL_STAGE`, `BATCH_IN_TRANSIT` | 409 | The batch cannot be listed now. |
+| `BATCH_NOT_LISTED`, `BATCH_NO_LONGER_LISTED`, `BATCH_NOT_RESERVED`, `BATCH_NOT_RESERVED_BY_CALLER`, `BATCH_RESERVED_BY_OTHER`, `BATCH_RESERVED_AGAIN`, `BATCH_NOT_HANDOVER_READY` | 409 | The batch's custody status does not allow the action. |
+| `DESTINATION_NOT_REGISTERED`, `DESTINATION_WRONG_ROLE`, `DESTINATION_UNAVAILABLE`, `DESTINATION_NOT_IN_DIRECTORY`, `NO_CHAIN_DESTINATION` | 400, 409 | The chosen or on-chain destination is not valid. |
+| `TARGET_WRONG_ROLE`, `TARGET_NOT_DESTINATION` | 400, 409 | The handover target is not the batch's next stage or destination. |
+| `TRANSPORTER_UNAVAILABLE` | 409 | The transporter is marked unavailable. |
+| `JOB_NOT_FOUND`, `JOB_NOT_AVAILABLE`, `JOB_WRONG_STATUS`, `JOB_NOT_RESERVED`, `JOB_NOT_RESERVED_BY_TRANSPORTER`, `JOB_ALREADY_CLAIMED`, `JOB_STATE_CHANGED`, `NO_OPEN_JOB`, `NO_CLAIMED_JOB`, `NOT_HOLDING_BATCH`, `NO_PENDING_HANDOVER` | 404, 409 | Transporter job state. |
+| `TX_NOT_FOUND`, `TX_EVENT_NOT_FOUND` | 404, 409 | The transaction is not mined, failed, or has no matching event. |
+| `TRANSACTION_WOULD_FAIL` | 409 | A prepare route ran the transaction and it would revert; `error` holds the contract reason. |
+| `HASH_MISMATCH` | 409 | The record does not match the hash on chain. |
+| `BATCH_RECORD_MISSING`, `INTAKE_RECORD_MISSING` | 409 | An earlier record must be saved first. |
+| `RECEIPT_NOT_DEFINED_FOR_STAGE` | 409 | The batch's stage has no receipt record. |
+| `BATCH_ALREADY_RECORDED`, `RECORD_ALREADY_RECORDED`, `RESERVATION_ALREADY_RECORDED` | 409 | The record is already saved. |
 
 ## Authentication
 
@@ -193,11 +244,13 @@ All routes in this table require a bearer token and a JSON body. Successful resp
 | `POST /batches/prepare-receipt` | `batchId` and receipt record fields for the current stage | Destination confirms receipt (`confirmReceipt`). |
 | `POST /admin/participants/prepare-role-change` | `address`, `role`, `action` (`register` or `revoke`), optional `licenseCertificate` (`{ name, sha256 }`) | Registry admin prepares a participant role grant or revoke. When a registration sends `licenseCertificate`, it is checked before the transaction is built: `409` if the file is not stored, `400` if it is not a PDF. Send the same certificate in the confirm `profile`. |
 
+Quantity warnings before signing: `prepare-claim`, `prepare-handover` and `prepare-receipt` also return `quantityWarnings`, the warnings the new record would add to its leg, compared with the records already saved (see [Integrity results](#integrity-results)): `picked_up_vs_listed` for a pickup, `delivered_vs_picked_up` for a delivery, `received_vs_delivered` for a receipt. It is `[]` when the quantity fits. A warning never blocks the route, so the client can show it and let the user correct the quantity or sign anyway. In a warning the new record is `later`, with `txHash` `""` because it has no transaction yet. The same difference shows in `/verify` once the record is saved.
+
 Drafts: before answering, every batch prepare route above (not the role change, and not the reservation routes, which have no record) saves the record as a draft for the caller, with its `dataHash` (`GET /me/pending` lists them as `pending`). The draft is saved only after the transaction passes the simulation; if it cannot be saved, the route returns `500` (`draft save failed`) and no transaction. When the matching save route succeeds, the caller's draft with the same batch and `dataHash` becomes `confirmed`, with the transaction hash. Saving works the same without a draft.
 
 If the save call never arrives (for example the browser closed after the transaction was mined), the backend saves the details itself: every `RECONCILE_INTERVAL_MS` (default 30000; `0` turns it off) it looks for each pending draft's mined event (same batch, `dataHash` and wallet), runs the same checks on the mined transaction as the save route, saves the details and marks the draft `confirmed`. It does not check the current chain state, because the batch may have moved on since. A draft with no matching event, or whose save keeps failing, becomes `failed` with a `failureReason` after `PENDING_SAVE_MAX_AGE_HOURS` (default 24). A later save call for a record that is already saved returns `409`.
 
-Every record field listed below is required, except `notes`, `farm_notes`, `attachments` and the three delay fields. A required text field must not be empty or only spaces; a missing or blank field is a `422`, on the prepare route and on the save route alike. Quantity fields (`quantity`, `quantity_received`, `quantity_shipped`, `quantity_released`, `quantity_picked_up`, `quantity_delivered`, `output_quantity`) accept a number or a numeric string greater than 0 (`""`, `0`, negatives and non-numbers are a `422`) and are rounded to two decimal places before hashing, so `12.5`, `"12.5"` and `"12.50"` produce the same hash. `expected_duration` is a whole number above 0. The field names are snake_case because they are part of the canonical hash input.
+Every record field listed below is required, except `notes`, `farm_notes`, `attachments` and the three delay fields. A required text field must not be empty or only spaces; a missing or blank field is a `422`, on the prepare route and on the save route alike. Quantity fields (`quantity`, `quantity_received`, `quantity_shipped`, `quantity_released`, `quantity_picked_up`, `quantity_delivered`, `output_quantity`) accept a number or a numeric string greater than 0 with at most two decimals (`""`, `0`, negatives, non-numbers and values such as `12.505` are a `422`), and are written with two decimals before hashing, so `12.5`, `"12.5"` and `"12.50"` produce the same hash and every saved digit is covered by it. `expected_duration` is a whole number above 0. The field names are snake_case because they are part of the canonical hash input.
 
 - Farm: `harvest_date`, `location`, `olive_type`, `quantity`, `cultivation_method`, `irrigation_method`, `fertilizer_details`, `pesticide_details`, `harvesting_method`, `quality_details`, `farm_notes`.
 - Mill outgoing: `pressing_date`, `extraction_method`, `output_quantity`, `oil_quality`, `packaging_details`, `qr_code_reference`, `notes`.
@@ -265,7 +318,7 @@ The response also has `warnings`, a list of quantity differences along the journ
 - `delivered_vs_picked_up`: delivered differs from picked up by more than 1% of the picked up quantity.
 - `received_vs_delivered`: received differs from delivered by more than 1% of the delivered quantity.
 
-A check is skipped when either quantity is missing or not a number. Quantities are never compared across the mill's pressing (olives in, oil out) or inside a facility. Each warning is `{ type: "quantity_mismatch", leg, check, earlier, later }`, where `earlier` and `later` are `{ detailsType, field, value, txHash }` and `value` has two decimal places.
+A check is skipped when either quantity is missing or not a number. The prepare routes run the same checks on a record before it is signed (`quantityWarnings`). Quantities are never compared across the mill's pressing (olives in, oil out) or inside a facility. Each warning is `{ type: "quantity_mismatch", leg, check, earlier, later }`, where `earlier` and `later` are `{ detailsType, field, value, txHash }` and `value` has two decimal places.
 
 ## Example
 

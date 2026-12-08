@@ -36,16 +36,21 @@ export async function listBatchDestinations(user, rawBatchId) {
 
   try {
     const batch = await getBatch(batchId);
-    if (batch.status === "None") throw notFound("batch not found");
+    if (batch.status === "None")
+      throw notFound("BATCH_NOT_FOUND", "batch not found");
     if (batch.status !== "Created") {
-      throw conflict("batch is not ready to be listed for pickup");
+      throw conflict(
+        "BATCH_NOT_LISTABLE",
+        "batch is not ready to be listed for pickup",
+      );
     }
     if (batch.custodian.toLowerCase() !== user.address.toLowerCase()) {
-      throw forbidden("caller is not current custodian");
+      throw forbidden("NOT_CUSTODIAN", "caller is not current custodian");
     }
 
     const role = getNextStageRole(batch.stage);
-    if (!role) throw conflict("batch is already at final stage");
+    if (!role)
+      throw conflict("BATCH_AT_FINAL_STAGE", "batch is already at final stage");
 
     const candidates = await participantRepository.listWithNames();
     const roleChecks = await Promise.all(

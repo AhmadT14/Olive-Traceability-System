@@ -190,7 +190,10 @@ describe("when Redis is down", () => {
     }
     assert.equal(passed, false);
     assert.equal(status, 503);
-    assert.deepEqual(body, { error: "session store unavailable" });
+    assert.deepEqual(body, {
+      error: "session store unavailable",
+      code: "SESSION_STORE_UNAVAILABLE",
+    });
   });
 
   test("asking for a nonce and signing out answer 503", async () => {
@@ -235,7 +238,10 @@ describe("when Redis is down", () => {
     });
     assert.deepEqual(result, {
       status: 503,
-      body: { error: "session store unavailable" },
+      body: {
+        error: "session store unavailable",
+        code: "SESSION_STORE_UNAVAILABLE",
+      },
     });
   });
 

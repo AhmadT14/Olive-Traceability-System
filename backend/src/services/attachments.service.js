@@ -24,7 +24,7 @@ const SIGNATURES = {
     startsWith(bytes, "RIFF") && startsWith(bytes, "WEBP", 8),
 };
 
-const unsupportedType = (message) => new AppError(415, message);
+const unsupportedType = (code, message) => new AppError(415, message, { code });
 
 function cleanFileName(raw) {
   if (typeof raw !== "string" || raw.trim() === "") return null;
@@ -32,7 +32,7 @@ function cleanFileName(raw) {
   try {
     name = decodeURIComponent(raw);
   } catch {
-    throw badRequest("X-File-Name must be URL-encoded");
+    throw badRequest("INVALID_FILE_NAME", "X-File-Name must be URL-encoded");
   }
   const base = name.split("/").pop().split("\\").pop();
   const printable = [...base]
@@ -46,13 +46,19 @@ function cleanFileName(raw) {
 export async function uploadAttachment(user, { contentType, body, fileName }) {
   const type = (contentType ?? "").split(";")[0].trim().toLowerCase();
   if (!ATTACHMENT_TYPES.includes(type)) {
-    throw unsupportedType("file type must be PDF, PNG, JPEG or WebP");
+    throw unsupportedType(
+      "UNSUPPORTED_FILE_TYPE",
+      "file type must be PDF, PNG, JPEG or WebP",
+    );
   }
   if (!Buffer.isBuffer(body) || body.length === 0) {
-    throw badRequest("the request body must be the file");
+    throw badRequest("MISSING_FILE", "the request body must be the file");
   }
   if (!SIGNATURES[type](body)) {
-    throw unsupportedType("file content does not match its type");
+    throw unsupportedType(
+      "FILE_TYPE_MISMATCH",
+      "file content does not match its type",
+    );
   }
   const name = cleanFileName(fileName);
 
@@ -62,6 +68,7 @@ export async function uploadAttachment(user, { contentType, body, fileName }) {
       (await readRoles(user.address)).length === 0
     ) {
       throw forbidden(
+        "ROLE_REQUIRED_FOR_UPLOAD",
         "a wallet without a role can only upload a PDF licence certificate",
       );
     }
@@ -97,7 +104,7 @@ export async function getAttachment(rawSha256) {
 
   try {
     const [file] = await attachmentRepository.findBySha256(sha256);
-    if (!file) throw notFound("file not found");
+    if (!file) throw notFound("FILE_NOT_FOUND", "file not found");
     return file;
   } catch (err) {
     if (err instanceof AppError) throw err;

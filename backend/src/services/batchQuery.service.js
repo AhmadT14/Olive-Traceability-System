@@ -20,7 +20,8 @@ export async function getChainBatch(rawBatchId) {
     throw internalError("chain read failed", err);
   }
 
-  if (!batchExists(batch)) throw notFound("batch not found on chain");
+  if (!batchExists(batch))
+    throw notFound("BATCH_NOT_FOUND", "batch not found on chain");
 
   return { batchId, ...batch };
 }
@@ -41,7 +42,7 @@ export async function getBatchHistoryView(rawBatchId) {
   }
 
   if (chainEvents.length === 0) {
-    throw notFound("no events found for this batch");
+    throw notFound("NO_EVENTS", "no events found for this batch");
   }
 
   // Names for every wallet in the journey, so a viewer needs no further

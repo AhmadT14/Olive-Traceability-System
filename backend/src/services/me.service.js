@@ -57,7 +57,10 @@ function toProfileView(user, roles, row) {
 async function requireProfile(user) {
   const row = await participantRepository.findProfile(walletOf(user));
   if (!row) {
-    throw notFound("no profile on file for this wallet; ask the admin");
+    throw notFound(
+      "PROFILE_NOT_FOUND",
+      "no profile on file for this wallet; ask the admin",
+    );
   }
   return row;
 }
@@ -96,13 +99,18 @@ export async function updateMyProfile(user, body) {
     if (details !== undefined) {
       // Role-specific details are checked against every role the participant
       // holds, so a wallet with several roles keeps the keys of each one.
-      if (roles.length === 0) throw forbidden("wallet has no registered role");
+      if (roles.length === 0)
+        throw forbidden("NO_ROLE", "wallet has no registered role");
 
       // Keys that are not sent keep their stored value.
       const merged = { ...(existing.details ?? {}), ...details };
       const result = profileDetailsSchemaForRoles(roles).safeParse(merged);
       if (!result.success) {
-        throw unprocessable("invalid profile details", result.error.flatten());
+        throw unprocessable(
+          "INVALID_PROFILE_DETAILS",
+          "invalid profile details",
+          result.error.flatten(),
+        );
       }
       updates.details = result.data;
     }
@@ -176,7 +184,7 @@ export async function listCreatedBatches(user, query) {
 
   try {
     if (!(await hasRole("FARMER", user.address))) {
-      throw forbidden("caller is not a farmer");
+      throw forbidden("NOT_FARMER", "caller is not a farmer");
     }
 
     const events = await getBatchCreatedEvents(user.address);

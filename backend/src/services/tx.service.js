@@ -14,7 +14,8 @@ export async function decodeTransaction(rawHash) {
     throw internalError("chain read failed", err);
   }
 
-  if (!result) throw notFound("transaction not found or not mined yet");
+  if (!result)
+    throw notFound("TX_NOT_FOUND", "transaction not found or not mined yet");
 
   const events = result.events.map((event) => ({
     name: event.name,

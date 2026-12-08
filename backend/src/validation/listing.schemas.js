@@ -4,7 +4,7 @@ import {
   attachmentsSchema,
   batchIdSchema,
   dateSchema,
-  quantitySchema,
+  recordQuantitySchema,
   requiredText,
 } from "./common.schemas.js";
 
@@ -24,7 +24,7 @@ export const millListingSchema = z.object({
   ...destination,
   pressing_date: dateSchema,
   extraction_method: requiredText,
-  output_quantity: quantitySchema,
+  output_quantity: recordQuantitySchema,
   oil_quality: requiredText,
   packaging_details: requiredText,
   qr_code_reference: requiredText,
@@ -34,14 +34,14 @@ export const millListingSchema = z.object({
 
 export const storageListingSchema = z.object({
   ...destination,
-  quantity_released: quantitySchema,
+  quantity_released: recordQuantitySchema,
   storage_end_date: dateSchema,
   ...oilFields,
   loading_details: requiredText,
 });
 
 const shipmentFields = {
-  quantity_shipped: quantitySchema,
+  quantity_shipped: recordQuantitySchema,
   shipment_details: requiredText,
   ...oilFields,
 };

@@ -9,9 +9,16 @@ export async function requireOwnStoredAttachments(record, caller) {
   const wallet = caller.toLowerCase();
   for (const { sha256 } of record.attachments ?? []) {
     const [stored] = await attachmentRepository.findInfo(sha256);
-    if (!stored) throw conflict(`attachment file is not stored: ${sha256}`);
+    if (!stored)
+      throw conflict(
+        "ATTACHMENT_NOT_STORED",
+        `attachment file is not stored: ${sha256}`,
+      );
     if (String(stored.uploadedBy).toLowerCase() !== wallet) {
-      throw forbidden(`attachment was uploaded by another wallet: ${sha256}`);
+      throw forbidden(
+        "ATTACHMENT_NOT_OWNED",
+        `attachment was uploaded by another wallet: ${sha256}`,
+      );
     }
   }
 }

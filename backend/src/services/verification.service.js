@@ -134,7 +134,7 @@ export async function verifyBatch(rawBatchId) {
   } catch (err) {
     throw internalError("chain read failed", err);
   }
-  if (!batchExists(batch)) throw notFound("batch not found");
+  if (!batchExists(batch)) throw notFound("BATCH_NOT_FOUND", "batch not found");
 
   let storedEvents;
   try {

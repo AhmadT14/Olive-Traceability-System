@@ -117,3 +117,20 @@ export function checkQuantities(events, history) {
   }
   return warnings;
 }
+
+// Returns the warnings a new record would add to its leg, before it is on chain.
+export function checkNewQuantity(events, history, detailsType, details) {
+  const pending = { txHash: "", detailsType, details };
+  const ordered = [...inChainOrder(events, history), pending];
+  const warnings = [];
+  for (const leg of splitIntoLegs(ordered)) {
+    for (const [check, from, to, fails] of CHECKS) {
+      const earlier = leg[from];
+      const later = leg[to];
+      if (earlier && later && later.txHash === "" && fails(earlier, later)) {
+        warnings.push(warning(leg.leg, check, earlier, later));
+      }
+    }
+  }
+  return warnings;
+}

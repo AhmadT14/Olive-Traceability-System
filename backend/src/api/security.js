@@ -39,13 +39,21 @@ export function authRateLimit({
     standardHeaders: "draft-8",
     legacyHeaders: false,
     handler: (req, res) =>
-      res
-        .status(429)
-        .json({ error: "too many requests; try again in a minute" }),
+      res.status(429).json({
+        error: "too many requests; try again in a minute",
+        code: "TOO_MANY_REQUESTS",
+      }),
   });
   return (req, res, next) =>
     limiter(req, res, (err) => {
       if (!err) return next();
-      sendError(res, serviceUnavailable("session store unavailable", err));
+      sendError(
+        res,
+        serviceUnavailable(
+          "SESSION_STORE_UNAVAILABLE",
+          "session store unavailable",
+          err,
+        ),
+      );
     });
 }

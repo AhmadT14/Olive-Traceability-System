@@ -39,7 +39,7 @@ export async function listParticipantEvents(user, rawAddress, query) {
 
   try {
     if (!(await hasAdminRole(user.address))) {
-      throw forbidden("caller is not a registry admin");
+      throw forbidden("NOT_ADMIN", "caller is not a registry admin");
     }
 
     const [events, idRows] = await Promise.all([

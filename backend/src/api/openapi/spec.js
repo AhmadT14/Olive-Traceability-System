@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { routes } from "./routes.js";
+import { ERROR_CODES } from "../../errorCodes.js";
 
 const ERRORS = {
   400: "Malformed request, path or query parameter",
@@ -158,9 +159,10 @@ export function buildSpec() {
       schemas: {
         Error: {
           type: "object",
-          required: ["error"],
+          required: ["error", "code"],
           properties: {
             error: { type: "string" },
+            code: { type: "string", enum: [...ERROR_CODES] },
             details: { type: "object" },
           },
         },

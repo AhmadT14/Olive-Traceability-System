@@ -61,7 +61,7 @@ router.get(
   "/auth/me",
   requireAuth,
   handle(async (req) => {
-    if (!req.user) throw unauthorized("missing token");
+    if (!req.user) throw unauthorized("MISSING_TOKEN", "missing token");
     return { status: 200, body: await getSession(req.user) };
   }, sessionSchema),
 );

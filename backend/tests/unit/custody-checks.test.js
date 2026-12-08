@@ -19,8 +19,8 @@ const batch = (overrides = {}) => ({
   ...overrides,
 });
 
-const allowed = { allowed: true, reason: null };
-const denied = (reason) => ({ allowed: false, reason });
+const allowed = { allowed: true, code: null, reason: null };
+const denied = (reason) => expect.objectContaining({ allowed: false, reason });
 
 describe("checkCanCreateBatch", () => {
   it("allows a farmer to create a new batch id", () => {

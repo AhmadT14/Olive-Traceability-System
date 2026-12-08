@@ -7,6 +7,7 @@ import {
   isUniqueViolation,
   notFound,
 } from "../errors.js";
+import { notRoleCode } from "../errorCodes.js";
 import {
   EventNotFoundError,
   HashMismatchError,
@@ -77,7 +78,7 @@ export async function recordFarmBatch(user, body) {
 
   try {
     if (!(await hasRole("FARMER", user.address))) {
-      throw forbidden("caller is not a farmer");
+      throw forbidden("NOT_FARMER", "caller is not a farmer");
     }
   } catch (err) {
     if (err instanceof AppError) throw err;
@@ -95,10 +96,16 @@ export async function recordFarmBatch(user, body) {
     ));
   } catch (err) {
     if (err instanceof HashMismatchError) {
-      throw conflict("record does not match the on-chain hash");
+      throw conflict(
+        "HASH_MISMATCH",
+        "record does not match the on-chain hash",
+      );
     }
     if (err instanceof EventNotFoundError) {
-      throw notFound("tx not found or has no BatchCreated event");
+      throw notFound(
+        "TX_EVENT_NOT_FOUND",
+        "tx not found or has no BatchCreated event",
+      );
     }
     throw internalError("chain read failed", err);
   }
@@ -128,21 +135,31 @@ export async function writeFarmBatch({
       (event) => event.name === "BatchCreated",
     );
     if (!creation || !sameAddress(creation.args.farmer, wallet)) {
-      throw forbidden("batch transaction was not submitted by caller");
+      throw forbidden(
+        "TX_NOT_FROM_CALLER",
+        "batch transaction was not submitted by caller",
+      );
     }
 
     const destinationParty = creation.args.destinationAddress?.toLowerCase();
     if (!destinationParty) {
-      throw conflict("batch event has no on-chain destination");
+      throw conflict(
+        "NO_CHAIN_DESTINATION",
+        "batch event has no on-chain destination",
+      );
     }
 
     if (!(await participantRepository.exists(destinationParty))) {
       throw conflict(
+        "DESTINATION_NOT_IN_DIRECTORY",
         "on-chain destination is missing from the participant directory",
       );
     }
     if (await batchRepository.existsById(batchId)) {
-      throw conflict("batch already recorded off-chain");
+      throw conflict(
+        "BATCH_ALREADY_RECORDED",
+        "batch already recorded off-chain",
+      );
     }
 
     await runInTransaction(async (exec) => {
@@ -173,7 +190,10 @@ export async function writeFarmBatch({
   } catch (err) {
     if (err instanceof AppError) throw err;
     if (isUniqueViolation(err)) {
-      throw conflict("batch already recorded off-chain");
+      throw conflict(
+        "BATCH_ALREADY_RECORDED",
+        "batch already recorded off-chain",
+      );
     }
     throw internalError("db write failed", err);
   }
@@ -189,14 +209,18 @@ export async function recordMillIntake(user, rawBatchId, body) {
       hasRole("MILL", user.address),
       getBatch(batchId),
     ]);
-    if (!mill) throw forbidden("caller is not a mill");
-    if (!batchExists(batch)) throw notFound("batch not found");
+    if (!mill) throw forbidden("NOT_MILL", "caller is not a mill");
+    if (!batchExists(batch))
+      throw notFound("BATCH_NOT_FOUND", "batch not found");
     if (
       batch.status !== "Created" ||
       batch.stage !== "Mill" ||
       !sameAddress(batch.custodian, user.address)
     ) {
-      throw conflict("caller is not the confirmed receipt custodian");
+      throw conflict(
+        "NOT_RECEIPT_CUSTODIAN",
+        "caller is not the confirmed receipt custodian",
+      );
     }
   } catch (err) {
     if (err instanceof AppError) throw err;
@@ -214,10 +238,14 @@ export async function recordMillIntake(user, rawBatchId, body) {
     ));
   } catch (err) {
     if (err instanceof HashMismatchError) {
-      throw conflict("record does not match the on-chain hash");
+      throw conflict(
+        "HASH_MISMATCH",
+        "record does not match the on-chain hash",
+      );
     }
     if (err instanceof EventNotFoundError) {
       throw notFound(
+        "TX_EVENT_NOT_FOUND",
         "tx not found or has no ReceiptConfirmed event for this batch",
       );
     }
@@ -246,10 +274,16 @@ export async function writeMillIntake({
 }) {
   try {
     if (!(await batchRepository.existsById(batchId))) {
-      throw conflict("batch has no off-chain create record yet");
+      throw conflict(
+        "BATCH_RECORD_MISSING",
+        "batch has no off-chain create record yet",
+      );
     }
     if (await batchEventRepository.existsByTxHash(txHash)) {
-      throw conflict("record already recorded off-chain");
+      throw conflict(
+        "RECORD_ALREADY_RECORDED",
+        "record already recorded off-chain",
+      );
     }
 
     const receipt = decoded?.events.find(
@@ -258,7 +292,10 @@ export async function writeMillIntake({
         sameAddress(event.args.newCustodian, wallet),
     );
     if (!receipt) {
-      throw conflict("receipt event was not submitted by caller");
+      throw conflict(
+        "TX_NOT_FROM_CALLER",
+        "receipt event was not submitted by caller",
+      );
     }
 
     const jobs =
@@ -267,7 +304,10 @@ export async function writeMillIntake({
         wallet.toLowerCase(),
       );
     if (jobs.length === 0) {
-      throw conflict("no transporter handover is pending for this batch");
+      throw conflict(
+        "NO_PENDING_HANDOVER",
+        "no transporter handover is pending for this batch",
+      );
     }
 
     await runInTransaction(async (exec) => {
@@ -289,13 +329,17 @@ export async function writeMillIntake({
         { status: "completed", receiptTxHash: txHash },
         exec,
       );
-      if (updated.length === 0) throw conflict("job state changed");
+      if (updated.length === 0)
+        throw conflict("JOB_STATE_CHANGED", "job state changed");
       await confirmDraft(wallet, batchId, dataHash, txHash, exec);
     });
   } catch (err) {
     if (err instanceof AppError) throw err;
     if (isUniqueViolation(err)) {
-      throw conflict("record already recorded off-chain");
+      throw conflict(
+        "RECORD_ALREADY_RECORDED",
+        "record already recorded off-chain",
+      );
     }
     throw internalError("db write failed", err);
   }
@@ -311,13 +355,17 @@ export async function recordMillOutgoing(user, rawBatchId, body) {
       hasRole("MILL", user.address),
       getBatch(batchId),
     ]);
-    if (!mill) throw forbidden("caller is not a mill");
-    if (!batchExists(batch)) throw notFound("batch not found");
+    if (!mill) throw forbidden("NOT_MILL", "caller is not a mill");
+    if (!batchExists(batch))
+      throw notFound("BATCH_NOT_FOUND", "batch not found");
     if (batch.stage !== "Mill" || !isListedForPickup(batch)) {
-      throw conflict("batch is not listed by a mill");
+      throw conflict(
+        "BATCH_NOT_LISTED_BY_STAGE",
+        "batch is not listed by a mill",
+      );
     }
     if (!sameAddress(batch.custodian, user.address)) {
-      throw forbidden("caller is not current custodian");
+      throw forbidden("NOT_CUSTODIAN", "caller is not current custodian");
     }
   } catch (err) {
     if (err instanceof AppError) throw err;
@@ -335,10 +383,16 @@ export async function recordMillOutgoing(user, rawBatchId, body) {
     ));
   } catch (err) {
     if (err instanceof HashMismatchError) {
-      throw conflict("record does not match the on-chain hash");
+      throw conflict(
+        "HASH_MISMATCH",
+        "record does not match the on-chain hash",
+      );
     }
     if (err instanceof EventNotFoundError) {
-      throw notFound("tx not found or has no BatchListed event for this batch");
+      throw notFound(
+        "TX_EVENT_NOT_FOUND",
+        "tx not found or has no BatchListed event for this batch",
+      );
     }
     throw internalError("chain read failed", err);
   }
@@ -380,13 +434,14 @@ async function recordStageListing(user, rawBatchId, body, spec) {
       hasRole(spec.role, user.address),
       getBatch(batchId),
     ]);
-    if (!hasStageRole) throw forbidden(spec.roleError);
-    if (!batchExists(batch)) throw notFound("batch not found");
+    if (!hasStageRole) throw forbidden(notRoleCode(spec.role), spec.roleError);
+    if (!batchExists(batch))
+      throw notFound("BATCH_NOT_FOUND", "batch not found");
     if (batch.stage !== spec.stage || !isListedForPickup(batch)) {
-      throw conflict(spec.stageError);
+      throw conflict("BATCH_NOT_LISTED_BY_STAGE", spec.stageError);
     }
     if (!sameAddress(batch.custodian, user.address)) {
-      throw forbidden("caller is not current custodian");
+      throw forbidden("NOT_CUSTODIAN", "caller is not current custodian");
     }
   } catch (err) {
     if (err instanceof AppError) throw err;
@@ -404,10 +459,16 @@ async function recordStageListing(user, rawBatchId, body, spec) {
     ));
   } catch (err) {
     if (err instanceof HashMismatchError) {
-      throw conflict("record does not match the on-chain hash");
+      throw conflict(
+        "HASH_MISMATCH",
+        "record does not match the on-chain hash",
+      );
     }
     if (err instanceof EventNotFoundError) {
-      throw notFound("tx not found or has no BatchListed event for this batch");
+      throw notFound(
+        "TX_EVENT_NOT_FOUND",
+        "tx not found or has no BatchListed event for this batch",
+      );
     }
     throw internalError("chain read failed", err);
   }
@@ -442,12 +503,18 @@ export async function writeListing({
         sameAddress(event.args.custodian, wallet),
     );
     if (!listing) {
-      throw conflict("listing event was not submitted by caller");
+      throw conflict(
+        "TX_NOT_FROM_CALLER",
+        "listing event was not submitted by caller",
+      );
     }
 
     const destinationParty = listing.args.destinationAddress?.toLowerCase();
     if (!destinationParty) {
-      throw conflict("listing event has no on-chain destination");
+      throw conflict(
+        "NO_CHAIN_DESTINATION",
+        "listing event has no on-chain destination",
+      );
     }
 
     const [destinationExists, intakeExists, batchRecorded, eventExists] =
@@ -462,18 +529,27 @@ export async function writeListing({
       ]);
     if (!destinationExists) {
       throw conflict(
+        "DESTINATION_NOT_IN_DIRECTORY",
         "on-chain destination is missing from the participant directory",
       );
     }
     if (!intakeExists) {
       throw conflict(
+        "INTAKE_RECORD_MISSING",
         `no ${facility} intake recorded off-chain for this batch yet`,
       );
     }
     if (!batchRecorded) {
-      throw conflict("batch has no off-chain create record yet");
+      throw conflict(
+        "BATCH_RECORD_MISSING",
+        "batch has no off-chain create record yet",
+      );
     }
-    if (eventExists) throw conflict("record already recorded off-chain");
+    if (eventExists)
+      throw conflict(
+        "RECORD_ALREADY_RECORDED",
+        "record already recorded off-chain",
+      );
 
     await runInTransaction(async (exec) => {
       await batchEventRepository.insert(
@@ -502,7 +578,10 @@ export async function writeListing({
   } catch (err) {
     if (err instanceof AppError) throw err;
     if (isUniqueViolation(err)) {
-      throw conflict("record already recorded off-chain");
+      throw conflict(
+        "RECORD_ALREADY_RECORDED",
+        "record already recorded off-chain",
+      );
     }
     throw internalError("db write failed", err);
   }

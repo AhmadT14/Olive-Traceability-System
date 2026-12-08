@@ -49,7 +49,7 @@ describe("POST /auth/nonce", () => {
       headers: { "Content-Type": "application/json" },
     });
     expect(status).toBe(400);
-    expect(body).toEqual({ error: "invalid JSON body" });
+    expect(body).toEqual({ error: "invalid JSON body", code: "INVALID_JSON" });
   });
 });
 
@@ -198,6 +198,6 @@ describe("unknown routes", () => {
   it("answer 404 with the error shape", async () => {
     const { status, body } = await request("GET", "/no-such-route");
     expect(status).toBe(404);
-    expect(body).toEqual({ error: "not found" });
+    expect(body).toEqual({ error: "not found", code: "NOT_FOUND" });
   });
 });

@@ -109,7 +109,10 @@ describe("GET /batches/:id/chain", () => {
       "/batches/NAB-2026-7K3Q/chain",
     );
     expect(status).toBe(500);
-    expect(body).toEqual({ error: "chain read failed" });
+    expect(body).toEqual({
+      error: "chain read failed",
+      code: "INTERNAL_ERROR",
+    });
   });
 });
 

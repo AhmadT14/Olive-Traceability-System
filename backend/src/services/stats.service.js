@@ -11,7 +11,7 @@ const CHAIN_READ_BATCH_SIZE = 25;
 export async function countBatchesPerStage(user) {
   try {
     if (!(await hasAdminRole(user.address))) {
-      throw forbidden("caller is not a registry admin");
+      throw forbidden("NOT_ADMIN", "caller is not a registry admin");
     }
 
     const rows = await batchRepository.listIds();
@@ -34,7 +34,7 @@ export async function countBatchesPerStage(user) {
 
 async function requireAdmin(user) {
   if (!(await hasAdminRole(user.address))) {
-    throw forbidden("caller is not a registry admin");
+    throw forbidden("NOT_ADMIN", "caller is not a registry admin");
   }
 }
 

@@ -39,13 +39,18 @@ export async function claimBatch(user, rawBatchId, body) {
       hasRole("TRANSPORTER", user.address),
       getBatch(batchId),
     ]);
-    if (!transporter) throw forbidden("caller is not a transporter");
-    if (!batchExists(batch)) throw notFound("batch not found");
+    if (!transporter)
+      throw forbidden("NOT_TRANSPORTER", "caller is not a transporter");
+    if (!batchExists(batch))
+      throw notFound("BATCH_NOT_FOUND", "batch not found");
     if (
       batch.status !== "Created" ||
       !sameAddress(batch.custodian, user.address)
     ) {
-      throw conflict("transporter does not hold this claimed batch");
+      throw conflict(
+        "NOT_HOLDING_BATCH",
+        "transporter does not hold this claimed batch",
+      );
     }
     productType = productTypeFor(batch);
   } catch (err) {
@@ -68,10 +73,14 @@ export async function claimBatch(user, rawBatchId, body) {
     ));
   } catch (err) {
     if (err instanceof HashMismatchError) {
-      throw conflict("record does not match the on-chain hash");
+      throw conflict(
+        "HASH_MISMATCH",
+        "record does not match the on-chain hash",
+      );
     }
     if (err instanceof EventNotFoundError) {
       throw notFound(
+        "TX_EVENT_NOT_FOUND",
         "tx not found or has no BatchClaimed event for this batch",
       );
     }
@@ -112,14 +121,18 @@ export async function writeClaim({
         sameAddress(event.args.transporter, wallet),
     );
     if (!claim) {
-      throw conflict("claim event was not submitted by caller");
+      throw conflict(
+        "TX_NOT_FROM_CALLER",
+        "claim event was not submitted by caller",
+      );
     }
 
     const job = await transporterJobRepository.findClaimableForTransporter(
       batchId,
       wallet.toLowerCase(),
     );
-    if (!job) throw conflict("no open transporter job for this batch");
+    if (!job)
+      throw conflict("NO_OPEN_JOB", "no open transporter job for this batch");
 
     await runInTransaction(async (exec) => {
       await batchEventRepository.insert(
@@ -144,13 +157,17 @@ export async function writeClaim({
         },
         exec,
       );
-      if (updated.length === 0) throw conflict("job already claimed");
+      if (updated.length === 0)
+        throw conflict("JOB_ALREADY_CLAIMED", "job already claimed");
       await confirmDraft(wallet, batchId, dataHash, txHash, exec);
     });
   } catch (err) {
     if (err instanceof AppError) throw err;
     if (isUniqueViolation(err)) {
-      throw conflict("record already recorded off-chain");
+      throw conflict(
+        "RECORD_ALREADY_RECORDED",
+        "record already recorded off-chain",
+      );
     }
     throw internalError("db write failed", err);
   }
@@ -166,13 +183,18 @@ export async function handoverBatch(user, rawBatchId, body) {
       hasRole("TRANSPORTER", user.address),
       getBatch(batchId),
     ]);
-    if (!transporter) throw forbidden("caller is not a transporter");
-    if (!batchExists(currentBatch)) throw notFound("batch not found");
+    if (!transporter)
+      throw forbidden("NOT_TRANSPORTER", "caller is not a transporter");
+    if (!batchExists(currentBatch))
+      throw notFound("BATCH_NOT_FOUND", "batch not found");
     if (
       currentBatch.status !== "PendingHandover" ||
       !sameAddress(currentBatch.custodian, user.address)
     ) {
-      throw conflict("no pending handover from this transporter");
+      throw conflict(
+        "NO_PENDING_HANDOVER",
+        "no pending handover from this transporter",
+      );
     }
     productType = productTypeFor(currentBatch);
   } catch (err) {
@@ -196,10 +218,14 @@ export async function handoverBatch(user, rawBatchId, body) {
     ));
   } catch (err) {
     if (err instanceof HashMismatchError) {
-      throw conflict("record does not match the on-chain hash");
+      throw conflict(
+        "HASH_MISMATCH",
+        "record does not match the on-chain hash",
+      );
     }
     if (err instanceof EventNotFoundError) {
       throw notFound(
+        "TX_EVENT_NOT_FOUND",
         "tx not found or has no HandoverInitiated event for this batch",
       );
     }
@@ -235,7 +261,10 @@ export async function writeHandover({
         sameAddress(event.args.currentCustodian, wallet),
     );
     if (!handover) {
-      throw conflict("handover event was not submitted by caller");
+      throw conflict(
+        "TX_NOT_FROM_CALLER",
+        "handover event was not submitted by caller",
+      );
     }
     const targetAddress = handover.args.targetAddress;
 
@@ -245,7 +274,10 @@ export async function writeHandover({
       targetAddress.toLowerCase(),
     );
     if (job.length === 0) {
-      throw conflict("no matching claimed job for this handover");
+      throw conflict(
+        "NO_CLAIMED_JOB",
+        "no matching claimed job for this handover",
+      );
     }
 
     await runInTransaction(async (exec) => {
@@ -267,14 +299,18 @@ export async function writeHandover({
         { status: "handover_pending", handoverTxHash: txHash },
         exec,
       );
-      if (updated.length === 0) throw conflict("job state changed");
+      if (updated.length === 0)
+        throw conflict("JOB_STATE_CHANGED", "job state changed");
       await confirmDraft(wallet, batchId, dataHash, txHash, exec);
     });
     return targetAddress;
   } catch (err) {
     if (err instanceof AppError) throw err;
     if (isUniqueViolation(err)) {
-      throw conflict("record already recorded off-chain");
+      throw conflict(
+        "RECORD_ALREADY_RECORDED",
+        "record already recorded off-chain",
+      );
     }
     throw internalError("db write failed", err);
   }

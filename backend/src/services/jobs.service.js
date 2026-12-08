@@ -154,7 +154,7 @@ export async function listJobs(user, query) {
 
   try {
     if (!(await hasRole("TRANSPORTER", user.address))) {
-      throw forbidden("caller is not a transporter");
+      throw forbidden("NOT_TRANSPORTER", "caller is not a transporter");
     }
 
     const found = await findJobs(user.address.toLowerCase(), mine, status);

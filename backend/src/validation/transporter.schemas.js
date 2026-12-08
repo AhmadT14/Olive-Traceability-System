@@ -3,7 +3,7 @@ import {
   addressSchema,
   attachmentsSchema,
   batchIdSchema,
-  quantitySchema,
+  recordQuantitySchema,
   requiredText,
   txHashSchema,
 } from "./common.schemas.js";
@@ -12,7 +12,7 @@ const DELAY_REASONS = ["checkpoint", "road_closure", "other"];
 
 const pickupFields = {
   truck_details: requiredText,
-  quantity_picked_up: quantitySchema,
+  quantity_picked_up: recordQuantitySchema,
   loading_details: requiredText,
   transport_conditions: requiredText,
   notes: z.string().optional(),
@@ -35,7 +35,7 @@ export const oilPickupSchema = z.object({
 
 const deliveryFields = {
   txHash: txHashSchema,
-  quantity_delivered: quantitySchema,
+  quantity_delivered: recordQuantitySchema,
   unloading_details: requiredText,
   transport_conditions: requiredText,
   notes: z.string().optional(),
