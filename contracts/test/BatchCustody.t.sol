@@ -904,6 +904,52 @@ contract BatchCustodyTest is Test {
         assertEq(custody.destinations("BATCH-001"), storageFacility);
     }
 
+    function test_CreateBatch_RevertsIfDataHashIsEmpty() public {
+        vm.prank(farmer);
+        vm.expectRevert("BatchCustody: data hash is empty");
+        custody.createBatch("BATCH-001", mill, bytes32(0));
+    }
+
+    function test_PostForPickup_RevertsIfDataHashIsEmpty() public {
+        _walkToMill("BATCH-001", keccak256("data"));
+
+        vm.prank(mill);
+        vm.expectRevert("BatchCustody: data hash is empty");
+        custody.postForPickup("BATCH-001", storageFacility, bytes32(0));
+    }
+
+    function test_ClaimBatch_RevertsIfDataHashIsEmpty() public {
+        _reserve("BATCH-001", transporter1);
+
+        vm.prank(transporter1);
+        vm.expectRevert("BatchCustody: data hash is empty");
+        custody.claimBatch("BATCH-001", bytes32(0));
+    }
+
+    function test_InitiateHandover_RevertsIfDataHashIsEmpty() public {
+        bytes32 h = keccak256("data");
+        vm.prank(farmer);
+        custody.createBatch("BATCH-001", mill, h);
+        _claim("BATCH-001", transporter1, h);
+
+        vm.prank(transporter1);
+        vm.expectRevert("BatchCustody: data hash is empty");
+        custody.initiateHandover("BATCH-001", mill, bytes32(0));
+    }
+
+    function test_ConfirmReceipt_RevertsIfDataHashIsEmpty() public {
+        bytes32 h = keccak256("data");
+        vm.prank(farmer);
+        custody.createBatch("BATCH-001", mill, h);
+        _claim("BATCH-001", transporter1, h);
+        vm.prank(transporter1);
+        custody.initiateHandover("BATCH-001", mill, h);
+
+        vm.prank(mill);
+        vm.expectRevert("BatchCustody: data hash is empty");
+        custody.confirmReceipt("BATCH-001", bytes32(0));
+    }
+
     function test_FullRun_FarmToRetailer() public {
         _walkToRetailer("BATCH-001", keccak256("data"));
 

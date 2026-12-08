@@ -58,7 +58,15 @@ contract BatchCustody is ERC165 {
     event ReceiptConfirmed(string indexed batchId, address indexed newCustodian, bytes32 intakeDataHash);
     event RegistryChanged(address indexed previousRegistry, address indexed newRegistry);
 
-    function createBatch(string memory batchId, address destinationAddress, bytes32 harvestDataHash) external {
+    modifier hasDataHash(bytes32 dataHash) {
+        require(dataHash != bytes32(0), "BatchCustody: data hash is empty");
+        _;
+    }
+
+    function createBatch(string memory batchId, address destinationAddress, bytes32 harvestDataHash)
+        external
+        hasDataHash(harvestDataHash)
+    {
         require(
             participantRegistry.hasRole(participantRegistry.FARMER_ROLE(), msg.sender),
             "BatchCustody: caller is not a farmer"
@@ -76,7 +84,10 @@ contract BatchCustody is ERC165 {
         emit BatchCreated(batchId, msg.sender, destinationAddress, harvestDataHash);
     }
 
-    function postForPickup(string memory batchId, address destinationAddress, bytes32 outgoingDataHash) external {
+    function postForPickup(string memory batchId, address destinationAddress, bytes32 outgoingDataHash)
+        external
+        hasDataHash(outgoingDataHash)
+    {
         require(batches[batchId].status != Status.None, "BatchCustody: batch not found");
         require(batches[batchId].custodian == msg.sender, "BatchCustody: caller is not current custodian");
         require(batches[batchId].status == Status.Created, "BatchCustody: batch not in a listable state");
@@ -130,7 +141,7 @@ contract BatchCustody is ERC165 {
         emit ReservationReleased(batchId, transporter, msg.sender);
     }
 
-    function claimBatch(string memory batchId, bytes32 intakeDataHash) external {
+    function claimBatch(string memory batchId, bytes32 intakeDataHash) external hasDataHash(intakeDataHash) {
         require(
             participantRegistry.hasRole(participantRegistry.TRANSPORTER_ROLE(), msg.sender),
             "BatchCustody: caller is not a transporter"
@@ -173,7 +184,10 @@ contract BatchCustody is ERC165 {
         revert("BatchCustody: no stage after retailer");
     }
 
-    function initiateHandover(string memory batchId, address targetAddress, bytes32 outgoingDataHash) external {
+    function initiateHandover(string memory batchId, address targetAddress, bytes32 outgoingDataHash)
+        external
+        hasDataHash(outgoingDataHash)
+    {
         require(batches[batchId].status != Status.None, "BatchCustody: batch not found");
         require(batches[batchId].custodian == msg.sender, "BatchCustody: caller is not current custodian");
         require(
@@ -193,7 +207,7 @@ contract BatchCustody is ERC165 {
         emit HandoverInitiated(batchId, msg.sender, targetAddress, outgoingDataHash);
     }
 
-    function confirmReceipt(string memory batchId, bytes32 intakeDataHash) external {
+    function confirmReceipt(string memory batchId, bytes32 intakeDataHash) external hasDataHash(intakeDataHash) {
         require(batches[batchId].status == Status.PendingHandover, "BatchCustody: batch not pending handover");
         require(batches[batchId].pendingTarget == msg.sender, "BatchCustody: caller is not the pending target");
 
