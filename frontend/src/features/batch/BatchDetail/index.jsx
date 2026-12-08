@@ -23,6 +23,7 @@ import { fileChecksOf } from "../../../utils/fileChecks";
 import { isZeroAddress, shortSha } from "../../../utils/format";
 import { reasonLabel } from "../../admin/delayReasons";
 import StatusCell from "../../facility/StatusCell";
+import { normalizeBatchId } from "../../../utils/batchId";
 const BACK = {
   to: "/batches",
   get label() {
@@ -34,10 +35,10 @@ const TONES = {
   mismatch: "danger",
   incomplete: "warning",
 };
-const FILE_STATUS = {
-  verified: ["success", "Matches"],
-  mismatch: ["danger", "Changed"],
-  missing: ["warning", "Missing"],
+const FILE_TONES = {
+  verified: "success",
+  mismatch: "danger",
+  missing: "warning",
 };
 
 function IntegrityNotice({ verification }) {
@@ -45,13 +46,23 @@ function IntegrityNotice({ verification }) {
   const changed = verification.events
     .filter((e) => /mismatch|not_found/.test(e.integrity.status))
     .map((e) => eventTitle(e.contractEvent));
+  // Hashed chain steps that have no saved record (API.md missingRecords).
+  const missing = (verification.missingRecords || []).map((m) =>
+    eventTitle(m.contractEvent),
+  );
   return (
     <Notice tone={TONES[status] || "warning"}>
       {status === "mismatch"
         ? t("batch.detail.integrity.mismatch", {
-            steps: [...new Set(changed)].join(", ") || "a file",
+            steps:
+              [...new Set(changed)].join(t("app.listSeparator")) ||
+              t("batch.detail.aFile"),
           })
         : t(`batch.detail.integrity.${status}`) || status}
+      {missing.length > 0 &&
+        ` ${t("batch.detail.integrity.missingSteps", {
+          steps: [...new Set(missing)].join(t("app.listSeparator")),
+        })}`}
     </Notice>
   );
 }
@@ -126,9 +137,9 @@ const FILE_COLUMNS = [
       return t("batch.detail.fileColumns.result");
     },
     render: (f) =>
-      FILE_STATUS[f.status] && (
-        <Badge tone={FILE_STATUS[f.status][0]} dot>
-          {FILE_STATUS[f.status][1]}
+      FILE_TONES[f.status] && (
+        <Badge tone={FILE_TONES[f.status]} dot>
+          {t(`files.status.${f.status}`)}
         </Badge>
       ),
   },
@@ -201,7 +212,7 @@ function StatusNow({ batch }) {
 // One batch for members: where it is, the check of its records and every
 // step on the chain.
 export default function BatchDetail() {
-  const { batchId } = useParams();
+  const batchId = normalizeBatchId(useParams().batchId);
   const chain = useLoad(["batch", batchId, "chain"], () =>
     getBatchChain(batchId),
   );

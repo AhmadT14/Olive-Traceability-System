@@ -1,7 +1,7 @@
 # Requests from the frontend
 
 What the frontend still needs from the backend, sorted by priority.
-Last updated: 2026-12-08.
+Last updated: 2026-12-08 (after merging main).
 
 Priority:
 - **High**: blocks a frontend phase. Nothing is blocked right now.
@@ -19,20 +19,6 @@ Who owns what:
 
 ## Database and API
 
-### Medium: take `attachments` in batch records again
-
-- **Now:** since the backend update of 2026-11-30 the prepare and save routes
-  drop `attachments` without an error. A file attached to a record uploads
-  fine, but it is not in the saved record, not in the hash and not in
-  `/batches/:id/verify`.
-- **Ask:** bring back what the backend had before that update: the optional
-  `attachments` list (`[{ name, sha256 }]`, up to 10) in every record, in the
-  hash, and the file statuses in `/verify`. Please also put the paragraph
-  back in API.md.
-- **Frontend:** the farm and facility forms still have the file field and
-  send the list as before, so nothing changes here once it is back.
-- **Needed by:** 10.6b (files on the transporter forms).
-
 ### Medium: a code with every error
 
 - **Now:** errors come as `{ "error": "<English text>", details }`. To show
@@ -47,27 +33,17 @@ Who owns what:
   sentences in `i18n/locales` stay the same.
 - **Needed by:** Phase 11 (Arabic for the whole app). It works without it.
 
-### Low: say which role received a batch
+### Low: decide reservation expiry by the chain's clock
 
-- **Now:** `GET /me/batches/received` lists every receipt of the wallet. With
-  two facility roles on one wallet (for example mill and storage), the
-  "received" number, its charts and the history show both together.
-- **Ask:** add `detailsType` (`mill_intake`, `storage_intake`, ...) to each
-  row, and an optional filter by it.
-- **Workaround now:** none. A wallet with one facility role is not affected,
-  also when it is a transporter as well.
-- **Needed by:** no phase.
-
-### Low: add the example batch to the demo data
-
-- **Now:** the landing page and the search boxes show the code
-  `NAB-2026-7K3Q` as an example. That batch was made by hand on 2026-12-04, so
-  `docker compose down -v` removes it and the example opens "not found".
-- **Ask:** add `NAB-2026-7K3Q` to `backend/scripts/seed-demo.js`: the full
-  journey, farm to Green Table Market, all records verified, with no quantity
-  differences.
-- **Workaround now:** make the batch again after a wipe.
-- **Needed by:** the demo (10g).
+- **Now:** `backend/src/chain/reservations.js` compares `reservedUntil` with
+  the server's clock (`Date.now()`), while the contract uses the block time.
+  When Anvil's clock is not the real time (it was 29 hours behind once, and a
+  test moved it 48 hours ahead), the API still reports `Reserved` for a
+  reservation the contract already treats as expired, the job does not come
+  back on the board, and the farmer still sees "Reserved until".
+- **Ask:** compare with the latest block's timestamp instead.
+- **Frontend:** nothing to change; it shows what the API reports.
+- **Needed by:** the demo, if the clock drifts again.
 
 ### Low (optional): more statistics
 
@@ -80,38 +56,26 @@ Who owns what:
 
 ## Smart contract and chain
 
-### Medium: keep the licence certificate when an application is approved
-
-- **Now:** `POST /admin/registration-applications/:id/approve` saves the
-  profile without `licenseCertificate` (`approveApplication` in
-  signup.service.js passes `splitProfile(application.profile).profile`, which
-  leaves it out). Seen 2026-12-04 with the demo data: application 1 is
-  approved and has a PDF, but that participant's `licenseCertificate` is
-  `null` in `GET /me/profile` and `GET /admin/participants`.
-- **Ask:** save the application's `licenseCertificate` in the profile on
-  approval.
-- **Workaround now:** the participant uploads the PDF again in Settings. The
-  admin still sees it on the application.
-- **Needed by:** the demo (10g).
-
-### Medium: do not let a transporter list the batch it is carrying
-
-- **Now:** `postForPickup` checks the custodian, the status `Created` and the
-  role of the current stage. A wallet that is both a transporter and, for
-  example, a mill passes all three while it carries a batch from a mill to a
-  storage, so it can list that batch again as if it were in its own mill.
-  `checkCanPostForPickup` in the backend allows it too. Found by reading the
-  code on 2026-12-04, not tried on chain.
-- **Ask:** also require that the batch has no destination
-  (`destinations[batchId] == address(0)`): it is cleared on receipt and set
-  while the batch is listed or carried.
-- **Workaround now:** the frontend does not show such a batch to the facility
-  role and does not open the listing form for it.
-- **Needed by:** the demo, if one wallet gets two roles.
+Nothing open.
 
 ## Done
 
 Closed and already used by the frontend.
+
+Merged from main on 2026-12-08 (frontend follow-ups done the same day):
+
+- `attachments` in batch records again, with per-file `status` and
+  `missingRecords` in `/verify` (the batch page lists hashed steps with no
+  saved record)
+- `detailsType` in `/me/batches/received`, with a `detailsType` filter (the
+  facility overview and history ask for their own role only)
+- the licence certificate is kept through approval, and an optional
+  `licenseCertificate` on the admin's registration (added to the register
+  form)
+- a transporter can no longer list a batch it is carrying (contract)
+- the example batch `NAB-2026-7K3Q` is in the demo data
+- batch IDs must have the form `NAB-2026-7K3Q`; small letters and spaces are
+  accepted (the frontend also turns typed IDs into capitals)
 
 Smart contract and chain:
 

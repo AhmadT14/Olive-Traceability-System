@@ -11,6 +11,7 @@ import {
   profileSchema,
   profileValues,
 } from "../../../forms/profileFields";
+import CertificateField from "../../../forms/CertificateField";
 import ProfileInputs from "../../../forms/ProfileInputs";
 import { useServerErrors } from "../../../forms/serverErrors";
 import { useTxFlow } from "../../../wallet/useTxFlow";
@@ -40,6 +41,8 @@ function RegisterForm({ flow, firstWallet, onDone }) {
   const [wallet, setWallet] = useState(firstWallet);
   const [picked, setPicked] = useState("");
   const [tried, setTried] = useState(false);
+  const [licence, setLicence] = useState(null);
+  const [uploading, setUploading] = useState(false);
   const address = kept ? kept.address : wallet.trim();
   const role = kept ? kept.role : picked;
   const lookup = useWalletLookup(address);
@@ -73,9 +76,20 @@ function RegisterForm({ flow, firstWallet, onDone }) {
   async function register(data) {
     if (walletError || roleError) return;
     // One payload for prepare and confirm.
-    const profile = buildProfile(data, [role]);
+    // The licence certificate is optional here; when given, it goes to
+    // prepare and, the same, in the confirm profile (API.md).
+    const profile = {
+      ...buildProfile(data, [role]),
+      ...(licence && { licenseCertificate: licence }),
+    };
     onDone(profile.name);
-    await flow.run({ address, role, action: "register", profile });
+    await flow.run({
+      address,
+      role,
+      action: "register",
+      profile,
+      ...(licence && { licenseCertificate: licence }),
+    });
   }
 
   return (
@@ -156,9 +170,18 @@ function RegisterForm({ flow, firstWallet, onDone }) {
         <Typography variant="body2" sx={{ mt: 2, color: "text.secondary" }}>
           {t("admin.register.contactHint")}
         </Typography>
+        <CertificateField
+          id="licenseCertificate"
+          label={t("admin.register.licence")}
+          value={licence}
+          error={server.licenseCertificate}
+          onChange={setLicence}
+          onBusy={setUploading}
+          disabled={locked}
+        />
         {!kept && (
           <FormFooter note={t("admin.form.note")}>
-            <Button type="submit" disabled={locked}>
+            <Button type="submit" disabled={locked || uploading}>
               {locked ? t("admin.form.working") : t("admin.register.submit")}
             </Button>
           </FormFooter>

@@ -340,6 +340,8 @@ const en = {
     whole: "Enter a whole number.",
     email: "Enter a valid email address.",
     tooLong: "Use at most {{max}} characters.",
+    decimals: "Use at most 2 decimal places.",
+    future: "The date cannot be in the future.",
   },
   certificate: {
     hint: "One PDF file, up to 5 MB.",
@@ -644,6 +646,7 @@ const en = {
       doneTitle: "Participant registered",
       done: "{{name}} now has the {{role}} role on the blockchain, and the profile is saved. They can sign in with this wallet now. If they are already signed in, they see the new role the next time they open the app.",
       another: "Register another",
+      licence: "Licence certificate (optional)",
     },
     batches: {
       title: "Batches",
@@ -817,6 +820,8 @@ const en = {
           "Records do not match the blockchain. Changed after it was registered: {{steps}}.",
         incomplete:
           "Partly verified: some steps have no saved details, so they could not be checked.",
+        missingSteps:
+          "Steps on the blockchain with no saved details: {{steps}}.",
       },
       delayColumns: {
         leg: "Delivered to",
@@ -830,6 +835,7 @@ const en = {
         sha: "Fingerprint",
         result: "Result",
       },
+      aFile: "a file",
     },
     history: {
       title: "History",
@@ -1521,6 +1527,7 @@ const en = {
       evening: "Good evening",
       withName: "{{greeting}}, {{name}}",
     },
+    listSeparator: ", ",
   },
   account: {
     admin: "Admin",

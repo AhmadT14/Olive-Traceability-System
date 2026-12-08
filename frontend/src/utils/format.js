@@ -50,7 +50,14 @@ export function formatDate(value) {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
-  return date.toLocaleString(dateLocale());
+  // Same style as formatDay, with the time: "Dec 8, 2026, 01:50".
+  return date.toLocaleString(dateLocale(), {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 // A delay in minutes as "45 min" or "1 h 10 min", in the page's language.

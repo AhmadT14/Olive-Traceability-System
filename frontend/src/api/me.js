@@ -1,4 +1,4 @@
-import { request } from "./client";
+import { queryOf, request } from "./client";
 import { USE_MOCKS } from "./config";
 import {
   myProfileMock,
@@ -54,8 +54,13 @@ export async function getFarmerBatches() {
 }
 
 // Every batch whose receipt the caller confirmed and saved, newest first:
-// { batches: [{ batchId, txHash, receivedAt, quantityReceived }] }.
-export async function getReceivedBatches() {
-  if (USE_MOCKS) return receivedBatchesMock();
-  return request("/me/batches/received", { auth: true });
+// { batches: [{ batchId, txHash, detailsType, receivedAt, quantityReceived }] }.
+// `role` ("mill", "storage", ...) keeps only that role's receipts
+// (detailsType "<role>_intake"), for a wallet with two facility roles.
+export async function getReceivedBatches({ role } = {}) {
+  const detailsType = role ? `${role}_intake` : undefined;
+  if (USE_MOCKS) return receivedBatchesMock({ detailsType });
+  return request(`/me/batches/received${queryOf({ detailsType })}`, {
+    auth: true,
+  });
 }

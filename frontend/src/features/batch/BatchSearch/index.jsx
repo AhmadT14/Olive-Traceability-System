@@ -22,6 +22,7 @@ import Table from "../../../components/Table";
 import { Loading, ErrorMessage } from "../../../components/State";
 import { FormGrid, SelectInput, TextInput } from "../../../components/form";
 import { formatDay } from "../../../utils/format";
+import { normalizeBatchId } from "../../../utils/batchId";
 const EMPTY = { query: "", stage: "", harvestFrom: "", harvestTo: "" };
 
 const COLUMNS = [
@@ -213,7 +214,7 @@ export default function BatchSearch({ title, extraColumns = [], integrity }) {
               <Button
                 variant="secondary"
                 size="small"
-                to={`/batches/${encodeURIComponent(query)}`}
+                to={`/batches/${encodeURIComponent(normalizeBatchId(query))}`}
               >
                 {t("batch.find.openExact")}
               </Button>

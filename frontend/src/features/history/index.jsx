@@ -46,7 +46,7 @@ const STEPS = {
   facility: async (role) => {
     // The mill receives olives in kilograms; the others oil in litres.
     const unit = t(`units.${role === "mill" ? "kg" : "L"}`);
-    return (await getReceivedBatches()).batches.map((b) => ({
+    return (await getReceivedBatches({ role })).batches.map((b) => ({
       id: b.txHash,
       batchId: b.batchId,
       step:

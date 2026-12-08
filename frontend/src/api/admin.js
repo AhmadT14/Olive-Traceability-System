@@ -61,10 +61,9 @@ export async function getRoleChanges(params = {}) {
 // is the check of that record, or null when none was saved.
 export async function getParticipantEvents(address) {
   if (USE_MOCKS) return participantEventsMock(address);
-  return request(
-    `/admin/participants/${encodeURIComponent(address)}/events`,
-    { auth: true },
-  );
+  return request(`/admin/participants/${encodeURIComponent(address)}/events`, {
+    auth: true,
+  });
 }
 
 // Ends every session of this wallet that started before the call. 204.
@@ -73,10 +72,21 @@ export async function signOutParticipant(address) {
   return post(`/admin/participants/${encodeURIComponent(address)}/sign-out`);
 }
 
-// Takes the role change payload and sends only address, role and action.
+// Takes the role change payload and sends only address, role, action and,
+// for a registration, the optional licenseCertificate ({ name, sha256 }).
 // Returns { address, role, action, transaction }.
-export async function prepareRoleChange({ address, role, action }) {
-  const body = { address, role, action };
+export async function prepareRoleChange({
+  address,
+  role,
+  action,
+  licenseCertificate,
+}) {
+  const body = {
+    address,
+    role,
+    action,
+    ...(licenseCertificate && { licenseCertificate }),
+  };
   if (USE_MOCKS) return prepareRoleChangeMock(body);
   return post("/admin/participants/prepare-role-change", body);
 }
@@ -84,7 +94,9 @@ export async function prepareRoleChange({ address, role, action }) {
 // Body: the same payload plus txHash. `profile` only for a registration.
 // Returns { address, action, role, txHash, roles, profileStored }.
 export async function confirmRoleChange(payload, txHash) {
+  // The licence certificate goes to confirm inside `profile` only.
   const body = { ...payload, txHash };
+  delete body.licenseCertificate;
   const result = USE_MOCKS
     ? await confirmRoleChangeMock(body)
     : await post("/admin/participants/confirm-role-change", body);

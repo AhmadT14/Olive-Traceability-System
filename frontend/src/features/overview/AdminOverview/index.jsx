@@ -65,7 +65,7 @@ function MismatchNotice({ batchIds }) {
         ? t("overview.admin.mismatchOne", { id: bad[0] })
         : t("overview.admin.mismatchMany", {
             count: bad.length,
-            ids: bad.join(", "),
+            ids: bad.join(t("app.listSeparator")),
           })}
     </Notice>
   );

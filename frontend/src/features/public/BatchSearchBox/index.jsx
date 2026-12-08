@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { USE_MOCKS } from "../../../api";
 import Button from "../../../components/Button";
 import { FONT_MONO } from "../../../theme/fonts";
+import { normalizeBatchId } from "../../../utils/batchId";
 
 // No Zod schema here: this box is on the first page a phone loads, and Zod
 // would be most of its code. The messages are locale keys.
@@ -35,7 +36,7 @@ export default function BatchSearchBox({ label, short = false, demos }) {
       component="form"
       noValidate
       onSubmit={handleSubmit((data) =>
-        navigate(`/trace/${encodeURIComponent(data.code.trim())}`),
+        navigate(`/trace/${encodeURIComponent(normalizeBatchId(data.code))}`),
       )}
       sx={{ display: "grid", gap: 1.25, width: "100%", textAlign: "start" }}
     >

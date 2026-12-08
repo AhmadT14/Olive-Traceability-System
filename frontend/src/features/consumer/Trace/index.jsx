@@ -17,6 +17,7 @@ import Facility from "../Facility";
 import IntegrityCard from "../IntegrityCard";
 import Journey from "../Journey";
 import WideJourney from "../WideJourney";
+import { normalizeBatchId } from "../../../utils/batchId";
 
 const NARROW = {
   width: "100%",
@@ -90,7 +91,7 @@ function Problem({ title, text, onRetry }) {
 export default function Trace() {
   const { t } = useTranslation();
   const texts = useTexts();
-  const { batchId } = useParams();
+  const batchId = normalizeBatchId(useParams().batchId);
   const chain = useLoad(["batch", batchId, "chain"], () =>
     getBatchChain(batchId),
   );
@@ -168,7 +169,10 @@ export default function Trace() {
       >
         {chain.loading && !batch && <Loading text={t("trace.loading")} />}
         {notFound && (
-          <Problem title={t("trace.notFoundTitle")} text={t("trace.notFound")} />
+          <Problem
+            title={t("trace.notFoundTitle")}
+            text={t("trace.notFound")}
+          />
         )}
         {chain.error && !notFound && (
           <Problem text={t("trace.error")} onRetry={chain.reload} />

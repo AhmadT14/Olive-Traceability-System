@@ -4,8 +4,10 @@ import {
   getMyTransporterJobs,
 } from "../../../api";
 import { useLoad } from "../../../hooks/useLoad";
+import { usePages } from "../../../hooks/usePages";
 import Card from "../../../components/Card";
 import Page from "../../../components/Page";
+import Pager from "../../../components/Pager";
 import PendingNotice from "../../../components/PendingNotice";
 import RefreshButton from "../../../components/RefreshButton";
 import Table from "../../../components/Table";
@@ -15,8 +17,10 @@ import { jobColumns as C } from "../jobTable";
 const ACTIVE = [C.batch, C.product, C.from, C.to, C.status, C.action];
 const COMPLETED = [C.batch, C.product, C.from, C.to, C.listed];
 
+// One list of jobs, 20 to a page (the completed list grows with every job).
 function Jobs({ title, load, columns, emptyText }) {
   const jobs = load.data && load.data.jobs;
+  const pages = usePages(jobs, title);
   return (
     <>
       {load.loading && !jobs && (
@@ -25,7 +29,8 @@ function Jobs({ title, load, columns, emptyText }) {
       <ErrorMessage error={load.error} onRetry={load.reload} />
       {jobs && (
         <Card title={title} count={jobs.length} flush>
-          <Table columns={columns} rows={jobs} emptyText={emptyText} />
+          <Table columns={columns} rows={pages.rows} emptyText={emptyText} />
+          <Pager list={pages} />
         </Card>
       )}
     </>

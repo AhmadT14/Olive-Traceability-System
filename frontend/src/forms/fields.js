@@ -47,7 +47,7 @@ const DELAY = [
 
 export const RECORD_FIELDS = {
   farm: [
-    date("harvest_date"),
+    field("harvest_date", "date", { notFuture: true }),
     text("location"),
     text("olive_type"),
     qty("quantity", "kg"),
@@ -102,7 +102,7 @@ export const RECORD_FIELDS = {
     notes,
   ],
   mill_outgoing: [
-    date("pressing_date"),
+    field("pressing_date", "date", { notFuture: true }),
     text("extraction_method"),
     qty("output_quantity", "L"),
     text("oil_quality"),

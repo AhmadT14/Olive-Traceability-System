@@ -17,13 +17,25 @@ function problemOf(field, value, m) {
     if (field.positive && n <= 0) return m.positive;
     if (n < 0) return m.notNegative;
     if (field.type === "integer" && !Number.isInteger(n)) return m.whole;
+    // The backend rounds quantities to 2 decimals before hashing.
+    if (field.type === "number" && /\.\d{3,}$/.test(value)) return m.decimals;
     return null;
+  }
+  if (field.type === "date" && field.notFuture && value > today()) {
+    return m.future;
   }
   if (field.max && value.length > field.max) {
     return m.tooLong.replace("{{max}}", field.max);
   }
   if (field.type === "email" && !EMAIL.test(value)) return m.email;
   return null;
+}
+
+// Today as YYYY-MM-DD in the user's own time zone.
+function today() {
+  const d = new Date();
+  const two = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 }
 
 const asText = (value) =>

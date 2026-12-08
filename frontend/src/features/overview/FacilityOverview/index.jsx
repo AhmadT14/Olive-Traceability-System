@@ -27,7 +27,7 @@ const EMPTY = {
 async function loadBatches(role) {
   const [mine, received] = await Promise.all([
     getMyBatches(),
-    getReceivedBatches(),
+    getReceivedBatches({ role }),
   ]);
   return { ...batchesOfRole(role, mine), received };
 }
