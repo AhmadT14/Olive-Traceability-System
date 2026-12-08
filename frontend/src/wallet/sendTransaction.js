@@ -49,8 +49,9 @@ export async function sendPreparedTransaction(getSigner, transaction, onSent) {
   onSent(tx.hash);
   const receipt = await waitForReceipt(tx);
   if (!receipt || receipt.status !== 1) {
-    throw Object.assign(new Error("The transaction failed on chain."), {
+    throw Object.assign(new Error("txFailed"), {
       code: "CALL_EXCEPTION",
+      i18nKey: "txFailed",
     });
   }
   return tx.hash;

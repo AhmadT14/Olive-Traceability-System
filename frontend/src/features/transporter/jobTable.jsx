@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { Box } from "@mui/material";
 import Badge from "../../components/Badge";
 import BatchLink from "../../components/BatchLink";
@@ -12,10 +13,6 @@ import {
   releasePath,
   reservePath,
 } from "./jobs";
-import { TEXT } from "./strings";
-
-const T = TEXT.myJobs;
-const C = T.columns;
 
 const STATUS_TONE = {
   available: "warning",
@@ -31,17 +28,21 @@ function status(j) {
   if (ranOut(j)) {
     return (
       <Badge tone="warning" dot>
-        {T.expired}
+        {t("transporter.myJobs.expired")}
       </Badge>
     );
   }
   return (
     <>
       <Badge tone={STATUS_TONE[j.status]} dot>
-        {TEXT.status[j.status] || j.status}
+        {t(`transporter.status.${j.status}`) || j.status}
       </Badge>
       {j.status === "reserved" && j.reservedUntil && (
-        <Dim>{T.until(formatDeadline(j.reservedUntil))}</Dim>
+        <Dim>
+          {t("transporter.myJobs.until", {
+            time: formatDeadline(j.reservedUntil),
+          })}
+        </Dim>
       )}
     </>
   );
@@ -54,20 +55,31 @@ function action(j) {
     </Button>
   );
   // Until the backend puts it back on the board (within a minute).
-  if (ranOut(j)) return button("/transporter/jobs", T.reserveAgain, "secondary");
+  if (ranOut(j))
+    return button(
+      "/transporter/jobs",
+      t("transporter.myJobs.reserveAgain"),
+      "secondary",
+    );
   if (j.status === "available") {
-    return button(reservePath(j.batchId), T.reserve);
+    return button(reservePath(j.batchId), t("transporter.myJobs.reserve"));
   }
   if (j.status === "reserved") {
     return (
       <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}>
-        {button(releasePath(j.batchId), T.release, "secondary")}
-        {button(claimPath(j.batchId), T.pickUp)}
+        {button(
+          releasePath(j.batchId),
+          t("transporter.myJobs.release"),
+          "secondary",
+        )}
+        {button(claimPath(j.batchId), t("transporter.myJobs.pickUp"))}
       </Box>
     );
   }
-  if (j.status === "claimed") return button(deliverPath(j.batchId), T.deliver);
-  if (j.status === "handover_pending") return <Dim>{T.waitingReceiver}</Dim>;
+  if (j.status === "claimed")
+    return button(deliverPath(j.batchId), t("transporter.myJobs.deliver"));
+  if (j.status === "handover_pending")
+    return <Dim>{t("transporter.myJobs.waitingReceiver")}</Dim>;
   return null;
 }
 
@@ -75,21 +87,53 @@ function action(j) {
 export const jobColumns = {
   batch: {
     key: "batchId",
-    label: C.batchId,
+    get label() {
+      return t("transporter.myJobs.columns.batchId");
+    },
     render: (j) => <BatchLink batchId={j.batchId} />,
   },
   product: {
     key: "product",
-    label: C.product,
+    get label() {
+      return t("transporter.myJobs.columns.product");
+    },
     render: (j) => productLabel(j.stage),
   },
-  from: { key: "from", label: C.from, render: (j) => partyName(j.source) },
-  to: { key: "to", label: C.to, render: (j) => partyName(j.destination) },
-  status: { key: "status", label: C.status, render: status },
+  from: {
+    key: "from",
+    get label() {
+      return t("transporter.myJobs.columns.from");
+    },
+    render: (j) => partyName(j.source),
+  },
+  to: {
+    key: "to",
+    get label() {
+      return t("transporter.myJobs.columns.to");
+    },
+    render: (j) => partyName(j.destination),
+  },
+  status: {
+    key: "status",
+    get label() {
+      return t("transporter.myJobs.columns.status");
+    },
+    render: status,
+  },
   listed: {
     key: "listed",
-    label: C.listed,
+    get label() {
+      return t("transporter.myJobs.columns.listed");
+    },
     render: (j) => formatDay(j.createdAt),
   },
-  action: { key: "action", label: "", hidden: "Actions", align: "right", render: action },
+  action: {
+    key: "action",
+    label: "",
+    get hidden() {
+      return t("app.actions");
+    },
+    align: "right",
+    render: action,
+  },
 };

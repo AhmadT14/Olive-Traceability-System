@@ -7,13 +7,13 @@ import {
 import FileDrop from "../../components/FileDrop";
 import FileRow from "../../components/FileRow";
 import { Labeled } from "../../components/form";
-import { CERTIFICATE_TEXT } from "./strings";
+import { useTexts } from "../../i18n/useTexts";
 
 const PDF = "application/pdf";
 // The PDF licence certificate. Uploads the file at once (POST /attachments)
 // and gives { name, sha256 } through onChange, or null when removed.
-// `onBusy(true)` while uploading, so the form can wait. `text` replaces the
-// English words, and `errorText` translates a server message.
+// `onBusy(true)` while uploading, so the form can wait. The texts follow the
+// page's language; `text` replaces them.
 export default function CertificateField({
   id,
   label,
@@ -23,9 +23,10 @@ export default function CertificateField({
   onChange,
   onBusy = () => {},
   disabled = false,
-  text: T = CERTIFICATE_TEXT,
-  errorText = (message) => message,
+  text,
 }) {
+  const texts = useTexts();
+  const T = text || texts("certificate");
   const [uploading, setUploading] = useState("");
   const [problem, setProblem] = useState("");
 
@@ -39,7 +40,7 @@ export default function CertificateField({
       const stored = await uploadAttachment(file);
       onChange({ name: file.name, sha256: stored.sha256 });
     } catch (err) {
-      setProblem(err.status === 415 ? T.notPdf : errorText(readableError(err).message));
+      setProblem(err.status === 415 ? T.notPdf : readableError(err).message);
     } finally {
       setUploading("");
       onBusy(false);

@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import {
   Table as MuiTable,
   TableBody,
@@ -14,7 +15,7 @@ import { srOnly } from "../../lib/srOnly";
 export default function Table({
   columns,
   rows,
-  emptyText = "Nothing to show yet.",
+  emptyText = t("app.nothingYet"),
 }) {
   return (
     // Focusable so a wide table can be scrolled with the arrow keys.

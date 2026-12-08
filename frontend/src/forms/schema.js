@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MESSAGES } from "./messages";
+import { currentMessages } from "./messages";
 
 // Zod schemas from lists of form fields: [{ name, type, required, positive,
 // max }]. Form values are strings, as typed; buildRecord and buildProfile
@@ -29,8 +29,9 @@ function problemOf(field, value, m) {
 const asText = (value) =>
   value === null || value === undefined ? "" : String(value);
 
-// `messages` replaces the English texts.
-export function fieldsSchema(fields, messages = MESSAGES) {
+// `messages` replaces the texts of the page's language, which are otherwise
+// read when a value is checked.
+export function fieldsSchema(fields, messages) {
   return z.object(
     Object.fromEntries(
       fields.map((field) => [
@@ -41,7 +42,11 @@ export function fieldsSchema(fields, messages = MESSAGES) {
             .string()
             .trim()
             .superRefine((value, ctx) => {
-              const message = problemOf(field, value, messages);
+              const message = problemOf(
+                field,
+                value,
+                messages || currentMessages(),
+              );
               if (message) ctx.addIssue({ code: "custom", message });
             }),
         ),

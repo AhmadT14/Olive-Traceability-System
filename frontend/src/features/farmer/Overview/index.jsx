@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import { useState } from "react";
 import { Box } from "@mui/material";
 import { getFarmerBatches } from "../../../api";
@@ -19,25 +20,23 @@ import { formatDay } from "../../../utils/format";
 import { perKey, perMonth } from "../../../utils/stats";
 import StatusCell from "../../facility/StatusCell";
 import OverviewPage from "../../overview/OverviewPage";
-import { TEXT as OVERVIEW } from "../../overview/strings";
 import { kindsOf } from "../../pending/kinds";
 import { listerReleasePath } from "../../reservation/paths";
-import { TEXT as RESERVATION } from "../../reservation/strings";
-import { TEXT } from "../strings";
 import { viewBatches } from "./batchList";
-
-const T = TEXT.overview;
-const C = T.columns;
 
 const COLUMNS = [
   {
     key: "batchId",
-    label: C.batchId,
+    get label() {
+      return t("farmer.overview.columns.batchId");
+    },
     render: (b) => <BatchLink batchId={b.batchId} />,
   },
   {
     key: "harvest",
-    label: C.harvest,
+    get label() {
+      return t("farmer.overview.columns.harvest");
+    },
     render: (b) => (
       <>
         {formatDay(b.harvestDate)}
@@ -47,22 +46,30 @@ const COLUMNS = [
   },
   {
     key: "stage",
-    label: C.stage,
+    get label() {
+      return t("farmer.overview.columns.stage");
+    },
     render: (b) => <StageBadge stage={b.stage} />,
   },
   {
     key: "status",
-    label: C.status,
+    get label() {
+      return t("farmer.overview.columns.status");
+    },
     render: (b) => <StatusCell batch={b} />,
   },
   {
     key: "heldBy",
-    label: C.heldBy,
+    get label() {
+      return t("farmer.overview.columns.heldBy");
+    },
     render: (b) => <ParticipantName address={b.custodian} />,
   },
   {
     key: "quantity",
-    label: C.quantity,
+    get label() {
+      return t("farmer.overview.columns.quantity");
+    },
     align: "right",
     render: (b) =>
       b.quantity == null ? "" : Number(b.quantity).toLocaleString(),
@@ -72,7 +79,9 @@ const COLUMNS = [
     // give the job back to the board.
     key: "action",
     label: "",
-    hidden: "Actions",
+    get hidden() {
+      return t("app.actions");
+    },
     align: "right",
     render: (b) =>
       b.stage === "Farm" &&
@@ -82,7 +91,7 @@ const COLUMNS = [
           variant="secondary"
           to={listerReleasePath("farmer", b.batchId)}
         >
-          {RESERVATION.link}
+          {t("reservation.link")}
         </Button>
       ),
   },
@@ -94,7 +103,7 @@ function BatchTable({ batches }) {
   const shown = viewBatches(batches, { status, sort });
   const pages = usePages(shown, `${status}|${sort}`);
   const chips = [
-    { value: "", label: T.all, count: batches.length },
+    { value: "", label: t("farmer.overview.all"), count: batches.length },
     ...Object.entries(STATUS).map(([value, { label }]) => ({
       value,
       label,
@@ -104,12 +113,12 @@ function BatchTable({ batches }) {
 
   return (
     <Card
-      title={T.table}
+      title={t("farmer.overview.table")}
       count={batches.length}
       flush
       action={
         <FilterChips
-          label={C.status}
+          label={t("farmer.overview.columns.status")}
           options={chips}
           value={status}
           onChange={setStatus}
@@ -120,10 +129,12 @@ function BatchTable({ batches }) {
         <Box sx={{ width: 260, maxWidth: "100%", p: 2.5 }}>
           <SelectInput
             id="sort-batches"
-            label={T.sort}
+            label={t("farmer.overview.sort")}
             value={sort}
             onChange={setSort}
-            options={Object.entries(T.sorts).map(([value, label]) => ({
+            options={Object.entries(
+              t("farmer.overview.sorts", { returnObjects: true }),
+            ).map(([value, label]) => ({
               value,
               label,
             }))}
@@ -133,7 +144,11 @@ function BatchTable({ batches }) {
       <Table
         columns={COLUMNS}
         rows={pages.rows.map((b) => ({ ...b, id: b.batchId }))}
-        emptyText={batches.length > 0 ? T.noMatch : T.empty}
+        emptyText={
+          batches.length > 0
+            ? t("farmer.overview.noMatch")
+            : t("farmer.overview.empty")
+        }
       />
       <Pager list={pages} />
     </Card>
@@ -152,35 +167,44 @@ export default function FarmerOverview() {
 
   return (
     <OverviewPage
-      title={T.title}
+      title={t("farmer.overview.title")}
       load={load}
-      action={<Button to="/farmer/batches/new">{T.create}</Button>}
+      action={
+        <Button to="/farmer/batches/new">{t("farmer.overview.create")}</Button>
+      }
       notice={<PendingNotice kinds={kindsOf("farmer")} />}
       stats={[
-        { label: T.total, value: batches.length },
-        { label: T.waiting, value: waiting, tone: "warning" },
-        { label: T.onTheWay, value: atFarm.length - waiting },
+        { label: t("farmer.overview.total"), value: batches.length },
         {
-          label: T.atMill,
+          label: t("farmer.overview.waiting"),
+          value: waiting,
+          tone: "warning",
+        },
+        {
+          label: t("farmer.overview.onTheWay"),
+          value: atFarm.length - waiting,
+        },
+        {
+          label: t("farmer.overview.atMill"),
           value: batches.length - atFarm.length,
           tone: "success",
         },
       ]}
       charts={[
         {
-          title: OVERVIEW.farmer.perMonth,
+          title: t("overview.farmer.perMonth"),
           data: perMonth(batches, (b) => b.createdAt),
-          unit: OVERVIEW.batchUnit,
+          unit: t("overview.batchUnit", { returnObjects: true }),
         },
         {
-          title: OVERVIEW.farmer.perStage,
+          title: t("overview.farmer.perStage"),
           data: perKey(
             batches,
             (b) => b.stage,
-            Object.keys(OVERVIEW.stages),
-            (s) => OVERVIEW.stages[s],
+            Object.keys(t("overview.stages", { returnObjects: true })),
+            (s) => t(`overview.stages.${s}`),
           ),
-          unit: OVERVIEW.batchUnit,
+          unit: t("overview.batchUnit", { returnObjects: true }),
           horizontal: true,
         },
       ]}

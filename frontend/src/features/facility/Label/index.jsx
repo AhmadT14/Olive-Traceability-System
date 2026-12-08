@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import { Box } from "@mui/material";
 import { useParams, useSearchParams } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
@@ -6,9 +7,6 @@ import Button from "../../../components/Button";
 import { srOnly } from "../../../lib/srOnly";
 import { FONT_MONO } from "../../../theme/fonts";
 import { inboxPath, traceUrl } from "../flow";
-import { TEXT } from "../strings";
-
-const T = TEXT.label;
 
 // Black on white, whatever the color mode: this goes on paper.
 function OneLabel({ batchId }) {
@@ -33,8 +31,13 @@ function OneLabel({ batchId }) {
       }}
     >
       <Brand to={null} size={16} ink />
-      <QRCodeSVG value={url} size={220} marginSize={2} title={T.scan} />
-      <Box sx={{ fontSize: 14 }}>{T.scan}</Box>
+      <QRCodeSVG
+        value={url}
+        size={220}
+        marginSize={2}
+        title={t("facility.label.scan")}
+      />
+      <Box sx={{ fontSize: 14 }}>{t("facility.label.scan")}</Box>
       <Box sx={{ fontFamily: FONT_MONO, fontSize: 22, fontWeight: 500 }}>
         {batchId}
       </Box>
@@ -71,14 +74,14 @@ export default function Label({ role }) {
         sx={{ display: "flex", gap: 1, "@media print": { display: "none" } }}
       >
         <Button variant="secondary" to={back}>
-          {T.back}
+          {t("facility.label.back")}
         </Button>
         <Button onClick={() => window.print()} disabled={ids.length === 0}>
-          {T.print}
+          {t("facility.label.print")}
         </Button>
       </Box>
-      <h1 style={srOnly}>{T.title}</h1>
-      {ids.length === 0 && <p>{T.none}</p>}
+      <h1 style={srOnly}>{t("facility.label.title")}</h1>
+      {ids.length === 0 && <p>{t("facility.label.none")}</p>}
       <Box
         sx={{
           display: "flex",

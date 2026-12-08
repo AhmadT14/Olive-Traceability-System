@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useState } from "react";
 import { Box, IconButton, Tooltip } from "@mui/material";
 import { Check, Copy } from "lucide-react";
@@ -9,8 +10,8 @@ import { shortAddress } from "../../utils/format";
 export default function AddressChip({
   address,
   name,
-  copyText = "Copy",
-  copiedText = "Copied",
+  copyText = t("copy"),
+  copiedText = t("copied"),
 }) {
   const [copied, setCopied] = useState(false);
   if (!address) return null;

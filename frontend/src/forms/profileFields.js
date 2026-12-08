@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { fieldsSchema, schemaErrors } from "./schema";
 
 // Profile fields and their checks, shared by Settings, the signup form and
@@ -5,71 +6,74 @@ import { fieldsSchema, schemaErrors } from "./schema";
 // (API.md "Profile details keys"): the five shared ones and every `details`
 // key of the role, the name keys included. Capacities are numbers above 0.
 
-const text = (name, label, max) => ({ name, label, type: "text", max });
-const area = (name, label) => ({ name, label, type: "textarea", max: 5000 });
-const amount = (name, label) => ({
+// The label is read when shown (i18n/locales `profileFields.<name>`), so it
+// follows the language. Every profile field is required.
+const field = (name, type, extra = {}) => ({
   name,
-  label,
-  type: "number",
-  positive: true,
+  type,
+  required: true,
+  ...extra,
+  get label() {
+    return t(`profileFields.${name}`);
+  },
 });
-
-const required = (fields) => fields.map((f) => ({ ...f, required: true }));
+const text = (name, max) => field(name, "text", { max });
+const area = (name) => field(name, "textarea", { max: 5000 });
+const amount = (name) => field(name, "number", { positive: true });
 
 // `address` is the postal address.
-export const PROFILE_BASE = required([
-  text("name", "Name", 255),
-  text("location", "Location", 255),
-  { name: "contactPhone", label: "Phone", type: "tel", max: 64 },
-  { name: "email", label: "Email", type: "email", max: 255 },
-  text("address", "Postal address", 5000),
-]);
+export const PROFILE_BASE = [
+  text("name", 255),
+  text("location", 255),
+  field("contactPhone", "tel", { max: 64 }),
+  field("email", "email", { max: 255 }),
+  text("address", 5000),
+];
 
 // Required by the backend even for a facility that has none, so the hint says
 // what to write then. The licence is a separate PDF.
-const CERTIFICATIONS = {
-  ...area("certificationDetails", "Quality certifications"),
-  hint: "For example organic or ISO 22000. If you have none, write None.",
-};
+const CERTIFICATIONS = Object.defineProperty(
+  area("certificationDetails"),
+  "hint",
+  { enumerable: true, get: () => t("record.certificationsHint") },
+);
 
 // Role details with the camelCase keys from API.md.
 const DETAILS = {
-  FARMER: [text("farmName", "Farm name", 255), CERTIFICATIONS],
+  FARMER: [text("farmName", 255), CERTIFICATIONS],
   TRANSPORTER: [
-    text("companyName", "Company name", 255),
-    area("vehicleDetails", "Vehicles"),
-    area("licenseDetails", "Transport license"),
+    text("companyName", 255),
+    area("vehicleDetails"),
+    area("licenseDetails"),
   ],
   MILL: [
-    text("facilityName", "Facility name", 255),
-    amount("processingCapacity", "Processing capacity"),
+    text("facilityName", 255),
+    amount("processingCapacity"),
     CERTIFICATIONS,
   ],
   STORAGE: [
-    text("facilityName", "Facility name", 255),
-    amount("storageCapacity", "Storage capacity"),
-    area("storageConditions", "Storage conditions"),
+    text("facilityName", 255),
+    amount("storageCapacity"),
+    area("storageConditions"),
     CERTIFICATIONS,
   ],
   EXPORTER: [
-    text("companyName", "Company name", 255),
-    area("exportLicenseDetails", "Export license"),
-    area("destinationMarkets", "Destination markets"),
+    text("companyName", 255),
+    area("exportLicenseDetails"),
+    area("destinationMarkets"),
   ],
   IMPORTER: [
-    text("businessName", "Business name", 255),
-    area("importLicenseDetails", "Import license"),
-    area("distributionDetails", "Distribution"),
+    text("businessName", 255),
+    area("importLicenseDetails"),
+    area("distributionDetails"),
   ],
   RETAILER: [
-    text("businessName", "Business name", 255),
-    area("retailLicenseDetails", "Retail license"),
-    text("businessType", "Business type", 128),
+    text("businessName", 255),
+    area("retailLicenseDetails"),
+    text("businessType", 128),
   ],
 };
-export const PROFILE_DETAILS = Object.fromEntries(
-  Object.entries(DETAILS).map(([role, fields]) => [role, required(fields)]),
-);
+export const PROFILE_DETAILS = DETAILS;
 
 const fieldsOf = (roles) =>
   roles.flatMap((role) => PROFILE_DETAILS[role] || []);

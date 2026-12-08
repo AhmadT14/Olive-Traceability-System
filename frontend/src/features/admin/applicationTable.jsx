@@ -1,32 +1,47 @@
+import { t } from "../../i18n";
 import Button from "../../components/Button";
 import WalletName from "../../components/WalletName";
 import { roleLabel } from "../../auth/roles";
 import { formatDay } from "../../utils/format";
-import { TEXT } from "../signup/strings";
 import ApplicationStatus from "./ApplicationStatus";
 import { reviewPath } from "./paths";
-
-const T = TEXT.admin;
-const C = T.columns;
 
 // Columns of the applications, on their own page and on the overview.
 export const applicationColumns = [
   {
     key: "name",
-    label: C.name,
+    get label() {
+      return t("applications.admin.columns.name");
+    },
     render: (a) => <WalletName address={a.address} name={a.profile.name} />,
   },
-  { key: "role", label: C.role, render: (a) => roleLabel(a.role) },
-  { key: "sent", label: C.sent, render: (a) => formatDay(a.createdAt) },
+  {
+    key: "role",
+    get label() {
+      return t("applications.admin.columns.role");
+    },
+    render: (a) => roleLabel(a.role),
+  },
+  {
+    key: "sent",
+    get label() {
+      return t("applications.admin.columns.sent");
+    },
+    render: (a) => formatDay(a.createdAt),
+  },
   {
     key: "status",
-    label: C.status,
+    get label() {
+      return t("applications.admin.columns.status");
+    },
     render: (a) => <ApplicationStatus status={a.status} />,
   },
   {
     key: "actions",
     label: "",
-    hidden: "Actions",
+    get hidden() {
+      return t("app.actions");
+    },
     align: "right",
     render: (a) => (
       <Button
@@ -34,7 +49,9 @@ export const applicationColumns = [
         variant={a.status === "pending" ? "primary" : "secondary"}
         to={reviewPath(a.id)}
       >
-        {a.status === "pending" ? T.review : T.open}
+        {a.status === "pending"
+          ? t("applications.admin.review")
+          : t("applications.admin.open")}
       </Button>
     ),
   },

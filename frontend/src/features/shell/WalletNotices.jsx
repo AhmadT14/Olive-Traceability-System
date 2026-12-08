@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { CHAIN_ID } from "../../api";
 import Button from "../../components/Button";
 import Notice from "../../components/Notice";
@@ -19,12 +20,14 @@ export default function WalletNotices() {
               size="small"
               onClick={() => wallet.switchChain()}
             >
-              Switch network
+              {t("walletNotice.switchNetwork")}
             </Button>
           }
         >
-          MetaMask is on the wrong network (chain {wallet.chainId}). Switch to
-          chain {CHAIN_ID} before you send any transaction.
+          {t("walletNotice.wrongNetwork", {
+            chain: wallet.chainId,
+            expected: CHAIN_ID,
+          })}
         </Notice>
       )}
       {away && (
@@ -37,17 +40,16 @@ export default function WalletNotices() {
               onClick={() => wallet.connect()}
               disabled={wallet.connecting}
             >
-              Connect wallet
+              {t("walletNotice.connect")}
             </Button>
           }
         >
-          MetaMask is not connected to this site. You are still signed in, but
-          you need to connect it again before you send any transaction.
+          {t("walletNotice.notConnected")}
         </Notice>
       )}
       {wallet.error && (
         <Notice tone="danger" role="alert">
-          {wallet.error}
+          {t(`errors.${wallet.error}`)}
         </Notice>
       )}
     </>

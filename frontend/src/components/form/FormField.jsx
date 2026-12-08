@@ -1,5 +1,7 @@
 import { useController } from "react-hook-form";
+import { unitLabel } from "../../forms/fields";
 import { isNumeric } from "../../forms/schema";
+import { t } from "../../i18n";
 import SelectInput from "./SelectInput";
 import TextInput from "./TextInput";
 
@@ -36,7 +38,7 @@ export default function FormField({
     return (
       <SelectInput
         options={field.options}
-        placeholder={field.placeholder ?? "Choose"}
+        placeholder={field.placeholder ?? t("app.choose")}
         {...common}
       />
     );
@@ -45,7 +47,7 @@ export default function FormField({
   return (
     <TextInput
       type={numeric ? "number" : field.type}
-      unit={field.unit}
+      unit={unitLabel(field.unit)}
       inputProps={
         numeric
           ? { min: 0, step: field.type === "integer" ? 1 : "any" }

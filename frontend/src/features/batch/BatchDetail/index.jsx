@@ -1,3 +1,5 @@
+import { formatMinutes } from "../../../utils/format";
+import { t } from "../../../i18n";
 import { Box } from "@mui/material";
 import { useParams } from "react-router-dom";
 import { getBatchChain, getBatchHistory, verifyBatch } from "../../../api";
@@ -20,13 +22,18 @@ import { Loading, EmptyState, ErrorMessage } from "../../../components/State";
 import { fileChecksOf } from "../../../utils/fileChecks";
 import { isZeroAddress, shortSha } from "../../../utils/format";
 import { reasonLabel } from "../../admin/delayReasons";
-import { TEXT as ADMIN } from "../../admin/strings";
 import StatusCell from "../../facility/StatusCell";
-import { TEXT } from "../strings";
-
-const T = TEXT.detail;
-const BACK = { to: "/batches", label: T.back };
-const TONES = { verified: "success", mismatch: "danger", incomplete: "warning" };
+const BACK = {
+  to: "/batches",
+  get label() {
+    return t("batch.detail.back");
+  },
+};
+const TONES = {
+  verified: "success",
+  mismatch: "danger",
+  incomplete: "warning",
+};
 const FILE_STATUS = {
   verified: ["success", "Matches"],
   mismatch: ["danger", "Changed"],
@@ -41,8 +48,10 @@ function IntegrityNotice({ verification }) {
   return (
     <Notice tone={TONES[status] || "warning"}>
       {status === "mismatch"
-        ? T.integrity.mismatch([...new Set(changed)].join(", ") || "a file")
-        : T.integrity[status] || status}
+        ? t("batch.detail.integrity.mismatch", {
+            steps: [...new Set(changed)].join(", ") || "a file",
+          })
+        : t(`batch.detail.integrity.${status}`) || status}
     </Notice>
   );
 }
@@ -50,20 +59,31 @@ function IntegrityNotice({ verification }) {
 const DELAY_COLUMNS = [
   {
     key: "leg",
-    label: T.delayColumns.leg,
+    get label() {
+      return t("batch.detail.delayColumns.leg");
+    },
     render: (d) => <ParticipantName address={d.target} />,
   },
   {
     key: "reason",
-    label: T.delayColumns.reason,
+    get label() {
+      return t("batch.detail.delayColumns.reason");
+    },
     render: (d) => <Badge tone="warning">{reasonLabel(d.reason)}</Badge>,
   },
-  { key: "where", label: T.delayColumns.where },
+  {
+    key: "where",
+    get label() {
+      return t("batch.detail.delayColumns.where");
+    },
+  },
   {
     key: "minutes",
-    label: T.delayColumns.delay,
+    get label() {
+      return t("batch.detail.delayColumns.delay");
+    },
     align: "right",
-    render: (d) => ADMIN.delays.minutes(d.minutes),
+    render: (d) => formatMinutes(d.minutes),
   },
 ];
 
@@ -82,18 +102,29 @@ function delaysOf(events) {
 const FILE_COLUMNS = [
   {
     key: "file",
-    label: T.fileColumns.file,
+    get label() {
+      return t("batch.detail.fileColumns.file");
+    },
     render: (f) => <FileLink file={f} />,
   },
-  { key: "step", label: T.fileColumns.step },
+  {
+    key: "step",
+    get label() {
+      return t("batch.detail.fileColumns.step");
+    },
+  },
   {
     key: "sha",
-    label: T.fileColumns.sha,
+    get label() {
+      return t("batch.detail.fileColumns.sha");
+    },
     render: (f) => `SHA-256 ${shortSha(String(f.sha256))}`,
   },
   {
     key: "status",
-    label: T.fileColumns.result,
+    get label() {
+      return t("batch.detail.fileColumns.result");
+    },
     render: (f) =>
       FILE_STATUS[f.status] && (
         <Badge tone={FILE_STATUS[f.status][0]} dot>
@@ -121,32 +152,44 @@ function filesOf(events, verification) {
 function StatusNow({ batch }) {
   return (
     <Card
-      title={T.statusNow}
+      title={t("batch.detail.statusNow")}
       action={
         <Button
           variant="secondary"
           size="small"
           to={`/trace/${encodeURIComponent(batch.batchId)}`}
         >
-          {T.publicPage}
+          {t("batch.detail.publicPage")}
         </Button>
       }
     >
       <KvList
         rows={[
-          { label: T.product, value: batch.stage === "Farm" ? T.olives : T.oil },
-          { label: T.stage, value: <StageBadge stage={batch.stage} /> },
-          { label: T.status, value: <StatusCell batch={batch} /> },
           {
-            label: T.heldBy,
+            label: t("batch.detail.product"),
+            value:
+              batch.stage === "Farm"
+                ? t("batch.detail.olives")
+                : t("batch.detail.oil"),
+          },
+          {
+            label: t("batch.detail.stage"),
+            value: <StageBadge stage={batch.stage} />,
+          },
+          {
+            label: t("batch.detail.status"),
+            value: <StatusCell batch={batch} />,
+          },
+          {
+            label: t("batch.detail.heldBy"),
             value: <ParticipantName address={batch.custodian} />,
           },
           !isZeroAddress(batch.destination) && {
-            label: T.goingTo,
+            label: t("batch.detail.goingTo"),
             value: <ParticipantName address={batch.destination} />,
           },
           !isZeroAddress(batch.pendingTarget) && {
-            label: T.waitingFor,
+            label: t("batch.detail.waitingFor"),
             value: <ParticipantName address={batch.pendingTarget} />,
           },
         ]}
@@ -175,7 +218,7 @@ export default function BatchDetail() {
 
   return (
     <Page
-      eyebrow={TEXT.general}
+      eyebrow={t("batch.general")}
       title={batchId}
       back={BACK}
       actions={
@@ -187,39 +230,54 @@ export default function BatchDetail() {
             verify.reload();
           }}
         >
-          {TEXT.refresh}
+          {t("batch.refresh")}
         </RefreshButton>
       }
     >
-      {chain.loading && !chain.data && <Loading text={T.loading} />}
+      {chain.loading && !chain.data && (
+        <Loading text={t("batch.detail.loading")} />
+      )}
       <ErrorMessage error={chain.error} onRetry={chain.reload} />
 
       {chain.data && (
         <>
           {verify.data && <IntegrityNotice verification={verify.data} />}
-          {verify.loading && !verify.data && <Loading text={T.checking} />}
+          {verify.loading && !verify.data && (
+            <Loading text={t("batch.detail.checking")} />
+          )}
           <ErrorMessage error={verify.error} onRetry={verify.reload} />
           <StatusNow batch={chain.data} />
           <QuantityWarnings warnings={verify.data && verify.data.warnings} />
-          <Card title={T.timeline} count={events.length || undefined}>
+          <Card
+            title={t("batch.detail.timeline")}
+            count={events.length || undefined}
+          >
             {history.loading && !history.data && <Loading />}
             <ErrorMessage error={history.error} onRetry={history.reload} />
             {history.data &&
               (events.length > 0 ? (
                 <Timeline events={events} verification={verify.data} />
               ) : (
-                <EmptyState>{T.noEvents}</EmptyState>
+                <EmptyState>{t("batch.detail.noEvents")}</EmptyState>
               ))}
           </Card>
           {(delays.length > 0 || files.length > 0) && (
             <Box sx={{ display: "grid", gap: 2 }}>
               {delays.length > 0 && (
-                <Card title={T.delays} count={delays.length} flush>
+                <Card
+                  title={t("batch.detail.delays")}
+                  count={delays.length}
+                  flush
+                >
                   <Table columns={DELAY_COLUMNS} rows={delays} />
                 </Card>
               )}
               {files.length > 0 && (
-                <Card title={T.files} count={files.length} flush>
+                <Card
+                  title={t("batch.detail.files")}
+                  count={files.length}
+                  flush
+                >
                   <Table columns={FILE_COLUMNS} rows={files} />
                 </Card>
               )}

@@ -1,12 +1,20 @@
-// The six chain stages in order, with the names shown to users.
+import { t } from "../../i18n";
+
+// The six chain stages in order. The name shown to users is read when shown,
+// so it follows the language.
 export const STAGES = [
-  { key: "Farm", label: "Farm" },
-  { key: "Mill", label: "Olive mill" },
-  { key: "Storage", label: "Storage" },
-  { key: "Exporter", label: "Exporter" },
-  { key: "Importer", label: "Importer" },
-  { key: "Retailer", label: "Retailer" },
-];
+  "Farm",
+  "Mill",
+  "Storage",
+  "Exporter",
+  "Importer",
+  "Retailer",
+].map((key) => ({
+  key,
+  get label() {
+    return t(`stageNames.${key}`);
+  },
+}));
 
 export const stageLabel = (key) =>
-  STAGES.find((s) => s.key === key)?.label || key;
+  STAGES.some((s) => s.key === key) ? t(`stageNames.${key}`) : key;

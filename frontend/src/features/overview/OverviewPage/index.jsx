@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import { Stack } from "@mui/material";
 import { useAuth } from "../../../auth/useAuth";
 import { useParticipant } from "../../../hooks/useParticipant";
@@ -6,12 +7,12 @@ import StatTiles from "../../../components/StatTiles";
 import { Loading, ErrorMessage } from "../../../components/State";
 import ChartGrid from "../ChartGrid";
 import Opening from "../Opening";
-import { TEXT } from "../strings";
 
 function greeting(name) {
   const hour = new Date().getHours();
   const part = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
-  return name ? `Good ${part}, ${name}` : `Good ${part}`;
+  const text = t(`app.greeting.${part}`);
+  return name ? t("app.greeting.withName", { greeting: text, name }) : text;
 }
 
 // Shared layout of the role Overview pages: greeting, key numbers, charts,
@@ -30,7 +31,7 @@ export default function OverviewPage({
   const me = useParticipant(session.address);
   const name =
     (me.data && me.data.name) ||
-    (session.activeRole === "admin" ? "Admin" : "");
+    (session.activeRole === "admin" ? t("account.admin") : "");
   return (
     <Stack spacing={3}>
       <Opening
@@ -39,14 +40,14 @@ export default function OverviewPage({
         actions={
           <>
             <RefreshButton loading={load.loading} onClick={load.reload}>
-              {TEXT.refresh}
+              {t("overview.refresh")}
             </RefreshButton>
             {action}
           </>
         }
       />
       {notice}
-      {load.loading && !load.data && <Loading text={TEXT.loading} />}
+      {load.loading && !load.data && <Loading text={t("overview.loading")} />}
       <ErrorMessage error={load.error} onRetry={load.reload} />
       {load.data && (
         <>

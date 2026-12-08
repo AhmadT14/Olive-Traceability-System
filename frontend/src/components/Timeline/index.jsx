@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useState } from "react";
 import { Box, Button, Typography } from "@mui/material";
 import AttachmentList from "../AttachmentList";
@@ -23,7 +24,7 @@ function Details({ details, checks }) {
           aria-expanded={open}
           sx={{ mt: 0.5, ml: -0.625, px: 0.625, py: 0 }}
         >
-          {open ? "Hide the record" : "Show the record"}
+          {open ? t("timeline.hide") : t("timeline.show")}
         </Button>
       )}
       {open && (
@@ -42,7 +43,10 @@ function Details({ details, checks }) {
         >
           {rows.map((row) => (
             <div key={row.name}>
-              <Box component="dt" sx={{ fontSize: 13, color: "text.secondary" }}>
+              <Box
+                component="dt"
+                sx={{ fontSize: 13, color: "text.secondary" }}
+              >
                 {row.label}
               </Box>
               <Box
@@ -126,7 +130,7 @@ export default function Timeline({ events, verification }) {
                 {event.details ? (
                   integrity && <IntegrityBadge status={integrity} />
                 ) : (
-                  <Badge>No details saved</Badge>
+                  <Badge>{t("timeline.noDetails")}</Badge>
                 )}
               </Box>
               <Typography
@@ -136,12 +140,13 @@ export default function Timeline({ events, verification }) {
               >
                 {info.actor && event.args[info.actor] && (
                   <>
-                    By <ParticipantName address={event.args[info.actor]} />
+                    {t("timeline.by")}{" "}
+                    <ParticipantName address={event.args[info.actor]} />
                   </>
                 )}
                 {info.target && event.args[info.target] && (
                   <>
-                    {" to "}
+                    {` ${t("timeline.to")} `}
                     <ParticipantName address={event.args[info.target]} />
                   </>
                 )}
@@ -152,8 +157,9 @@ export default function Timeline({ events, verification }) {
                 sx={{ color: "text.secondary" }}
               >
                 {event.details &&
-                  `Saved ${formatDate(event.details.recordedAt)} · `}
-                block {event.blockNumber} · <TxLink hash={event.txHash} />
+                  `${t("timeline.saved", { date: formatDate(event.details.recordedAt) })} · `}
+                {t("timeline.block", { number: event.blockNumber })} ·{" "}
+                <TxLink hash={event.txHash} />
               </Typography>
               {event.details && (
                 <Details details={event.details} checks={filesByTx.get(tx)} />

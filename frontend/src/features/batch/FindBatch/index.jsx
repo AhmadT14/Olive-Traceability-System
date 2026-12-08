@@ -1,14 +1,14 @@
+import { t } from "../../../i18n";
 import Button from "../../../components/Button";
 import Page from "../../../components/Page";
 import BatchSearch from "../BatchSearch";
-import { TEXT } from "../strings";
-
-const T = TEXT.find;
 
 const OPEN = {
   key: "open",
   label: "",
-  hidden: "Actions",
+  get hidden() {
+    return t("app.actions");
+  },
   align: "right",
   render: (b) => (
     <Button
@@ -16,15 +16,19 @@ const OPEN = {
       variant="secondary"
       to={`/batches/${encodeURIComponent(b.batchId)}`}
     >
-      {T.open}
+      {t("batch.find.open")}
     </Button>
   ),
 };
 
 export default function FindBatch() {
   return (
-    <Page eyebrow={TEXT.general} title={T.title} intro={T.intro}>
-      <BatchSearch title={T.table} extraColumns={[OPEN]} />
+    <Page
+      eyebrow={t("batch.general")}
+      title={t("batch.find.title")}
+      intro={t("batch.find.intro")}
+    >
+      <BatchSearch title={t("batch.find.table")} extraColumns={[OPEN]} />
     </Page>
   );
 }

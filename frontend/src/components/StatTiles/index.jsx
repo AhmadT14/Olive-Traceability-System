@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { Box, Paper } from "@mui/material";
 import { Link } from "react-router-dom";
 import { FONT_MONO } from "../../theme/fonts";
@@ -41,7 +42,7 @@ function Value({ value }) {
 // Key numbers in one strip, in full rows on a narrow screen. Each item is { label, value, to?, tone? }; `to`
 // links the cell to the page that lists those items. A null value shows
 // `missing`. The tone only colors a number above 0.
-export default function StatTiles({ items, missing = "Not available" }) {
+export default function StatTiles({ items, missing = t("app.notAvailable") }) {
   return (
     <Paper variant="outlined" sx={{ overflow: "hidden" }}>
       <FilledGrid

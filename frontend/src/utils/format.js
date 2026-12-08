@@ -1,3 +1,5 @@
+import i18n, { dateLocale } from "../i18n";
+
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 
 export function shortAddress(address) {
@@ -15,7 +17,7 @@ export function isZeroAddress(address) {
 
 // Date only, in the reader's own locale unless one is given, for example
 // "Oct 5, 2026".
-export function formatDay(value, locale) {
+export function formatDay(value, locale = dateLocale()) {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
@@ -31,7 +33,7 @@ export function formatDeadline(value) {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
-  return date.toLocaleString(undefined, {
+  return date.toLocaleString(dateLocale(), {
     month: "short",
     day: "numeric",
     hour: "2-digit",
@@ -48,5 +50,16 @@ export function formatDate(value) {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
-  return date.toLocaleString();
+  return date.toLocaleString(dateLocale());
+}
+
+// A delay in minutes as "45 min" or "1 h 10 min", in the page's language.
+export function formatMinutes(minutes) {
+  const n = Math.round(minutes);
+  if (n < 60) return i18n.t("admin.delays.minutes", { n });
+  const h = Math.floor(n / 60);
+  const m = n % 60;
+  return m
+    ? i18n.t("admin.delays.hoursMinutes", { h, m })
+    : i18n.t("admin.delays.hours", { h });
 }

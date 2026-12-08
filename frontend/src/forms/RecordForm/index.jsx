@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, FormProvider, useForm, useWatch } from "react-hook-form";
@@ -38,7 +39,7 @@ export default function RecordForm({
   submit,
   working,
   disabled = false,
-  note = "You sign the transaction in MetaMask.",
+  note = t("record.note"),
 }) {
   const [uploading, setUploading] = useState(false);
   const schema = useMemo(() => recordSchema(fields), [fields]);

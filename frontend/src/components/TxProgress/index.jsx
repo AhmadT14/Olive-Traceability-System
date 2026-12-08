@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useEffect, useState } from "react";
 import { Box, Stack, Typography } from "@mui/material";
 import { TX_STEPS } from "../../wallet/useTxFlow";
@@ -34,15 +35,7 @@ function SlowMining() {
     return () => clearTimeout(timer);
   }, []);
   if (!slow) return null;
-  return (
-    <Notice>
-      The transaction is taking longer than expected. Do not send it again,
-      because it can still go through. Open MetaMask to check it. If MetaMask
-      keeps showing it as pending, the network may be busy or the fee too low.
-      Use Speed up in MetaMask to send it with a higher fee, or Cancel to drop
-      it. This page updates once it is mined.
-    </Notice>
-  );
+  return <Notice>{t("tx.slow")}</Notice>;
 }
 
 // Progress of a useTxFlow run, with the retry button for a failed save.
@@ -91,7 +84,7 @@ export default function TxProgress({ flow }) {
       </Box>
       {flow.txHash && (
         <Typography variant="body2" sx={{ color: "text.secondary" }}>
-          Transaction <TxLink hash={flow.txHash} />
+          {t("tx.transaction")} <TxLink hash={flow.txHash} />
         </Typography>
       )}
       {flow.step === "mining" && <SlowMining key={flow.txHash} />}
@@ -104,21 +97,21 @@ export default function TxProgress({ flow }) {
         <Notice
           action={
             <Button onClick={flow.retrySave} disabled={flow.busy} size="small">
-              Retry saving details
+              {t("tx.retry")}
             </Button>
           }
         >
-          The transaction
           {flow.pending.payload.batchId
-            ? ` for batch ${flow.pending.payload.batchId}`
-            : ""}{" "}
-          is already on chain. Only its details still need saving, so you will
-          not be asked to sign again.
+            ? t("tx.pendingBatch", { batchId: flow.pending.payload.batchId })
+            : t("tx.pending")}
         </Notice>
       )}
       {flow.step === "done" && (
-        <Typography role="status" sx={{ fontWeight: 600, color: "success.main" }}>
-          Saved on chain and in the database.
+        <Typography
+          role="status"
+          sx={{ fontWeight: 600, color: "success.main" }}
+        >
+          {t("tx.saved")}
         </Typography>
       )}
     </Stack>

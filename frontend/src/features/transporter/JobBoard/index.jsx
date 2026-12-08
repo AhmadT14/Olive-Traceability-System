@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import { Box, Paper, Typography } from "@mui/material";
 import { getMyProfile, getTransporterJobs } from "../../../api";
 import { useLoad } from "../../../hooks/useLoad";
@@ -19,14 +20,17 @@ import {
   RESERVE_KEY,
   reservePath,
 } from "../jobs";
-import { TEXT } from "../strings";
-
-const T = TEXT.board;
-const J = TEXT.job;
 
 function Stop({ label, name }) {
   return (
-    <Box sx={{ px: 2, py: 1.5, borderRadius: "10px", bgcolor: "background.default" }}>
+    <Box
+      sx={{
+        px: 2,
+        py: 1.5,
+        borderRadius: "10px",
+        bgcolor: "background.default",
+      }}
+    >
       <Typography sx={{ fontSize: 13, color: "text.secondary" }}>
         {label}
       </Typography>
@@ -61,7 +65,7 @@ function JobCard({ job, unavailable }) {
             variant="body2"
             sx={{ ml: "auto", color: "text.secondary" }}
           >
-            {J.listed} {formatDay(job.createdAt)}
+            {t("transporter.job.listed")} {formatDay(job.createdAt)}
           </Typography>
         )}
       </Box>
@@ -76,7 +80,7 @@ function JobCard({ job, unavailable }) {
           gap: 1.25,
         }}
       >
-        <Stop label={J.from} name={partyName(job.source)} />
+        <Stop label={t("transporter.job.from")} name={partyName(job.source)} />
         <Box
           component="span"
           aria-hidden
@@ -87,7 +91,10 @@ function JobCard({ job, unavailable }) {
         >
           →
         </Box>
-        <Stop label={J.to} name={partyName(job.destination)} />
+        <Stop
+          label={t("transporter.job.to")}
+          name={partyName(job.destination)}
+        />
       </Box>
       <Box
         sx={{
@@ -104,15 +111,17 @@ function JobCard({ job, unavailable }) {
           sx={{ flex: "1 1 16rem", color: "text.secondary" }}
         >
           {notes.length > 0
-            ? `${J.senderNotes}: ${notes
+            ? `${t("transporter.job.senderNotes")}: ${notes
                 .map((r) => `${r.label}: ${r.value}`)
                 .join(" · ")}`
-            : J.noSenderNotes}
+            : t("transporter.job.noSenderNotes")}
         </Typography>
         {unavailable ? (
-          <Button disabled>{T.reserve}</Button>
+          <Button disabled>{t("transporter.board.reserve")}</Button>
         ) : (
-          <Button to={reservePath(job.batchId)}>{T.reserve}</Button>
+          <Button to={reservePath(job.batchId)}>
+            {t("transporter.board.reserve")}
+          </Button>
         )}
       </Box>
     </Paper>
@@ -130,12 +139,12 @@ export default function JobBoard() {
 
   return (
     <Page
-      eyebrow={TEXT.role}
-      title={T.title}
-      intro={T.intro}
+      eyebrow={t("transporter.role")}
+      title={t("transporter.board.title")}
+      intro={t("transporter.board.intro")}
       actions={
         <RefreshButton loading={jobs.loading} onClick={jobs.reload}>
-          {TEXT.refresh}
+          {t("transporter.refresh")}
         </RefreshButton>
       }
     >
@@ -144,19 +153,21 @@ export default function JobBoard() {
         <Notice
           action={
             <Button variant="secondary" size="small" to="/settings">
-              {T.toSettings}
+              {t("transporter.board.toSettings")}
             </Button>
           }
         >
-          {T.unavailable}
+          {t("transporter.board.unavailable")}
         </Notice>
       )}
-      {jobs.loading && !jobs.data && <Loading text={T.loading} />}
+      {jobs.loading && !jobs.data && (
+        <Loading text={t("transporter.board.loading")} />
+      )}
       <ErrorMessage error={jobs.error} onRetry={jobs.reload} />
       {jobs.data && (
-        <Card title={T.open} count={list.length}>
+        <Card title={t("transporter.board.open")} count={list.length}>
           {list.length === 0 ? (
-            <EmptyState>{T.empty}</EmptyState>
+            <EmptyState>{t("transporter.board.empty")}</EmptyState>
           ) : (
             <Box sx={{ display: "grid", gap: 2 }}>
               {list.map((job) => (

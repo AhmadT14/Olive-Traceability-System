@@ -1,4 +1,4 @@
-import { TEXT as FARMER } from "../farmer/strings";
+import { t } from "../../i18n";
 import { FACILITIES } from "../facility/config";
 import { pendingKinds as facilityKinds } from "../facility/flow";
 import { PENDING_KINDS as TRANSPORTER } from "../transporter/jobs";
@@ -14,7 +14,7 @@ export function kindsOf(role) {
     return [
       {
         key: "farmer-create-batch",
-        text: FARMER.create.pending,
+        text: (batchId) => t("farmer.create.pending", { batchId }),
         path: () => "/farmer/batches/new",
       },
       listerPendingKind("farmer"),

@@ -1,5 +1,4 @@
-import { TEXT } from "./strings";
-import { TEXT as SIGNUP } from "../signup/strings";
+import { t } from "../../i18n";
 
 const query = (address) => `?address=${encodeURIComponent(address)}`;
 
@@ -23,17 +22,18 @@ export const APPROVE_KEY = "admin-approve";
 export const ADMIN_PENDING = [
   {
     key: REGISTER_KEY,
-    text: () => TEXT.register.pending,
+    text: () => t("admin.register.pending"),
     path: () => "/admin/participants/new",
   },
   {
     key: REVOKE_KEY,
-    text: () => TEXT.revoke.pending,
+    text: () => t("admin.revoke.pending"),
     path: (id, payload) => revokePath(payload.address),
   },
   {
     key: APPROVE_KEY,
-    text: (id, payload) => SIGNUP.review.pending(payload.name),
+    text: (id, payload) =>
+      t("applications.review.pending", { name: payload.name }),
     path: (id, payload) => reviewPath(payload.id),
   },
 ];

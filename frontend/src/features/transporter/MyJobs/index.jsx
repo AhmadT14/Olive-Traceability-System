@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import {
   getCompletedTransporterJobs,
   getMyTransporterJobs,
@@ -11,9 +12,6 @@ import Table from "../../../components/Table";
 import { Loading, ErrorMessage } from "../../../components/State";
 import { PENDING_KINDS } from "../jobs";
 import { jobColumns as C } from "../jobTable";
-import { TEXT } from "../strings";
-
-const T = TEXT.myJobs;
 const ACTIVE = [C.batch, C.product, C.from, C.to, C.status, C.action];
 const COMPLETED = [C.batch, C.product, C.from, C.to, C.listed];
 
@@ -21,7 +19,9 @@ function Jobs({ title, load, columns, emptyText }) {
   const jobs = load.data && load.data.jobs;
   return (
     <>
-      {load.loading && !jobs && <Loading text={T.loading} />}
+      {load.loading && !jobs && (
+        <Loading text={t("transporter.myJobs.loading")} />
+      )}
       <ErrorMessage error={load.error} onRetry={load.reload} />
       {jobs && (
         <Card title={title} count={jobs.length} flush>
@@ -38,8 +38,8 @@ export default function MyJobs() {
 
   return (
     <Page
-      eyebrow={TEXT.role}
-      title={T.title}
+      eyebrow={t("transporter.role")}
+      title={t("transporter.myJobs.title")}
       actions={
         <RefreshButton
           loading={active.loading || done.loading}
@@ -48,22 +48,22 @@ export default function MyJobs() {
             done.reload();
           }}
         >
-          {TEXT.refresh}
+          {t("transporter.refresh")}
         </RefreshButton>
       }
     >
       <PendingNotice kinds={PENDING_KINDS} />
       <Jobs
-        title={T.active}
+        title={t("transporter.myJobs.active")}
         load={active}
         columns={ACTIVE}
-        emptyText={T.activeEmpty}
+        emptyText={t("transporter.myJobs.activeEmpty")}
       />
       <Jobs
-        title={T.completed}
+        title={t("transporter.myJobs.completed")}
         load={done}
         columns={COMPLETED}
-        emptyText={T.completedEmpty}
+        emptyText={t("transporter.myJobs.completedEmpty")}
       />
     </Page>
   );

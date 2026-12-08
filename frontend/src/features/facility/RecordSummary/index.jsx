@@ -1,9 +1,9 @@
+import { t } from "../../../i18n";
 import { Typography } from "@mui/material";
 import { describeRecord } from "../../../forms/fields";
 import AttachmentList from "../../../components/AttachmentList";
 import Card from "../../../components/Card";
 import KvList from "../../../components/KvList";
-import { TEXT } from "../strings";
 
 // The saved details of one history event, or a short note when the step has
 // no saved details. `first` is a KvList row above them.
@@ -16,7 +16,7 @@ export default function RecordSummary({ title, event, first }) {
       <KvList rows={[first, ...rows]} />
       {rows.length === 0 && !files && (
         <Typography variant="body2" sx={{ color: "text.secondary" }}>
-          {TEXT.records.none}
+          {t("facility.records.none")}
         </Typography>
       )}
       <AttachmentList files={files} />

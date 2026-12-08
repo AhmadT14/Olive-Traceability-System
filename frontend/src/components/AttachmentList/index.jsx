@@ -1,20 +1,18 @@
+import { useTexts } from "../../i18n/useTexts";
 import { Box, Typography } from "@mui/material";
 import Badge from "../Badge";
 import FileLink from "../FileLink";
 import { shortSha } from "../../utils/format";
 
-const ENGLISH = {
-  title: "Attached file",
-  missingFile: "not available",
-  status: { verified: "Matches", mismatch: "Changed", missing: "Missing" },
-};
 const TONE = { verified: "success", mismatch: "danger", missing: "warning" };
 
 // The files of one record ({ name, sha256 } from `details.values.attachments`)
 // as download links. `checks` maps sha256 to the /verify status of the file;
-// `text` replaces the English words.
-export default function AttachmentList({ files, checks, text = ENGLISH }) {
+// The words follow the page's language; `text` replaces them.
+export default function AttachmentList({ files, checks, text }) {
+  const texts = useTexts();
   if (!Array.isArray(files) || files.length === 0) return null;
+  const words = text || texts("files");
   return (
     <Box
       component="ul"
@@ -43,13 +41,13 @@ export default function AttachmentList({ files, checks, text = ENGLISH }) {
           >
             <span>
               <Box component="span" sx={{ color: "text.secondary" }}>
-                {text.title}:{" "}
+                {words.title}:{" "}
               </Box>
-              <FileLink file={f} missing={text.missingFile} />
+              <FileLink file={f} missing={words.missingFile} />
             </span>
             {status && (
               <Badge tone={TONE[status] || "neutral"}>
-                {text.status[status] || status}
+                {words.status[status] || status}
               </Badge>
             )}
             <Typography

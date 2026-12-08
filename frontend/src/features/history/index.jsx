@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useState } from "react";
 import {
   getCompletedTransporterJobs,
@@ -23,10 +24,6 @@ import { Loading, ErrorMessage } from "../../components/State";
 import { SearchInput } from "../../components/form";
 import { formatDay } from "../../utils/format";
 import { partyName } from "../transporter/jobs";
-import { TEXT } from "../batch/strings";
-
-const T = TEXT.history;
-const C = TEXT.columns;
 
 // Each role's own past steps as [{ id, batchId, step, date }].
 const STEPS = {
@@ -34,25 +31,30 @@ const STEPS = {
     (await getFarmerBatches()).batches.map((b) => ({
       id: b.batchId,
       batchId: b.batchId,
-      step: T.steps.farmer,
+      step: t("batch.history.steps.farmer"),
       date: b.createdAt,
     })),
   transporter: async () =>
     (await getCompletedTransporterJobs()).jobs.map((j) => ({
       id: j.id,
       batchId: j.batchId,
-      step: T.steps.transporter(partyName(j.destination)),
+      step: t("batch.history.steps.transporter", {
+        name: partyName(j.destination),
+      }),
       date: j.createdAt,
     })),
   facility: async (role) => {
     // The mill receives olives in kilograms; the others oil in litres.
-    const unit = role === "mill" ? "kg" : "L";
+    const unit = t(`units.${role === "mill" ? "kg" : "L"}`);
     return (await getReceivedBatches()).batches.map((b) => ({
       id: b.txHash,
       batchId: b.batchId,
-      step: T.steps.facility(
-        b.quantityReceived ? `${b.quantityReceived} ${unit}` : "",
-      ),
+      step:
+        b.quantityReceived != null && b.quantityReceived !== ""
+          ? t("batch.history.steps.facility", {
+              quantity: `${b.quantityReceived} ${unit}`,
+            })
+          : t("batch.history.steps.facilityNoQuantity"),
       date: b.receivedAt,
     }));
   },
@@ -94,7 +96,7 @@ export default function History({ role }) {
   const columns = [
     {
       key: "batch",
-      label: C.batch,
+      label: t("batch.columns.batch"),
       render: (r) => (
         <>
           <BatchLink batchId={r.batchId} />
@@ -108,27 +110,35 @@ export default function History({ role }) {
         </>
       ),
     },
-    { key: "step", label: C.step },
-    { key: "date", label: C.date, render: (r) => formatDay(r.date) },
+    { key: "step", label: t("batch.columns.step") },
+    {
+      key: "date",
+      label: t("batch.columns.date"),
+      render: (r) => formatDay(r.date),
+    },
     {
       key: "now",
-      label: C.now,
+      label: t("batch.columns.now"),
       render: (r) =>
-        r.batch ? <StageBadge stage={r.batch.stage} /> : T.unknown,
+        r.batch ? (
+          <StageBadge stage={r.batch.stage} />
+        ) : (
+          t("batch.history.unknown")
+        ),
     },
     {
       key: "status",
-      label: C.status,
+      label: t("batch.columns.status"),
       render: (r) => r.batch && <StatusBadge status={r.batch.status} />,
     },
     {
       key: "integrity",
-      label: C.integrity,
+      label: t("batch.columns.integrity"),
       render: (r) =>
         checks.map.has(r.batchId) ? (
           <IntegrityBadge status={checks.map.get(r.batchId)} />
         ) : (
-          checks.loading && `${TEXT.integrity.checking}...`
+          checks.loading && `${t("batch.integrity.checking")}...`
         ),
     },
   ];
@@ -136,25 +146,27 @@ export default function History({ role }) {
   return (
     <Page
       eyebrow={ROLE_LABELS[role]}
-      title={T.title}
-      intro={T.intro[kind]}
+      title={t("batch.history.title")}
+      intro={t(`batch.history.intro.${kind}`)}
       actions={
         <RefreshButton loading={load.loading} onClick={load.reload}>
-          {TEXT.refresh}
+          {t("batch.refresh")}
         </RefreshButton>
       }
     >
-      {load.loading && !load.data && <Loading text={T.loading} />}
+      {load.loading && !load.data && (
+        <Loading text={t("batch.history.loading")} />
+      )}
       <ErrorMessage error={load.error} onRetry={load.reload} />
       {load.data && (
         <Card
-          title={T.table}
+          title={t("batch.history.table")}
           count={all.length}
           flush
           action={
             <SearchInput
               id="history-search"
-              label={T.search}
+              label={t("batch.history.search")}
               value={query}
               onChange={setQuery}
             />
@@ -163,7 +175,9 @@ export default function History({ role }) {
           <Table
             columns={columns}
             rows={pages.rows}
-            emptyText={all.length ? T.noMatch : T.empty}
+            emptyText={
+              all.length ? t("batch.history.noMatch") : t("batch.history.empty")
+            }
           />
           <Pager list={pages} />
         </Card>

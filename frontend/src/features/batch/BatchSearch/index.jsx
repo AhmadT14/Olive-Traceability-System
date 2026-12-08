@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import { useState } from "react";
 import { Box } from "@mui/material";
 import { searchBatches } from "../../../api";
@@ -21,21 +22,21 @@ import Table from "../../../components/Table";
 import { Loading, ErrorMessage } from "../../../components/State";
 import { FormGrid, SelectInput, TextInput } from "../../../components/form";
 import { formatDay } from "../../../utils/format";
-import { TEXT } from "../strings";
-
-const T = TEXT.find;
-const C = TEXT.columns;
 const EMPTY = { query: "", stage: "", harvestFrom: "", harvestTo: "" };
 
 const COLUMNS = [
   {
     key: "batch",
-    label: C.batch,
+    get label() {
+      return t("batch.columns.batch");
+    },
     render: (b) => <BatchLink batchId={b.batchId} />,
   },
   {
     key: "farm",
-    label: C.farm,
+    get label() {
+      return t("batch.columns.farm");
+    },
     render: (b) => (
       <>
         <AddressChip address={b.farmer.address} name={b.farmer.name} />
@@ -45,12 +46,16 @@ const COLUMNS = [
   },
   {
     key: "harvest",
-    label: C.harvest,
+    get label() {
+      return t("batch.columns.harvest");
+    },
     render: (b) => formatDay(b.harvestDate),
   },
   {
     key: "quantity",
-    label: C.quantity,
+    get label() {
+      return t("batch.columns.quantity");
+    },
     align: "right",
     render: (b) =>
       b.quantity === null || b.quantity === ""
@@ -59,29 +64,33 @@ const COLUMNS = [
   },
   {
     key: "stage",
-    label: C.stage,
+    get label() {
+      return t("batch.columns.stage");
+    },
     render: (b) => <StageBadge stage={b.stage} />,
   },
   {
     key: "status",
-    label: C.status,
+    get label() {
+      return t("batch.columns.status");
+    },
     render: (b) => <StatusBadge status={b.status} />,
   },
 ];
-
-const I = TEXT.integrity;
 
 function IntegrityChips({ batches, map, value, onChange }) {
   const count = (status) =>
     batches.filter((b) => map.get(b.batchId) === status).length;
   return (
     <FilterChips
-      label={C.integrity}
+      label={t("batch.columns.integrity")}
       value={value}
       onChange={onChange}
       options={[
-        { value: "", label: I.all, count: batches.length },
-        ...Object.entries(I.statuses).map(([status, label]) => ({
+        { value: "", label: t("batch.integrity.all"), count: batches.length },
+        ...Object.entries(
+          t("batch.integrity.statuses", { returnObjects: true }),
+        ).map(([status, label]) => ({
           value: status,
           label,
           count: count(status),
@@ -122,12 +131,12 @@ export default function BatchSearch({ title, extraColumns = [], integrity }) {
       ? [
           {
             key: "integrity",
-            label: C.integrity,
+            label: t("batch.columns.integrity"),
             render: (b) =>
               checks.map.has(b.batchId) ? (
                 <IntegrityBadge status={checks.map.get(b.batchId)} />
               ) : (
-                checks.loading && `${I.checking}...`
+                checks.loading && `${t("batch.integrity.checking")}...`
               ),
           },
         ]
@@ -157,27 +166,27 @@ export default function BatchSearch({ title, extraColumns = [], integrity }) {
       <Box sx={{ display: "grid", gap: 2, p: 2.5 }}>
         <FormGrid min={200}>
           <TextInput
-            label={T.search}
-            hint={T.searchHint}
+            label={t("batch.find.search")}
+            hint={t("batch.find.searchHint")}
             type="search"
             inputProps={{ maxLength: 100 }}
             {...bind("query")}
           />
           <SelectInput
-            label={T.stage}
+            label={t("batch.find.stage")}
             options={STAGES.map((s) => ({ value: s.key, label: s.label }))}
-            placeholder={T.anyStage}
+            placeholder={t("batch.find.anyStage")}
             {...bind("stage")}
           />
           <TextInput
-            label={T.harvestFrom}
+            label={t("batch.find.harvestFrom")}
             type="date"
-            error={badRange ? T.badRange : undefined}
+            error={badRange ? t("batch.find.badRange") : undefined}
             inputProps={{ max: filters.harvestTo || undefined }}
             {...bind("harvestFrom")}
           />
           <TextInput
-            label={T.harvestTo}
+            label={t("batch.find.harvestTo")}
             type="date"
             inputProps={{ min: filters.harvestFrom || undefined }}
             {...bind("harvestTo")}
@@ -190,11 +199,11 @@ export default function BatchSearch({ title, extraColumns = [], integrity }) {
               size="small"
               onClick={() => setFilters(EMPTY)}
             >
-              {T.clear}
+              {t("batch.find.clear")}
             </Button>
           </div>
         )}
-        {load.loading && !found && <Loading text={T.loading} />}
+        {load.loading && !found && <Loading text={t("batch.find.loading")} />}
         <ErrorMessage error={load.error} onRetry={load.reload} />
         <ErrorMessage error={checks.error} onRetry={checks.reload} />
         {found && found.length === 0 && query && (
@@ -206,11 +215,11 @@ export default function BatchSearch({ title, extraColumns = [], integrity }) {
                 size="small"
                 to={`/batches/${encodeURIComponent(query)}`}
               >
-                {T.openExact}
+                {t("batch.find.openExact")}
               </Button>
             }
           >
-            {T.exact(query)}
+            {t("batch.find.exact", { id: query })}
           </Notice>
         )}
       </Box>
@@ -219,7 +228,11 @@ export default function BatchSearch({ title, extraColumns = [], integrity }) {
           <Table
             columns={columns}
             rows={pages.rows.map((b) => ({ ...b, id: b.batchId }))}
-            emptyText={filtered || wanted ? T.noMatch : T.empty}
+            emptyText={
+              filtered || wanted
+                ? t("batch.find.noMatch")
+                : t("batch.find.empty")
+            }
           />
           <Pager list={pages} />
         </>

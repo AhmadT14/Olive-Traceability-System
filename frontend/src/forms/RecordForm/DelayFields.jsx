@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useState } from "react";
 import { Box, Checkbox, FormControlLabel } from "@mui/material";
 import { useFormContext } from "react-hook-form";
@@ -35,7 +36,7 @@ export default function DelayFields({ fields, disabled }) {
         control={
           <Checkbox checked={open} onChange={toggle} disabled={disabled} />
         }
-        label="The trip was delayed (checkpoint, road closure or other)"
+        label={t("record.delayed")}
       />
       {open && (
         <Box sx={{ pb: 1.5 }}>

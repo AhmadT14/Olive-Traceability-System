@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import { useState } from "react";
 import { Box } from "@mui/material";
 import { getAdminParticipants } from "../../../api";
@@ -17,49 +18,63 @@ import { Loading, ErrorMessage } from "../../../components/State";
 import { SearchInput } from "../../../components/form";
 import { participantPath, registerPath, revokePath } from "../paths";
 import { matchesParticipant } from "../search";
-import { TEXT } from "../strings";
-
-const T = TEXT.directory;
-const C = T.columns;
 
 const COLUMNS = [
   {
     key: "name",
-    label: C.name,
+    get label() {
+      return t("admin.directory.columns.name");
+    },
     render: (p) => (
       <WalletName
         address={p.address}
-        name={p.name || T.noName}
+        name={p.name || t("admin.directory.noName")}
         to={participantPath(p.address)}
       />
     ),
   },
-  { key: "location", label: C.location, render: (p) => p.location || "" },
+  {
+    key: "location",
+    get label() {
+      return t("admin.directory.columns.location");
+    },
+    render: (p) => p.location || "",
+  },
   {
     key: "roles",
-    label: C.roles,
-    render: (p) => <RoleBadges roles={p.roles} none={T.noRoles} />,
+    get label() {
+      return t("admin.directory.columns.roles");
+    },
+    render: (p) => (
+      <RoleBadges roles={p.roles} none={t("admin.directory.noRoles")} />
+    ),
   },
   {
     key: "availability",
-    label: C.availability,
+    get label() {
+      return t("admin.directory.columns.availability");
+    },
     render: (p) => <Availability value={p.availability} />,
   },
   {
     key: "licence",
-    label: C.licence,
+    get label() {
+      return t("admin.directory.columns.licence");
+    },
     render: (p) =>
       p.licenseCertificate ? <FileLink file={p.licenseCertificate} /> : "",
   },
   {
     key: "actions",
     label: "",
-    hidden: "Actions",
+    get hidden() {
+      return t("app.actions");
+    },
     align: "right",
     render: (p) => (
       <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}>
         <Button size="small" variant="secondary" to={registerPath(p.address)}>
-          {T.addRole}
+          {t("admin.directory.addRole")}
         </Button>
         {p.roles.length > 0 && (
           <Button
@@ -67,7 +82,7 @@ const COLUMNS = [
             variant="dangerOutline"
             to={revokePath(p.address)}
           >
-            {T.revokeAny}
+            {t("admin.directory.revokeAny")}
           </Button>
         )}
       </Box>
@@ -87,29 +102,33 @@ export default function Participants() {
 
   return (
     <Page
-      eyebrow={TEXT.role}
-      title={T.title}
-      intro={T.intro}
+      eyebrow={t("admin.role")}
+      title={t("admin.directory.title")}
+      intro={t("admin.directory.intro")}
       actions={
         <>
           <RefreshButton loading={load.loading} onClick={load.reload}>
-            {T.refresh}
+            {t("admin.directory.refresh")}
           </RefreshButton>
-          <Button to="/admin/participants/new">{T.register}</Button>
+          <Button to="/admin/participants/new">
+            {t("admin.directory.register")}
+          </Button>
         </>
       }
     >
-      {load.loading && !load.data && <Loading text={T.loading} />}
+      {load.loading && !load.data && (
+        <Loading text={t("admin.directory.loading")} />
+      )}
       <ErrorMessage error={load.error} onRetry={load.reload} />
       {load.data && (
         <Card
-          title={T.table}
+          title={t("admin.directory.table")}
           count={all.length}
           flush
           action={
             <SearchInput
               id="participant-search"
-              label={T.search}
+              label={t("admin.directory.search")}
               value={query}
               onChange={setQuery}
             />
@@ -118,7 +137,11 @@ export default function Participants() {
           <Table
             columns={COLUMNS}
             rows={pages.rows.map((p) => ({ ...p, id: p.address }))}
-            emptyText={all.length ? T.noMatch : T.empty}
+            emptyText={
+              all.length
+                ? t("admin.directory.noMatch")
+                : t("admin.directory.empty")
+            }
           />
           <Pager list={pages} />
         </Card>

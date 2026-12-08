@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import { useParams } from "react-router-dom";
 import {
   getBatchChain,
@@ -20,7 +21,6 @@ import TxProgress from "../../../components/TxProgress";
 import { FormFooter } from "../../../components/form";
 import { Loading, ErrorMessage } from "../../../components/State";
 import { formatDeadline } from "../../../utils/format";
-import { TEXT as T } from "../strings";
 
 // The transporter releases by job id, the lister by batch id (it cannot see
 // the job). The payload keeps batchId so PendingNotice can point back here.
@@ -60,13 +60,13 @@ export default function ReleaseReservation({
 
   const pending = flow.pending;
   const pendingHere = pending && pending.payload.batchId === batchId;
-  const header = { eyebrow, title: T.title(batchId), back };
+  const header = { eyebrow, title: t("reservation.title", { batchId }), back };
 
   if (flow.step === "done") {
     return (
       <SuccessScreen
-        title={T.done.title}
-        text={T.done.intro(batchId)}
+        title={t("reservation.done.title")}
+        text={t("reservation.done.intro", { batchId })}
         actions={<Button to={back.to}>{back.label}</Button>}
       />
     );
@@ -84,10 +84,13 @@ export default function ReleaseReservation({
   const idle = !pendingHere && !flow.busy;
   const { chain, jobId } = load.data || {};
   let blocker = null;
-  if (chain && idle && chain.status !== "Reserved") blocker = T.notReserved;
-  else if (chain && idle && findJobId && !jobId) blocker = T.noJob;
+  if (chain && idle && chain.status !== "Reserved")
+    blocker = t("reservation.notReserved");
+  else if (chain && idle && findJobId && !jobId)
+    blocker = t("reservation.noJob");
 
-  if (load.loading && (!chain || blocker)) return <Loading text={T.loading} />;
+  if (load.loading && (!chain || blocker))
+    return <Loading text={t("reservation.loading")} />;
   if (!chain) {
     return <ErrorMessage error={load.error} onRetry={load.reload} />;
   }
@@ -100,26 +103,26 @@ export default function ReleaseReservation({
 
   const locked = flow.busy || Boolean(pending);
   return (
-    <Page {...header} intro={T.intro[mode]}>
+    <Page {...header} intro={t(`reservation.intro.${mode}`)}>
       <Card>
         {mode === "lister" && (
           <KvList
             rows={[
               {
-                label: T.reservedBy,
+                label: t("reservation.reservedBy"),
                 value: <ParticipantName address={chain.reservedBy} />,
               },
               chain.reservedUntil && {
-                label: T.reservedUntil,
+                label: t("reservation.reservedUntil"),
                 value: formatDeadline(chain.reservedUntil),
               },
             ]}
           />
         )}
         {!pending && (
-          <FormFooter note={T.note}>
+          <FormFooter note={t("reservation.note")}>
             <Button variant="danger" onClick={release} disabled={locked}>
-              {locked ? T.working : T.submit}
+              {locked ? t("reservation.working") : t("reservation.submit")}
             </Button>
           </FormFooter>
         )}

@@ -16,7 +16,7 @@ import Button from "../../../components/Button";
 import Card from "../../../components/Card";
 import Notice from "../../../components/Notice";
 import { FormFooter, FormGrid, SelectInput } from "../../../components/form";
-import { useErrorText, useTexts } from "../../../i18n/useTexts";
+import { useTexts } from "../../../i18n/useTexts";
 
 const EMPTY = profileValues(null);
 
@@ -25,7 +25,6 @@ const EMPTY = profileValues(null);
 export default function ApplyForm({ again = false, onSent }) {
   const { t } = useTranslation();
   const texts = useTexts();
-  const errorText = useErrorText();
   const [role, setRole] = useState("");
   const [licence, setLicence] = useState(null);
   const [uploading, setUploading] = useState(false);
@@ -116,11 +115,10 @@ export default function ApplyForm({ again = false, onSent }) {
           onBusy={setUploading}
           disabled={isSubmitting}
           text={texts("certificate")}
-          errorText={errorText}
         />
         {failure && (
           <Notice tone="danger" role="alert" sx={{ mt: 2 }}>
-            {errorText(failure.message)}
+            {failure.message}
           </Notice>
         )}
         <FormFooter note={t("apply.note")}>

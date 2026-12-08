@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import { useState } from "react";
 import { Box, Drawer, Link as MuiLink, Stack } from "@mui/material";
 import { Menu } from "lucide-react";
@@ -47,7 +48,7 @@ export default function AppShell() {
           "&:focus": { transform: "none" },
         }}
       >
-        Skip to content
+        {t("app.skip")}
       </MuiLink>
       <Box
         component="aside"
@@ -86,7 +87,7 @@ export default function AppShell() {
           startIcon={<Menu size={16} />}
           onClick={() => setMenuOn(pathname)}
         >
-          Menu
+          {t("app.menu")}
         </Button>
         <Brand to={ROLE_HOME[role]} size={15} />
         <ThemeToggle />

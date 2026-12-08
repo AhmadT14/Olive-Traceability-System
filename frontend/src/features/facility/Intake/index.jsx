@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import { useParams } from "react-router-dom";
 import { getBatchChain, getBatchHistory, prepareReceipt } from "../../../api";
 import { ROLE_LABELS } from "../../../auth/roles";
@@ -30,25 +31,25 @@ import {
   tracePath,
   traceUrl,
 } from "../flow";
-import { TEXT } from "../strings";
-
-const T = TEXT.intake;
 
 function Received({ role, batchId }) {
-  const D = TEXT.received;
-  const R = TEXT.roles[role];
   return (
     <SuccessScreen
-      title={D.title}
-      text={D.intro(batchId, R.next)}
+      title={t("facility.received.title")}
+      text={t("facility.received.intro", {
+        batchId,
+        next: t(`facility.roles.${role}.next`),
+      })}
       actions={
         <>
-          <Button to={listPath(role, batchId)}>{R.list}</Button>
+          <Button to={listPath(role, batchId)}>
+            {t(`facility.roles.${role}.list`)}
+          </Button>
           <Button variant="secondary" to={batchPath(batchId)}>
-            {D.openBatch}
+            {t("facility.received.openBatch")}
           </Button>
           <Button variant="secondary" to={inboxPath(role)}>
-            {D.toInbox}
+            {t("facility.received.toInbox")}
           </Button>
         </>
       }
@@ -58,28 +59,36 @@ function Received({ role, batchId }) {
 
 // The retailer is the last step: show the public page and its QR.
 function JourneyEnd({ role, batchId }) {
-  const D = TEXT.journeyEnd;
   const url = traceUrl(batchId);
   return (
     <SuccessScreen
-      title={D.title}
-      text={D.intro(batchId)}
+      title={t("facility.journeyEnd.title")}
+      text={t("facility.journeyEnd.intro", { batchId })}
       rows={[
-        { label: D.link, value: <AddressChip address={url} name={url} /> },
+        {
+          label: t("facility.journeyEnd.link"),
+          value: <AddressChip address={url} name={url} />,
+        },
       ]}
       actions={
         <>
-          <Button to={tracePath(batchId)}>{D.openPublic}</Button>
+          <Button to={tracePath(batchId)}>
+            {t("facility.journeyEnd.openPublic")}
+          </Button>
           <Button variant="secondary" to={batchPath(batchId)}>
-            {TEXT.received.openBatch}
+            {t("facility.received.openBatch")}
           </Button>
           <Button variant="secondary" to={`/${role}/inventory`}>
-            {D.toInventory}
+            {t("facility.journeyEnd.toInventory")}
           </Button>
         </>
       }
     >
-      <QrPreview role={role} batchId={batchId} hint={D.qrHint} />
+      <QrPreview
+        role={role}
+        batchId={batchId}
+        hint={t("facility.journeyEnd.qrHint")}
+      />
     </SuccessScreen>
   );
 }
@@ -87,7 +96,6 @@ function JourneyEnd({ role, batchId }) {
 // Confirm receipt of a batch a transporter handed over to this facility.
 export default function Intake({ role }) {
   const config = FACILITIES[role];
-  const R = TEXT.roles[role];
   const key = intakeKey(role);
   const { batchId } = useParams();
   const { session } = useAuth();
@@ -109,8 +117,8 @@ export default function Intake({ role }) {
   const pendingHere = pending && pending.payload.batchId === batchId;
   const header = {
     eyebrow: ROLE_LABELS[role],
-    title: T.title(batchId),
-    back: { to: inboxPath(role), label: T.toInbox },
+    title: t("facility.intake.title", { batchId }),
+    back: { to: inboxPath(role), label: t("facility.intake.toInbox") },
   };
 
   if (flow.step === "done") {
@@ -139,7 +147,7 @@ export default function Intake({ role }) {
   const open = waitingForMe || pendingHere || flow.busy;
 
   if (chain.loading && (!batch || !open))
-    return <Loading text={TEXT.loading} />;
+    return <Loading text={t("facility.loading")} />;
   if (!batch) {
     return <ErrorMessage error={chain.error} onRetry={chain.reload} />;
   }
@@ -154,9 +162,17 @@ export default function Intake({ role }) {
     return (
       <MessagePage
         {...header}
-        text={here ? T.alreadyHere : T.notForYou}
+        text={
+          here
+            ? t("facility.intake.alreadyHere")
+            : t("facility.intake.notForYou")
+        }
         actions={
-          canList && <Button to={listPath(role, batchId)}>{R.list}</Button>
+          canList && (
+            <Button to={listPath(role, batchId)}>
+              {t(`facility.roles.${role}.list`)}
+            </Button>
+          )
         }
       />
     );
@@ -168,35 +184,43 @@ export default function Intake({ role }) {
   const last = (...names) => events.filter((e) => names.includes(e.name)).pop();
 
   return (
-    <Page {...header} intro={T.intro(R.product, R.unit)}>
-      {history.loading && !history.data && <Loading text={TEXT.loading} />}
+    <Page
+      {...header}
+      intro={t("facility.intake.intro", {
+        product: t(`facility.roles.${role}.product`),
+        unit: t(`facility.roles.${role}.unit`),
+      })}
+    >
+      {history.loading && !history.data && (
+        <Loading text={t("facility.loading")} />
+      )}
       <ErrorMessage error={history.error} onRetry={history.reload} />
       {history.data && (
         <CardGrid>
           <RecordSummary
-            title={TEXT.records.sender[config.from]}
+            title={t(`facility.records.sender.${config.from}`)}
             event={last("BatchCreated", "BatchListed")}
           />
           <RecordSummary
-            title={TEXT.records.delivery}
+            title={t("facility.records.delivery")}
             event={last("HandoverInitiated")}
             first={{
-              label: T.broughtBy,
+              label: t("facility.intake.broughtBy"),
               value: <ParticipantName address={batch.custodian} />,
             }}
           />
         </CardGrid>
       )}
       <RecordForm
-        title={T.record}
+        title={t("facility.intake.record")}
         fields={RECORD_FIELDS[config.receipt]}
         flow={flow}
         kept={pendingHere ? keptValues(pending.payload) : undefined}
         // One payload object for both prepare and save.
         onRecord={(record) => flow.run({ batchId, ...record })}
         attachments={config.attachments}
-        submit={T.submit}
-        working={T.working}
+        submit={t("facility.intake.submit")}
+        working={t("facility.intake.working")}
       />
     </Page>
   );

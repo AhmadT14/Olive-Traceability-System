@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import { useState } from "react";
 import {
   getCompletedTransporterJobs,
@@ -16,17 +17,16 @@ import { perKey } from "../../../utils/stats";
 import { PENDING_KINDS } from "../../transporter/jobs";
 import { jobColumns as C } from "../../transporter/jobTable";
 import OverviewPage from "../OverviewPage";
-import { TEXT } from "../strings";
-
-const T = TEXT.transporter;
-const LEGS = Object.keys(T.legs);
+const LEGS = Object.keys(
+  t("overview.transporter.legs", { returnObjects: true }),
+);
 const COLUMNS = [C.batch, C.product, C.from, C.to, C.status, C.action];
 const byLeg = (jobs) =>
   perKey(
     jobs,
     (j) => j.stage,
     LEGS,
-    (s) => T.legs[s],
+    (s) => t(`overview.transporter.legs.${s}`),
   );
 
 async function loadJobs() {
@@ -49,15 +49,17 @@ function JobTable({ data }) {
   const pages = usePages(groups[filter], filter);
   return (
     <Card
-      title={T.table}
+      title={t("overview.transporter.table")}
       count={groups[""].length}
       flush
       action={
         <FilterChips
-          label={T.table}
+          label={t("overview.transporter.table")}
           value={filter}
           onChange={setFilter}
-          options={Object.entries(T.chips).map(([value, label]) => ({
+          options={Object.entries(
+            t("overview.transporter.chips", { returnObjects: true }),
+          ).map(([value, label]) => ({
             value,
             label,
             count: groups[value].length,
@@ -65,7 +67,11 @@ function JobTable({ data }) {
         />
       }
     >
-      <Table columns={COLUMNS} rows={pages.rows} emptyText={T.none} />
+      <Table
+        columns={COLUMNS}
+        rows={pages.rows}
+        emptyText={t("overview.transporter.none")}
+      />
       <Pager list={pages} />
     </Card>
   );
@@ -79,27 +85,39 @@ export default function TransporterOverview() {
 
   return (
     <OverviewPage
-      title={T.title}
+      title={t("overview.transporter.title")}
       load={load}
-      action={<Button to="/transporter/jobs">{T.board}</Button>}
+      action={
+        <Button to="/transporter/jobs">
+          {t("overview.transporter.board")}
+        </Button>
+      }
       notice={<PendingNotice kinds={PENDING_KINDS} />}
       stats={[
-        { label: T.open, value: data.open.length, to: "/transporter/jobs" },
         {
-          label: T.reserved,
+          label: t("overview.transporter.open"),
+          value: data.open.length,
+          to: "/transporter/jobs",
+        },
+        {
+          label: t("overview.transporter.reserved"),
           value: count("reserved"),
           to: active,
           tone: "warning",
         },
         {
-          label: T.carrying,
+          label: t("overview.transporter.carrying"),
           value: count("claimed"),
           to: active,
           tone: "warning",
         },
-        { label: T.handedOver, value: count("handover_pending"), to: active },
         {
-          label: T.completed,
+          label: t("overview.transporter.handedOver"),
+          value: count("handover_pending"),
+          to: active,
+        },
+        {
+          label: t("overview.transporter.completed"),
           value: data.completed.length,
           to: "/transporter/history",
           tone: "success",
@@ -107,15 +125,15 @@ export default function TransporterOverview() {
       ]}
       charts={[
         {
-          title: T.openByLeg,
+          title: t("overview.transporter.openByLeg"),
           data: byLeg(data.open),
-          unit: TEXT.jobUnit,
+          unit: t("overview.jobUnit", { returnObjects: true }),
           horizontal: true,
         },
         {
-          title: T.completedByLeg,
+          title: t("overview.transporter.completedByLeg"),
           data: byLeg(data.completed),
-          unit: TEXT.jobUnit,
+          unit: t("overview.jobUnit", { returnObjects: true }),
           horizontal: true,
         },
       ]}

@@ -1,24 +1,26 @@
+import { t } from "../../i18n";
+
+const event = (name, actor, target) => ({
+  actor,
+  ...(target && { target }),
+  get title() {
+    return t(`timelineEvents.${name}`);
+  },
+});
+
 // Contract events, with the args that name who acted and who receives next.
 export const EVENTS = {
-  BatchCreated: {
-    title: "Batch created",
-    actor: "farmer",
-    target: "destinationAddress",
-  },
-  BatchListed: {
-    title: "Listed for pickup",
-    actor: "custodian",
-    target: "destinationAddress",
-  },
-  BatchReserved: { title: "Reserved by transporter", actor: "transporter" },
-  ReservationReleased: { title: "Reservation released", actor: "releasedBy" },
-  BatchClaimed: { title: "Picked up by transporter", actor: "transporter" },
-  HandoverInitiated: {
-    title: "Delivered, waiting for confirmation",
-    actor: "currentCustodian",
-    target: "targetAddress",
-  },
-  ReceiptConfirmed: { title: "Receipt confirmed", actor: "newCustodian" },
+  BatchCreated: event("BatchCreated", "farmer", "destinationAddress"),
+  BatchListed: event("BatchListed", "custodian", "destinationAddress"),
+  BatchReserved: event("BatchReserved", "transporter"),
+  ReservationReleased: event("ReservationReleased", "releasedBy"),
+  BatchClaimed: event("BatchClaimed", "transporter"),
+  HandoverInitiated: event(
+    "HandoverInitiated",
+    "currentCustodian",
+    "targetAddress",
+  ),
+  ReceiptConfirmed: event("ReceiptConfirmed", "newCustodian"),
 };
 
 export const eventTitle = (name) => (EVENTS[name] ? EVENTS[name].title : name);

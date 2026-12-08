@@ -1,9 +1,10 @@
+import { t } from "../../i18n";
 import { Box, CircularProgress, Typography } from "@mui/material";
 import { readableError } from "../../api";
 import Button from "../Button";
 import Notice from "../Notice";
 
-export function Loading({ text = "Loading" }) {
+export function Loading({ text = t("app.loading") }) {
   return (
     <Box
       role="status"
@@ -32,7 +33,7 @@ export function EmptyState({ children }) {
 // Trying again cannot change these answers.
 const NO_RETRY = [401, 403, 404];
 
-export function ErrorMessage({ error, onRetry, retryText = "Try again" }) {
+export function ErrorMessage({ error, onRetry, retryText = t("tryAgain") }) {
   if (!error) return null;
   const { message } = readableError(error);
   const canRetry = onRetry && !NO_RETRY.includes(error.status);

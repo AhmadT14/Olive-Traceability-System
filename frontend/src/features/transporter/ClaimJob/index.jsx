@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import { useParams } from "react-router-dom";
 import {
   getBatchChain,
@@ -20,10 +21,12 @@ import SuccessScreen from "../../../components/SuccessScreen";
 import { Loading, ErrorMessage } from "../../../components/State";
 import JobSummary from "../JobSummary";
 import { CLAIM_KEY, deliverPath, pickupForm, PENDING_KINDS } from "../jobs";
-import { TEXT } from "../strings";
-
-const T = TEXT.claim;
-const BACK = { to: "/transporter/active", label: TEXT.myJobs.backToMyJobs };
+const BACK = {
+  to: "/transporter/active",
+  get label() {
+    return t("transporter.myJobs.backToMyJobs");
+  },
+};
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 
 // The caller's reserved job for this batch. If the reservation is on chain
@@ -64,25 +67,26 @@ function keptRecord(payload) {
 }
 
 function Claimed({ batchId, destination }) {
-  const D = TEXT.claimed;
   return (
     <SuccessScreen
-      title={D.title}
-      text={D.intro(batchId)}
+      title={t("transporter.claimed.title")}
+      text={t("transporter.claimed.intro", { batchId })}
       rows={[
         {
-          label: D.deliverTo,
+          label: t("transporter.claimed.deliverTo"),
           value: <ParticipantName address={destination} />,
         },
       ]}
       actions={
         <>
-          <Button to={deliverPath(batchId)}>{D.deliverNow}</Button>
+          <Button to={deliverPath(batchId)}>
+            {t("transporter.claimed.deliverNow")}
+          </Button>
           <Button variant="secondary" to="/transporter/active">
-            {D.myJobs}
+            {t("transporter.claimed.myJobs")}
           </Button>
           <Button variant="secondary" to="/transporter/jobs">
-            {D.board}
+            {t("transporter.claimed.board")}
           </Button>
         </>
       }
@@ -106,7 +110,11 @@ export default function ClaimJob() {
   const pendingHere = pending && pending.payload.batchId === batchId;
   const job = load.data && load.data.job;
   const chain = load.data && load.data.chain;
-  const header = { eyebrow: TEXT.role, title: T.title(batchId), back: BACK };
+  const header = {
+    eyebrow: t("transporter.role"),
+    title: t("transporter.claim.title", { batchId }),
+    back: BACK,
+  };
 
   if (flow.step === "done" && chain) {
     return <Claimed batchId={batchId} destination={chain.destination} />;
@@ -122,7 +130,7 @@ export default function ClaimJob() {
   }
 
   if (load.loading && (!load.data || (!job && !pendingHere && !flow.busy))) {
-    return <Loading text={T.loading} />;
+    return <Loading text={t("transporter.claim.loading")} />;
   }
   if (!load.data) {
     return <ErrorMessage error={load.error} onRetry={load.reload} />;
@@ -132,10 +140,14 @@ export default function ClaimJob() {
     return (
       <MessagePage
         {...header}
-        text={load.data.expired ? T.expired : T.gone}
+        text={
+          load.data.expired
+            ? t("transporter.claim.expired")
+            : t("transporter.claim.gone")
+        }
         actions={
           <Button variant="secondary" to="/transporter/jobs">
-            {T.backToBoard}
+            {t("transporter.claim.backToBoard")}
           </Button>
         }
       />
@@ -150,18 +162,18 @@ export default function ClaimJob() {
   }
 
   return (
-    <Page {...header} intro={T.intro}>
+    <Page {...header} intro={t("transporter.claim.intro")}>
       {job && <JobSummary job={job} />}
       <RecordForm
-        title={T.record}
+        title={t("transporter.claim.record")}
         // The stage does not change on a claim, so it is right even after
         // mining.
         fields={RECORD_FIELDS[pickupForm(chain.stage)]}
         flow={flow}
         kept={pendingHere ? keptRecord(pending.payload) : undefined}
         onRecord={claim}
-        submit={T.submit}
-        working={T.working}
+        submit={t("transporter.claim.submit")}
+        working={t("transporter.claim.working")}
       />
     </Page>
   );

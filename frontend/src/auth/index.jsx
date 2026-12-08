@@ -4,7 +4,7 @@ import {
   getMe,
   logoutSession,
   login as loginRequest,
-  readableError,
+  errorKey,
   refreshToken,
   getToken,
   setToken,
@@ -15,6 +15,7 @@ import { useWallet } from "../wallet/useWallet";
 import { useToast } from "../components/Toast/useToast";
 import { queryClient } from "../lib/queryClient";
 import { AuthContext } from "./context";
+import i18n from "../i18n";
 
 const SESSION_KEY = "olive_session";
 
@@ -92,7 +93,7 @@ export function AuthProvider({ children }) {
       // The next user must not see this one's answers.
       queryClient.clear();
       if (typeof message === "string" && message)
-        toast.show(message, "warning");
+        toast.show(i18n.t(`errors.${message}`), "warning");
     },
     [toast],
   );
@@ -177,11 +178,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     setUnauthorizedHandler((reason) => {
       if (!sessionRef.current) return;
-      logout(
-        reason === "session signed out"
-          ? "You were signed out. Sign in again."
-          : "Your session expired. Sign in again.",
-      );
+      logout(reason === "session signed out" ? "signedOut" : "sessionExpired");
     });
   }, [logout]);
 
@@ -229,10 +226,7 @@ export function AuthProvider({ children }) {
           () => refreshSession(),
           Math.max(left - REFRESH_EARLY_MS, 0),
         );
-    const end = setTimeout(
-      () => logout("Your session expired. Sign in again."),
-      Math.max(left, 0),
-    );
+    const end = setTimeout(() => logout("sessionExpired"), Math.max(left, 0));
     return () => {
       clearTimeout(renew);
       clearTimeout(end);
@@ -246,7 +240,7 @@ export function AuthProvider({ children }) {
       onAccountChange((account) => {
         const current = sessionRef.current;
         if (current && account && account.toLowerCase() !== current.address) {
-          logout("The wallet account changed. Sign in again.");
+          logout("accountChanged");
         }
       }),
     [onAccountChange, logout],
@@ -283,11 +277,7 @@ export function AuthProvider({ children }) {
     } catch (err) {
       const rejected =
         err && (err.code === 4001 || err.code === "ACTION_REJECTED");
-      setError(
-        rejected
-          ? "You rejected the signature request."
-          : readableError(err).message,
-      );
+      setError(rejected ? "signatureRejected" : errorKey(err));
       return false;
     } finally {
       setLoggingIn(false);

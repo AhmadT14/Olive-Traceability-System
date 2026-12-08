@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Typography } from "@mui/material";
@@ -30,10 +31,6 @@ import {
 import { shortAddress } from "../../../utils/format";
 import { REGISTER_KEY } from "../paths";
 import { isAddress, useWalletLookup } from "../wallet";
-import { TEXT } from "../strings";
-
-const T = TEXT.register;
-const F = TEXT.form;
 
 // Grants a role and saves the profile: prepare, sign, then confirm with the
 // same address, role and action.
@@ -65,10 +62,13 @@ function RegisterForm({ flow, firstWallet, onDone }) {
 
   const server = (flow.error && flow.error.fieldErrors) || {};
   const locked = flow.busy || Boolean(kept);
-  const walletError = isAddress(address) ? undefined : F.badWallet;
+  const walletError = isAddress(address)
+    ? undefined
+    : t("admin.form.badWallet");
   let roleError;
-  if (!role) roleError = F.pickRole;
-  else if (!kept && lookup.roles.includes(role)) roleError = F.alreadyHas;
+  if (!role) roleError = t("admin.form.pickRole");
+  else if (!kept && lookup.roles.includes(role))
+    roleError = t("admin.form.alreadyHas");
 
   async function register(data) {
     if (walletError || roleError) return;
@@ -86,14 +86,14 @@ function RegisterForm({ flow, firstWallet, onDone }) {
       }}
       noValidate
     >
-      <Card title={T.walletCard} sx={{ mb: 2 }}>
+      <Card title={t("admin.register.walletCard")} sx={{ mb: 2 }}>
         <FormGrid>
           <TextInput
             id="address"
-            label={F.wallet}
+            label={t("admin.form.wallet")}
             required
             mono
-            hint={F.walletHint}
+            hint={t("admin.form.walletHint")}
             error={(tried && walletError) || undefined}
             value={address}
             onChange={setWallet}
@@ -103,54 +103,63 @@ function RegisterForm({ flow, firstWallet, onDone }) {
           />
           <SelectInput
             id="role"
-            label={F.role}
+            label={t("admin.form.role")}
             required
             error={(tried && roleError) || server.role}
             value={role}
             onChange={setPicked}
             disabled={locked}
-            placeholder={F.choose}
+            placeholder={t("admin.form.choose")}
             options={PARTICIPANT_ROLES.map((r) => ({
               value: r,
               label: lookup.roles.includes(r)
-                ? `${roleLabel(r)} (${F.hasRole})`
+                ? `${roleLabel(r)} (${t("admin.form.hasRole")})`
                 : roleLabel(r),
             }))}
           />
         </FormGrid>
-        {lookup.loading && <Loading text={F.checking} />}
+        {lookup.loading && <Loading text={t("admin.form.checking")} />}
         <ErrorMessage error={lookup.error} onRetry={lookup.reload} />
         {lookup.ready && (
           <KvList
             rows={[
               {
-                label: F.known,
-                value: known && known.name ? known.name : F.unknown,
+                label: t("admin.form.known"),
+                value:
+                  known && known.name ? known.name : t("admin.form.unknown"),
               },
               {
-                label: F.currentRoles,
-                value: <RoleBadges roles={lookup.roles} none={F.noRoles} />,
+                label: t("admin.form.currentRoles"),
+                value: (
+                  <RoleBadges
+                    roles={lookup.roles}
+                    none={t("admin.form.noRoles")}
+                  />
+                ),
               },
             ]}
           />
         )}
       </Card>
-      <Card title={T.profile}>
+      <Card title={t("admin.register.profile")}>
         <ProfileInputs
           control={control}
           roles={role ? [role] : []}
           disabled={locked}
           idPrefix="profile-"
-          hints={{ name: T.nameHint, location: T.locationHint }}
-          text={T}
+          hints={{
+            name: t("admin.register.nameHint"),
+            location: t("admin.register.locationHint"),
+          }}
+          text={t("admin.register", { returnObjects: true })}
         />
         <Typography variant="body2" sx={{ mt: 2, color: "text.secondary" }}>
-          {T.contactHint}
+          {t("admin.register.contactHint")}
         </Typography>
         {!kept && (
-          <FormFooter note={F.note}>
+          <FormFooter note={t("admin.form.note")}>
             <Button type="submit" disabled={locked}>
-              {locked ? F.working : T.submit}
+              {locked ? t("admin.form.working") : t("admin.register.submit")}
             </Button>
           </FormFooter>
         )}
@@ -174,11 +183,16 @@ export default function Register() {
     const { address, role } = flow.result;
     return (
       <SuccessScreen
-        title={T.doneTitle}
-        text={T.done(name || shortAddress(address), roleLabel(role))}
+        title={t("admin.register.doneTitle")}
+        text={t("admin.register.done", {
+          name: name || shortAddress(address),
+          role: roleLabel(role),
+        })}
         actions={
           <>
-            <Button to="/admin/participants">{F.toParticipants}</Button>
+            <Button to="/admin/participants">
+              {t("admin.form.toParticipants")}
+            </Button>
             <Button
               variant="secondary"
               onClick={() => {
@@ -186,7 +200,7 @@ export default function Register() {
                 setRound((n) => n + 1);
               }}
             >
-              {T.another}
+              {t("admin.register.another")}
             </Button>
           </>
         }
@@ -195,7 +209,11 @@ export default function Register() {
   }
 
   return (
-    <Page eyebrow={TEXT.role} title={T.title} intro={T.intro}>
+    <Page
+      eyebrow={t("admin.role")}
+      title={t("admin.register.title")}
+      intro={t("admin.register.intro")}
+    >
       <RegisterForm
         key={round}
         flow={flow}

@@ -1,6 +1,6 @@
-import { fieldLabel } from "../../forms/fields";
+import { t } from "../../i18n";
+import { fieldLabel, unitLabel } from "../../forms/fields";
 import { formatDay } from "../../utils/format";
-import { TEXT } from "./strings";
 
 // useTxFlow keys. One pending save per action, like the farmer form, so a
 // claim or delivery whose details failed to save must be retried first.
@@ -18,16 +18,24 @@ export const claimPath = (id) => `/transporter/jobs/${enc(id)}/claim`;
 
 // For PendingNotice: where to retry each kind of save.
 export const PENDING_KINDS = [
-  { key: RESERVE_KEY, text: TEXT.pending.reserve, path: reservePath },
-  { key: RELEASE_KEY, text: TEXT.pending.release, path: releasePath },
+  {
+    key: RESERVE_KEY,
+    text: (batchId) => t("transporter.pending.reserve", { batchId }),
+    path: reservePath,
+  },
+  {
+    key: RELEASE_KEY,
+    text: (batchId) => t("transporter.pending.release", { batchId }),
+    path: releasePath,
+  },
   {
     key: CLAIM_KEY,
-    text: TEXT.pending.claim,
+    text: (batchId) => t("transporter.pending.claim", { batchId }),
     path: claimPath,
   },
   {
     key: DELIVER_KEY,
-    text: TEXT.pending.handover,
+    text: (batchId) => t("transporter.pending.handover", { batchId }),
     path: deliverPath,
   },
 ];
@@ -38,11 +46,11 @@ export function productOf(stage) {
 }
 
 export function productLabel(stage) {
-  return TEXT.product[productOf(stage)];
+  return t(`transporter.product.${productOf(stage)}`);
 }
 
 export function partyName(party) {
-  return (party && party.name) || TEXT.unknownFacility;
+  return (party && party.name) || t("transporter.unknownFacility");
 }
 
 const snake = (key) => key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
@@ -52,7 +60,7 @@ const snake = (key) => key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 // litres of oil after it.
 export function outgoingRows(details, stage) {
   if (!details) return [];
-  const unit = productOf(stage) === "olive" ? "kg" : "L";
+  const unit = unitLabel(productOf(stage) === "olive" ? "kg" : "L");
   return Object.entries(details)
     .filter(([, value]) => value !== null && value !== "")
     .map(([key, value]) => {

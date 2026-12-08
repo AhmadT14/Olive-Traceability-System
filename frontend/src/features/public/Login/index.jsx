@@ -5,19 +5,18 @@ import { CHAIN_ID } from "../../../api";
 import { useAuth } from "../../../auth/useAuth";
 import Button from "../../../components/Button";
 import Notice from "../../../components/Notice";
-import { useErrorText } from "../../../i18n/useTexts";
 import { useWallet } from "../../../wallet/useWallet";
 import CenterPage from "../CenterPage";
 
 export default function Login() {
   const { t } = useTranslation();
-  const errorText = useErrorText();
   const { session, login, loggingIn, error } = useAuth();
   const wallet = useWallet();
 
   if (session) return <Navigate to="/app" replace />;
 
-  const message = errorText(error || wallet.error);
+  const key = error || wallet.error;
+  const message = key ? t(`errors.${key}`) : "";
   return (
     <CenterPage account={false}>
       <Paper

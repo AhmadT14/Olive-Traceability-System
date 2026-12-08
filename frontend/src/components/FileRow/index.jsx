@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { Box, Button, Typography } from "@mui/material";
 import { shortSha } from "../../utils/format";
 import FileLink from "../FileLink";
@@ -13,7 +14,7 @@ export default function FileRow({
   file,
   onRemove,
   locked,
-  removeText = "Remove",
+  removeText = t("app.remove"),
 }) {
   return (
     <Box

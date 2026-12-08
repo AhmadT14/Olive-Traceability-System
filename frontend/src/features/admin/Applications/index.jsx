@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import { useState } from "react";
 import { getApplications } from "../../../api";
 import { useLoad } from "../../../hooks/useLoad";
@@ -10,12 +11,8 @@ import PendingNotice from "../../../components/PendingNotice";
 import RefreshButton from "../../../components/RefreshButton";
 import Table from "../../../components/Table";
 import { Loading, ErrorMessage } from "../../../components/State";
-import { TEXT } from "../../signup/strings";
-import { TEXT as ADMIN } from "../strings";
 import { applicationColumns } from "../applicationTable";
 import { ADMIN_PENDING, APPROVE_KEY } from "../paths";
-
-const T = TEXT.admin;
 
 // The signup applications, the waiting ones first.
 export default function Applications() {
@@ -29,29 +26,33 @@ export default function Applications() {
 
   return (
     <Page
-      eyebrow={ADMIN.role}
-      title={T.title}
-      intro={T.intro}
+      eyebrow={t("admin.role")}
+      title={t("applications.admin.title")}
+      intro={t("applications.admin.intro")}
       actions={
         <RefreshButton loading={load.loading} onClick={load.reload}>
-          {T.refresh}
+          {t("applications.admin.refresh")}
         </RefreshButton>
       }
     >
       <PendingNotice kinds={ADMIN_PENDING} only={APPROVE_KEY} />
-      {load.loading && !load.data && <Loading text={T.loading} />}
+      {load.loading && !load.data && (
+        <Loading text={t("applications.admin.loading")} />
+      )}
       <ErrorMessage error={load.error} onRetry={load.reload} />
       {load.data && (
         <Card
-          title={T.title}
+          title={t("applications.admin.title")}
           count={all.length}
           flush
           action={
             <FilterChips
-              label={T.filter}
+              label={t("applications.admin.filter")}
               value={status}
               onChange={setStatus}
-              options={Object.entries(T.filters).map(([value, label]) => ({
+              options={Object.entries(
+                t("applications.admin.filters", { returnObjects: true }),
+              ).map(([value, label]) => ({
                 value,
                 label,
                 count: of(value).length,
@@ -62,7 +63,7 @@ export default function Applications() {
           <Table
             columns={applicationColumns}
             rows={pages.rows}
-            emptyText={T.empty}
+            emptyText={t("applications.admin.empty")}
           />
           <Pager list={pages} />
         </Card>

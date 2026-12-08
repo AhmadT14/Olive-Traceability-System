@@ -1,12 +1,9 @@
+import { t } from "../../../i18n";
 import { Box } from "@mui/material";
 import Button from "../../../components/Button";
 import { listerReleasePath } from "../../reservation/paths";
-import { TEXT as RESERVATION } from "../../reservation/strings";
 import { FACILITIES } from "../config";
 import { intakePath, labelPath, listPath } from "../flow";
-import { TEXT } from "../strings";
-
-const T = TEXT.inbox;
 
 // What a facility can do with a batch: confirm it ("awaiting"), list it or
 // print its label ("holding"), or take back its reservation ("listed").
@@ -14,7 +11,7 @@ export default function NextStep({ role, batch: b, group }) {
   if (group === "awaiting") {
     return (
       <Button size="small" to={intakePath(role, b.batchId)}>
-        {T.confirm}
+        {t("facility.inbox.confirm")}
       </Button>
     );
   }
@@ -26,13 +23,13 @@ export default function NextStep({ role, batch: b, group }) {
       target="_blank"
       rel="noreferrer"
     >
-      {T.label}
+      {t("facility.inbox.label")}
     </Button>
   );
   if (group === "holding") {
     return FACILITIES[role].listing ? (
       <Button size="small" to={listPath(role, b.batchId)}>
-        {TEXT.roles[role].list}
+        {t(`facility.roles.${role}.list`)}
       </Button>
     ) : (
       label
@@ -46,7 +43,7 @@ export default function NextStep({ role, batch: b, group }) {
           variant="secondary"
           to={listerReleasePath(role, b.batchId)}
         >
-          {RESERVATION.link}
+          {t("reservation.link")}
         </Button>
       )}
       {label}

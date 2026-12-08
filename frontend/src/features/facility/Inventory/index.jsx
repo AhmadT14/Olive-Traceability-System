@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import { useState } from "react";
 import { Button as TextButton, Checkbox, Link as MuiLink } from "@mui/material";
 import { Link } from "react-router-dom";
@@ -14,10 +15,6 @@ import { Loading, ErrorMessage } from "../../../components/State";
 import { batchRows } from "../batchTables";
 import { labelPath, tracePath } from "../flow";
 import { batchesOfRole } from "../roleBatches";
-import { TEXT } from "../strings";
-
-const T = TEXT.inventory;
-const C = T.columns;
 const ROLE = "retailer";
 const NEW_TAB = { target: "_blank", rel: "noreferrer" };
 
@@ -26,7 +23,6 @@ const NEW_TAB = { target: "_blank", rel: "noreferrer" };
 export default function Inventory() {
   const mine = useLoad(["me", "batches"], getMyBatches);
   const [picked, setPicked] = useState([]);
-  const R = TEXT.roles[ROLE];
   const list = mine.data ? batchesOfRole(ROLE, mine.data).holding : [];
   // A refresh can remove a picked batch.
   const chosen = list.map((b) => b.batchId).filter((id) => picked.includes(id));
@@ -37,7 +33,7 @@ export default function Inventory() {
     {
       key: "pick",
       label: "",
-      hidden: "Select",
+      hidden: t("app.select"),
       render: (b) => (
         <Checkbox
           size="small"
@@ -50,28 +46,34 @@ export default function Inventory() {
                 : ids.filter((id) => id !== b.batchId),
             )
           }
-          slotProps={{ input: { "aria-label": T.select(b.batchId) } }}
+          slotProps={{
+            input: {
+              "aria-label": t("facility.inventory.select", {
+                batchId: b.batchId,
+              }),
+            },
+          }}
         />
       ),
     },
     {
       key: "batchId",
-      label: C.batchId,
+      label: t("facility.inventory.columns.batchId"),
       render: (b) => <BatchLink batchId={b.batchId} />,
     },
     {
       key: "page",
-      label: C.page,
+      label: t("facility.inventory.columns.page"),
       render: (b) => (
         <MuiLink component={Link} to={tracePath(b.batchId)}>
-          {T.publicPage}
+          {t("facility.inventory.publicPage")}
         </MuiLink>
       ),
     },
     {
       key: "label",
       label: "",
-      hidden: "Actions",
+      hidden: t("app.actions"),
       align: "right",
       render: (b) => (
         <Button
@@ -80,7 +82,7 @@ export default function Inventory() {
           to={labelPath(ROLE, b.batchId)}
           {...NEW_TAB}
         >
-          {T.label}
+          {t("facility.inventory.label")}
         </Button>
       ),
     },
@@ -89,26 +91,28 @@ export default function Inventory() {
   return (
     <Page
       eyebrow={ROLE_LABELS[ROLE]}
-      title={T.title}
-      intro={T.intro}
+      title={t("facility.inventory.title")}
+      intro={t("facility.inventory.intro")}
       actions={
         <>
           <RefreshButton loading={mine.loading} onClick={mine.reload}>
-            {TEXT.refresh}
+            {t("facility.refresh")}
           </RefreshButton>
           {chosen.length > 0 && (
             <Button to={`/retailer/labels?${labels}`} {...NEW_TAB}>
-              {T.printMany(chosen.length)}
+              {t("facility.inventory.printMany", { count: chosen.length })}
             </Button>
           )}
         </>
       }
     >
-      {mine.loading && !mine.data && <Loading text={TEXT.inbox.loading} />}
+      {mine.loading && !mine.data && (
+        <Loading text={t("facility.inbox.loading")} />
+      )}
       <ErrorMessage error={mine.error} onRetry={mine.reload} />
       {mine.data && (
         <Card
-          title={R.holding}
+          title={t(`facility.roles.${ROLE}.holding`)}
           count={list.length}
           flush
           action={
@@ -117,7 +121,9 @@ export default function Inventory() {
                 size="small"
                 onClick={() => setPicked(all ? [] : list.map((b) => b.batchId))}
               >
-                {all ? T.clear : T.selectAll}
+                {all
+                  ? t("facility.inventory.clear")
+                  : t("facility.inventory.selectAll")}
               </TextButton>
             )
           }
@@ -125,7 +131,7 @@ export default function Inventory() {
           <Table
             columns={columns}
             rows={batchRows(list)}
-            emptyText={R.holdingEmpty}
+            emptyText={t(`facility.roles.${ROLE}.holdingEmpty`)}
           />
         </Card>
       )}

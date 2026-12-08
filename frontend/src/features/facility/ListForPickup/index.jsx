@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import { useState } from "react";
 import { Box } from "@mui/material";
 import { useParams } from "react-router-dom";
@@ -33,9 +34,6 @@ import {
   same,
   tracePath,
 } from "../flow";
-import { TEXT } from "../strings";
-
-const T = TEXT.list;
 
 const LabelButton = ({ role, batchId, ...rest }) => (
   <Button
@@ -44,23 +42,22 @@ const LabelButton = ({ role, batchId, ...rest }) => (
     rel="noreferrer"
     {...rest}
   >
-    {T.printLabel}
+    {t("facility.list.printLabel")}
   </Button>
 );
 
 // Reads the batch again: the save answer does not name the destination.
 function Listed({ role, batchId }) {
-  const D = TEXT.listed;
   const chain = useLoad(["batch", batchId, "chain"], () =>
     getBatchChain(batchId),
   );
   return (
     <SuccessScreen
-      title={D.title}
-      text={D.intro(batchId)}
+      title={t("facility.listed.title")}
+      text={t("facility.listed.intro", { batchId })}
       rows={[
         {
-          label: D.goingTo,
+          label: t("facility.listed.goingTo"),
           value: chain.data ? (
             <ParticipantName address={chain.data.destination} />
           ) : (
@@ -72,10 +69,10 @@ function Listed({ role, batchId }) {
         <>
           {FACILITIES[role].qr && <LabelButton role={role} batchId={batchId} />}
           <Button variant="secondary" to={batchPath(batchId)}>
-            {D.openBatch}
+            {t("facility.listed.openBatch")}
           </Button>
           <Button variant="secondary" to={inboxPath(role)}>
-            {D.toInbox}
+            {t("facility.listed.toInbox")}
           </Button>
         </>
       }
@@ -86,7 +83,6 @@ function Listed({ role, batchId }) {
 // Record the outgoing details and list the batch for the next role.
 export default function ListForPickup({ role }) {
   const config = FACILITIES[role];
-  const R = TEXT.roles[role];
   const key = listKey(role);
   const { batchId } = useParams();
   const { session } = useAuth();
@@ -121,8 +117,8 @@ export default function ListForPickup({ role }) {
 
   const header = {
     eyebrow: ROLE_LABELS[role],
-    title: R.listTitle(batchId),
-    back: { to: inboxPath(role), label: T.toInbox },
+    title: t(`facility.roles.${role}.listTitle`, { id: batchId }),
+    back: { to: inboxPath(role), label: t("facility.list.toInbox") },
   };
 
   if (flow.step === "done") return <Listed role={role} batchId={batchId} />;
@@ -132,7 +128,7 @@ export default function ListForPickup({ role }) {
   const intakePending = readPendingSave(intakeKey(role));
   if (intakePending && intakePending.payload.batchId === batchId) {
     return (
-      <Page {...header} intro={T.intakeFirst}>
+      <Page {...header} intro={t("facility.list.intakeFirst")}>
         <PendingNotice kinds={pendingKinds(role)} only={intakeKey(role)} />
       </Page>
     );
@@ -149,7 +145,7 @@ export default function ListForPickup({ role }) {
 
   const open = ready || pendingHere || flow.busy;
   if (chain.loading && (!batch || !open))
-    return <Loading text={TEXT.loading} />;
+    return <Loading text={t("facility.loading")} />;
   if (!batch) {
     return <ErrorMessage error={chain.error} onRetry={chain.reload} />;
   }
@@ -161,7 +157,11 @@ export default function ListForPickup({ role }) {
     return (
       <MessagePage
         {...header}
-        text={listed ? T.alreadyListed : T.notReady}
+        text={
+          listed
+            ? t("facility.list.alreadyListed")
+            : t("facility.list.notReady")
+        }
         actions={
           listed &&
           config.qr && (
@@ -173,7 +173,7 @@ export default function ListForPickup({ role }) {
           <KvList
             rows={[
               {
-                label: TEXT.listed.goingTo,
+                label: t("facility.listed.goingTo"),
                 value: <ParticipantName address={batch.destination} />,
               },
             ]}
@@ -189,13 +189,13 @@ export default function ListForPickup({ role }) {
     : picked || (options[0] && options[0].address) || "";
   const serverErrors = (flow.error && flow.error.fieldErrors) || {};
 
-  let noOptions = T.loadingOptions;
-  if (targets.error) noOptions = T.optionsFailed;
-  else if (targets.data) noOptions = T.none;
+  let noOptions = t("facility.list.loadingOptions");
+  if (targets.error) noOptions = t("facility.list.optionsFailed");
+  else if (targets.data) noOptions = t("facility.list.none");
 
   const form = (
     <RecordForm
-      title={T.record}
+      title={t("facility.list.record")}
       fields={RECORD_FIELDS[config.listing.fields]}
       flow={flow}
       kept={
@@ -213,11 +213,14 @@ export default function ListForPickup({ role }) {
       }
       attachments={config.attachments}
       disabled={!destination}
-      submit={T.submit}
-      working={T.working}
+      submit={t("facility.list.submit")}
+      working={t("facility.list.working")}
       top={(values, locked) =>
         pendingHere ? (
-          <Labeled id="destination" label={R.destination}>
+          <Labeled
+            id="destination"
+            label={t(`facility.roles.${role}.destination`)}
+          >
             <div>
               <ParticipantName address={destination} />
             </div>
@@ -225,13 +228,17 @@ export default function ListForPickup({ role }) {
         ) : (
           <SelectInput
             id="destinationAddress"
-            label={R.destination}
+            label={t(`facility.roles.${role}.destination`)}
             required
             value={destination}
             onChange={setPicked}
             disabled={locked || options.length === 0}
             error={serverErrors.destinationAddress}
-            hint={targets.data && options.length === 0 ? T.noneHint : undefined}
+            hint={
+              targets.data && options.length === 0
+                ? t("facility.list.noneHint")
+                : undefined
+            }
             options={options.map((o) => ({
               value: o.address,
               label: o.name || shortAddress(o.address),
@@ -244,7 +251,7 @@ export default function ListForPickup({ role }) {
   );
 
   return (
-    <Page {...header} intro={R.listIntro}>
+    <Page {...header} intro={t(`facility.roles.${role}.listIntro`)}>
       <ErrorMessage error={targets.error} onRetry={targets.reload} />
       {config.qr ? (
         <Box
@@ -259,7 +266,7 @@ export default function ListForPickup({ role }) {
           }}
         >
           {form}
-          <Card title={T.qrTitle}>
+          <Card title={t("facility.list.qrTitle")}>
             <QrPreview role={role} batchId={batchId} />
           </Card>
         </Box>

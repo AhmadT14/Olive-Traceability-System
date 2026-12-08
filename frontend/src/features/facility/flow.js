@@ -1,5 +1,5 @@
+import { t } from "../../i18n";
 import { FACILITIES } from "./config";
-import { TEXT } from "./strings";
 import { listerPendingKind } from "../reservation/paths";
 
 const enc = encodeURIComponent;
@@ -25,14 +25,14 @@ export function pendingKinds(role) {
   const kinds = [
     {
       key: intakeKey(role),
-      text: TEXT.pending.intake,
+      text: (batchId) => t("facility.pending.intake", { batchId }),
       path: (id) => intakePath(role, id),
     },
   ];
   if (FACILITIES[role].listing) {
     kinds.push({
       key: listKey(role),
-      text: TEXT.pending.listing,
+      text: (batchId) => t("facility.pending.listing", { batchId }),
       path: (id) => listPath(role, id),
     });
     kinds.push(listerPendingKind(role));

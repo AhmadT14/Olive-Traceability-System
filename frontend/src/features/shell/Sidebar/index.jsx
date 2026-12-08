@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import { Box, Typography } from "@mui/material";
 import { NavLink } from "react-router-dom";
 import {
@@ -119,7 +120,7 @@ export default function Sidebar() {
       </Box>
       <Box
         component="nav"
-        aria-label="Main"
+        aria-label={t("app.mainNav")}
         sx={{
           display: "grid",
           alignContent: "start",
@@ -136,7 +137,11 @@ export default function Sidebar() {
           links={ROLE_NAV[role]}
           counts={counts}
         />
-        <NavGroup label="General" links={sharedNav(role)} counts={counts} />
+        <NavGroup
+          label={t("app.general")}
+          links={sharedNav(role)}
+          counts={counts}
+        />
       </Box>
       <Box sx={{ p: 1, borderTop: 1, borderColor: "ui.border" }}>
         <AccountMenu />

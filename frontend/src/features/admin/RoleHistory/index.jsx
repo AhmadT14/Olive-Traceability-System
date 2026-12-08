@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import { useSearchParams } from "react-router-dom";
 import { Box } from "@mui/material";
 import { getAdminParticipants, getRoleChanges } from "../../../api";
@@ -16,10 +17,6 @@ import TxLink from "../../../components/TxLink";
 import { Loading, ErrorMessage } from "../../../components/State";
 import { SelectInput } from "../../../components/form";
 import { formatDate } from "../../../utils/format";
-import { TEXT } from "../strings";
-
-const T = TEXT.history;
-const C = T.columns;
 const lower = (a) => String(a || "").toLowerCase();
 
 // Admin page for GET /admin/role-changes. ?address= shows one wallet.
@@ -41,31 +38,51 @@ export default function RoleHistory() {
       address={wallet}
       name={
         lower(wallet) === lower(session.address)
-          ? T.you
+          ? t("admin.history.you")
           : names.get(lower(wallet))
       }
     />
   );
   const columns = [
-    { key: "when", label: C.when, render: (c) => formatDate(c.at) },
-    { key: "participant", label: C.participant, render: (c) => who(c.address) },
-    { key: "role", label: C.role, render: (c) => roleLabel(c.role) },
+    {
+      key: "when",
+      label: t("admin.history.columns.when"),
+      render: (c) => formatDate(c.at),
+    },
+    {
+      key: "participant",
+      label: t("admin.history.columns.participant"),
+      render: (c) => who(c.address),
+    },
+    {
+      key: "role",
+      label: t("admin.history.columns.role"),
+      render: (c) => roleLabel(c.role),
+    },
     {
       key: "change",
-      label: C.change,
+      label: t("admin.history.columns.change"),
       render: (c) =>
         c.action === "granted" ? (
           <Badge tone="success" dot>
-            {T.granted}
+            {t("admin.history.granted")}
           </Badge>
         ) : (
           <Badge tone="danger" dot>
-            {T.revoked}
+            {t("admin.history.revoked")}
           </Badge>
         ),
     },
-    { key: "by", label: C.by, render: (c) => who(c.by) },
-    { key: "tx", label: C.tx, render: (c) => <TxLink hash={c.txHash} /> },
+    {
+      key: "by",
+      label: t("admin.history.columns.by"),
+      render: (c) => who(c.by),
+    },
+    {
+      key: "tx",
+      label: t("admin.history.columns.tx"),
+      render: (c) => <TxLink hash={c.txHash} />,
+    },
   ];
 
   const options = people.map((p) => ({
@@ -78,31 +95,31 @@ export default function RoleHistory() {
 
   return (
     <Page
-      eyebrow={TEXT.role}
-      title={T.title}
-      intro={T.intro}
+      eyebrow={t("admin.role")}
+      title={t("admin.history.title")}
+      intro={t("admin.history.intro")}
       actions={
         <RefreshButton loading={load.loading} onClick={load.reload}>
-          {T.refresh}
+          {t("admin.history.refresh")}
         </RefreshButton>
       }
     >
-      <Card title={T.table} count={pages.total} flush>
+      <Card title={t("admin.history.table")} count={pages.total} flush>
         <Box sx={{ maxWidth: 360, p: 2.5 }}>
           <SelectInput
             id="history-participant"
-            label={T.filter}
+            label={t("admin.history.filter")}
             value={address}
             onChange={(value) =>
               setParams(value ? { address: value } : {}, { replace: true })
             }
             options={options}
-            placeholder={T.everyone}
+            placeholder={t("admin.history.everyone")}
           />
         </Box>
         {load.loading && !load.data && (
           <Box sx={{ px: 2.5, pb: 2.5 }}>
-            <Loading text={T.loading} />
+            <Loading text={t("admin.history.loading")} />
           </Box>
         )}
         <ErrorMessage error={load.error} onRetry={load.reload} />
@@ -114,7 +131,7 @@ export default function RoleHistory() {
                 ...c,
                 id: `${c.txHash}:${c.address}:${c.role}:${i}`,
               }))}
-              emptyText={T.empty}
+              emptyText={t("admin.history.empty")}
             />
             <Pager list={pages} />
           </>

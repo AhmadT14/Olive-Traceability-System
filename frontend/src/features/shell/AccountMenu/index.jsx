@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { t } from "../../../i18n";
 import { useId, useState } from "react";
 import {
   Avatar,
@@ -17,6 +19,7 @@ import {
   LogOut,
   RotateCcw,
   Settings,
+  Languages,
 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { resetMockData, USE_MOCKS } from "../../../api";
@@ -29,7 +32,7 @@ import { shortAddress } from "../../../utils/format";
 
 // Mock mode only: back to the demo batches, in every tab.
 function resetMocks() {
-  if (!window.confirm("Delete every batch made in mock mode?")) return;
+  if (!window.confirm(t("account.resetConfirm"))) return;
   resetMockData();
   window.location.reload();
 }
@@ -41,6 +44,7 @@ export default function AccountMenu() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const toast = useToast();
+  const { i18n } = useTranslation();
   const id = useId();
   const [anchor, setAnchor] = useState(null);
   const open = Boolean(anchor);
@@ -48,7 +52,11 @@ export default function AccountMenu() {
   const me = useParticipant(session.address);
   const name =
     (me.data && me.data.name) ||
-    (role === "admin" ? "Admin" : me.loading ? "..." : "No name saved");
+    (role === "admin"
+      ? t("account.admin")
+      : me.loading
+        ? "..."
+        : t("account.noName"));
 
   const close = () => setAnchor(null);
   const closeThen = (action) => () => {
@@ -59,9 +67,9 @@ export default function AccountMenu() {
   async function copyAddress() {
     try {
       await navigator.clipboard.writeText(session.address);
-      toast.show("Wallet address copied.", "success");
+      toast.show(t("account.copied"), "success");
     } catch {
-      toast.show("The browser did not allow copying.", "warning");
+      toast.show(t("account.copyFailed"), "warning");
     }
   }
 
@@ -157,7 +165,7 @@ export default function AccountMenu() {
             role="presentation"
             sx={{ bgcolor: "transparent", lineHeight: "32px", fontSize: 12 }}
           >
-            Active role
+            {t("account.activeRole")}
           </ListSubheader>,
           ...session.roles.map((r) => (
             <MenuItem
@@ -181,7 +189,16 @@ export default function AccountMenu() {
           <ListItemIcon>
             <Settings size={16} />
           </ListItemIcon>
-          <ListItemText>Settings</ListItemText>
+          <ListItemText>{t("account.settings")}</ListItemText>
+        </MenuItem>
+        <MenuItem
+          lang={t("switchLanguage")}
+          onClick={closeThen(() => i18n.changeLanguage(t("switchLanguage")))}
+        >
+          <ListItemIcon>
+            <Languages size={16} />
+          </ListItemIcon>
+          <ListItemText>{t("switchTo")}</ListItemText>
         </MenuItem>
         <MenuItem title={session.address} onClick={closeThen(copyAddress)}>
           <ListItemIcon>
@@ -191,7 +208,7 @@ export default function AccountMenu() {
             secondary={shortAddress(session.address)}
             slotProps={{ secondary: { sx: { fontFamily: FONT_MONO } } }}
           >
-            Copy wallet address
+            {t("account.copyAddress")}
           </ListItemText>
         </MenuItem>
         {USE_MOCKS && (
@@ -199,7 +216,7 @@ export default function AccountMenu() {
             <ListItemIcon>
               <RotateCcw size={16} />
             </ListItemIcon>
-            <ListItemText>Reset mock</ListItemText>
+            <ListItemText>{t("account.resetMock")}</ListItemText>
           </MenuItem>
         )}
         <Divider />
@@ -207,7 +224,7 @@ export default function AccountMenu() {
           <ListItemIcon>
             <LogOut size={16} />
           </ListItemIcon>
-          <ListItemText>Sign out</ListItemText>
+          <ListItemText>{t("account.signOut")}</ListItemText>
         </MenuItem>
       </Menu>
     </>

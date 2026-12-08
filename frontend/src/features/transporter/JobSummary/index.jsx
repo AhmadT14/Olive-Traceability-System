@@ -1,37 +1,41 @@
+import { t } from "../../../i18n";
 import { Typography } from "@mui/material";
 import Card from "../../../components/Card";
 import CardGrid from "../../../components/CardGrid";
 import KvList from "../../../components/KvList";
 import { formatDay } from "../../../utils/format";
 import { outgoingRows, partyName, productLabel } from "../jobs";
-import { TEXT } from "../strings";
-
-const T = TEXT.job;
 
 // The job and the sender's outgoing record, side by side.
 export default function JobSummary({ job }) {
   const rows = outgoingRows(job.outgoingDetails, job.stage);
   return (
     <CardGrid>
-      <Card title={T.title}>
+      <Card title={t("transporter.job.title")}>
         <KvList
           rows={[
-            { label: T.product, value: productLabel(job.stage) },
-            { label: T.from, value: partyName(job.source) },
-            { label: T.to, value: partyName(job.destination) },
+            {
+              label: t("transporter.job.product"),
+              value: productLabel(job.stage),
+            },
+            { label: t("transporter.job.from"), value: partyName(job.source) },
+            {
+              label: t("transporter.job.to"),
+              value: partyName(job.destination),
+            },
             job.createdAt && {
-              label: T.listed,
+              label: t("transporter.job.listed"),
               value: formatDay(job.createdAt),
             },
           ]}
         />
       </Card>
-      <Card title={T.senderNotes}>
+      <Card title={t("transporter.job.senderNotes")}>
         {rows.length > 0 ? (
           <KvList rows={rows} />
         ) : (
           <Typography variant="body2" sx={{ color: "text.secondary" }}>
-            {T.noSenderNotes}
+            {t("transporter.job.noSenderNotes")}
           </Typography>
         )}
       </Card>

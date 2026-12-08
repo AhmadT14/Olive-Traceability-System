@@ -6,7 +6,6 @@ import Brand from "../../../components/Brand";
 import Button from "../../../components/Button";
 import ThemeToggle from "../../../components/ThemeToggle";
 import { pageEdges } from "../pageEdges";
-import { useLanguageSwitch } from "../PublicLanguage/context";
 
 // Top of the public pages: the name, the color mode, the language, and sign
 // in (or the dashboard). The name links to the landing page. `nav` goes in the
@@ -18,8 +17,7 @@ export default function PublicHeader({
   traceLink = false,
   account = true,
 }) {
-  const { t } = useTranslation();
-  const choose = useLanguageSwitch();
+  const { t, i18n } = useTranslation();
   const { session } = useAuth();
   const other = t("switchLanguage");
 
@@ -72,7 +70,7 @@ export default function PublicHeader({
             color="inherit"
             size="small"
             lang={other}
-            onClick={() => choose(other)}
+            onClick={() => i18n.changeLanguage(other)}
             sx={{ borderRadius: 999, fontWeight: 400 }}
           >
             {t("switchTo")}

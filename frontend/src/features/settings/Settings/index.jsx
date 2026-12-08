@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Typography } from "@mui/material";
@@ -29,11 +30,6 @@ import Notice from "../../../components/Notice";
 import Page from "../../../components/Page";
 import { Loading, ErrorMessage } from "../../../components/State";
 import { FormFooter } from "../../../components/form";
-import { TEXT } from "../strings";
-
-const P = TEXT.profile;
-const A = TEXT.availability;
-const L = TEXT.licence;
 
 const asText = (value) =>
   value === null || value === undefined ? "" : String(value);
@@ -68,11 +64,14 @@ function Result({ result }) {
 
 function Account({ address, roles }) {
   return (
-    <Card title={TEXT.account.title}>
+    <Card title={t("settings.account.title")}>
       <KvList
         rows={[
-          { label: TEXT.account.wallet, value: address, mono: true },
-          { label: TEXT.account.roles, value: roles || TEXT.account.noRoles },
+          { label: t("settings.account.wallet"), value: address, mono: true },
+          {
+            label: t("settings.account.roles"),
+            value: roles || t("settings.account.noRoles"),
+          },
         ]}
       />
     </Card>
@@ -100,14 +99,20 @@ function Availability({ me, onChanged }) {
 
   return (
     <Card
-      title={A.title}
+      title={t("settings.availability.title")}
       action={<AvailabilityBadge value={me.profile.availability} />}
     >
       <Typography variant="body2" sx={{ mb: 2, color: "text.secondary" }}>
-        {isTransporter ? A.transporter : A.facility}
+        {isTransporter
+          ? t("settings.availability.transporter")
+          : t("settings.availability.facility")}
       </Typography>
       <Button variant="secondary" onClick={toggle} disabled={saving}>
-        {saving ? A.working : unavailable ? A.makeAvailable : A.makeUnavailable}
+        {saving
+          ? t("settings.availability.working")
+          : unavailable
+            ? t("settings.availability.makeAvailable")
+            : t("settings.availability.makeUnavailable")}
       </Button>
       <ErrorMessage error={error} />
     </Card>
@@ -128,7 +133,7 @@ function Licence({ me, onSaved }) {
     try {
       await updateMyProfile({ licenseCertificate: picked });
       setPicked(null);
-      setResult({ message: L.saved });
+      setResult({ message: t("settings.licence.saved") });
       onSaved();
     } catch (err) {
       setResult({ error: readableError(err) });
@@ -138,21 +143,25 @@ function Licence({ me, onSaved }) {
   }
 
   return (
-    <Card title={L.title}>
+    <Card title={t("settings.licence.title")}>
       <Typography variant="body2" sx={{ mb: 1, color: "text.secondary" }}>
-        {L.intro}
+        {t("settings.licence.intro")}
       </Typography>
       <KvList
         rows={[
           {
-            label: L.current,
-            value: current ? <FileLink file={current} /> : L.none,
+            label: t("settings.licence.current"),
+            value: current ? (
+              <FileLink file={current} />
+            ) : (
+              t("settings.licence.none")
+            ),
           },
         ]}
       />
       <CertificateField
         id="licenseCertificate"
-        label={L.label}
+        label={t("settings.licence.label")}
         value={picked}
         onChange={(file) => {
           setPicked(file);
@@ -163,7 +172,7 @@ function Licence({ me, onSaved }) {
       />
       {picked && (
         <Button onClick={save} disabled={saving || busy} sx={{ mt: 2 }}>
-          {saving ? L.saving : L.save}
+          {saving ? t("settings.licence.saving") : t("settings.licence.save")}
         </Button>
       )}
       <Result result={result} />
@@ -184,9 +193,7 @@ function ProfileForm({ me, onSaved }) {
     resolver: zodResolver(schema, undefined, { raw: true }),
     values,
     resetOptions: { keepDirtyValues: true },
-    errors: useServerErrors(
-      result && result.error && result.error.fieldErrors,
-    ),
+    errors: useServerErrors(result && result.error && result.error.fieldErrors),
   });
 
   // Every field is required (API.md), so a profile saved before that rule
@@ -194,13 +201,13 @@ function ProfileForm({ me, onSaved }) {
   async function save(data) {
     const body = changedFields(me.profile, buildProfile(data, roles));
     if (!Object.keys(body).length) {
-      setResult({ message: P.nothing });
+      setResult({ message: t("settings.profile.nothing") });
       return;
     }
     setResult(null);
     try {
       await updateMyProfile(body);
-      setResult({ message: P.saved });
+      setResult({ message: t("settings.profile.saved") });
       onSaved();
     } catch (err) {
       setResult({ error: readableError(err) });
@@ -208,18 +215,23 @@ function ProfileForm({ me, onSaved }) {
   }
 
   return (
-    <Card title={P.title}>
+    <Card title={t("settings.profile.title")}>
       <form onSubmit={handleSubmit(save, () => setResult(null))} noValidate>
         <ProfileInputs
           control={control}
           roles={roles}
           disabled={isSubmitting}
-          hints={{ name: P.nameHint, location: P.locationHint }}
-          text={P}
+          hints={{
+            name: t("settings.profile.nameHint"),
+            location: t("settings.profile.locationHint"),
+          }}
+          text={t("settings.profile", { returnObjects: true })}
         />
-        <FormFooter note={P.note}>
+        <FormFooter note={t("settings.profile.note")}>
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? P.saving : P.save}
+            {isSubmitting
+              ? t("settings.profile.saving")
+              : t("settings.profile.save")}
           </Button>
         </FormFooter>
       </form>
@@ -239,8 +251,8 @@ export default function Settings() {
   const showAvailability = me.data && me.data.roles.some((r) => r !== "FARMER");
 
   return (
-    <Page eyebrow={TEXT.general} title={TEXT.title}>
-      {me.loading && !me.data && <Loading text={TEXT.loading} />}
+    <Page eyebrow={t("settings.general")} title={t("settings.title")}>
+      {me.loading && !me.data && <Loading text={t("settings.loading")} />}
       {!noProfile && <ErrorMessage error={me.error} onRetry={me.reload} />}
       {noProfile && (
         <>
@@ -249,7 +261,7 @@ export default function Settings() {
             roles={session.roles.map(roleLabel).join(", ")}
           />
           <Notice tone="neutral">
-            {isAdmin ? TEXT.adminNoProfile : TEXT.noProfile}
+            {isAdmin ? t("settings.adminNoProfile") : t("settings.noProfile")}
           </Notice>
         </>
       )}

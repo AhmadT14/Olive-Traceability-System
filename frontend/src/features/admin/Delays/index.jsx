@@ -1,3 +1,5 @@
+import { formatMinutes } from "../../../utils/format";
+import { t } from "../../../i18n";
 import { useState } from "react";
 import { Box } from "@mui/material";
 import { getDelays, getDelayStats } from "../../../api";
@@ -18,38 +20,50 @@ import { FormGrid, SelectInput, TextInput } from "../../../components/form";
 import { formatDay } from "../../../utils/format";
 import ChartGrid from "../../overview/ChartGrid";
 import { reasonCounts, reasonLabel } from "../delayReasons";
-import { TEXT } from "../strings";
-
-const T = TEXT.delays;
-const C = T.columns;
 
 const COLUMNS = [
   {
     key: "batch",
-    label: C.batch,
+    get label() {
+      return t("admin.delays.columns.batch");
+    },
     render: (d) => <BatchLink batchId={d.batchId} />,
   },
   {
     key: "transporter",
-    label: C.transporter,
+    get label() {
+      return t("admin.delays.columns.transporter");
+    },
     render: (d) => <ParticipantName address={d.transporter} />,
   },
   {
     key: "reason",
-    label: C.reason,
+    get label() {
+      return t("admin.delays.columns.reason");
+    },
     render: (d) => <Badge tone="warning">{reasonLabel(d.delayReason)}</Badge>,
   },
-  { key: "location", label: C.location, render: (d) => d.delayLocation || "" },
+  {
+    key: "location",
+    get label() {
+      return t("admin.delays.columns.location");
+    },
+    render: (d) => d.delayLocation || "",
+  },
   {
     key: "recorded",
-    label: C.recorded,
+    get label() {
+      return t("admin.delays.columns.recorded");
+    },
     render: (d) => formatDay(d.recordedAt),
   },
   {
     key: "delay",
-    label: C.delay,
+    get label() {
+      return t("admin.delays.columns.delay");
+    },
     align: "right",
-    render: (d) => T.minutes(d.delayMinutes),
+    render: (d) => formatMinutes(d.delayMinutes),
   },
 ];
 
@@ -58,28 +72,41 @@ function Summary({ stats }) {
     <>
       <StatTiles
         items={[
-          { label: T.deliveries, value: stats.deliveries },
-          { label: T.delayed, value: stats.delayed, tone: "warning" },
-          { label: T.total, value: T.minutes(stats.totalMinutes) },
-          { label: T.average, value: T.minutes(stats.averageMinutes) },
-          { label: T.longest, value: T.minutes(stats.maxMinutes) },
+          { label: t("admin.delays.deliveries"), value: stats.deliveries },
+          {
+            label: t("admin.delays.delayed"),
+            value: stats.delayed,
+            tone: "warning",
+          },
+          {
+            label: t("admin.delays.total"),
+            value: formatMinutes(stats.totalMinutes),
+          },
+          {
+            label: t("admin.delays.average"),
+            value: formatMinutes(stats.averageMinutes),
+          },
+          {
+            label: t("admin.delays.longest"),
+            value: formatMinutes(stats.maxMinutes),
+          },
         ]}
       />
       <ChartGrid
         charts={[
           {
-            title: T.byReason,
+            title: t("admin.delays.byReason"),
             data: reasonCounts(stats.byReason),
-            unit: T.delayUnit,
+            unit: t("admin.delays.delayUnit", { returnObjects: true }),
             horizontal: true,
           },
           {
-            title: T.byTransporter,
+            title: t("admin.delays.byTransporter"),
             data: stats.byTransporter.map((t) => ({
-              label: t.name || T.unknownTransporter,
+              label: t.name || t("admin.delays.unknownTransporter"),
               value: t.totalMinutes,
             })),
-            unit: T.minuteUnit,
+            unit: t("admin.delays.minuteUnit", { returnObjects: true }),
             horizontal: true,
           },
         ]}
@@ -105,9 +132,9 @@ export default function Delays() {
 
   return (
     <Page
-      eyebrow={TEXT.role}
-      title={T.title}
-      intro={T.intro}
+      eyebrow={t("admin.role")}
+      title={t("admin.delays.title")}
+      intro={t("admin.delays.intro")}
       actions={
         <RefreshButton
           loading={stats.loading || load.loading}
@@ -116,28 +143,30 @@ export default function Delays() {
             load.reload();
           }}
         >
-          {T.refresh}
+          {t("admin.delays.refresh")}
         </RefreshButton>
       }
     >
-      {stats.loading && !stats.data && <Loading text={T.loading} />}
+      {stats.loading && !stats.data && (
+        <Loading text={t("admin.delays.loading")} />
+      )}
       <ErrorMessage error={stats.error} onRetry={stats.reload} />
       {stats.data && <Summary stats={stats.data} />}
 
-      <Card title={T.listTitle} count={pages.total} flush>
+      <Card title={t("admin.delays.listTitle")} count={pages.total} flush>
         <Box sx={{ p: 2.5 }}>
           <FormGrid min={200}>
             <SelectInput
               id="delay-filter-reason"
-              label={T.reason}
+              label={t("admin.delays.reason")}
               value={reason}
               onChange={setReason}
               options={DELAY_REASONS}
-              placeholder={T.anyReason}
+              placeholder={t("admin.delays.anyReason")}
             />
             <TextInput
               id="delay-filter-min"
-              label={T.minMinutes}
+              label={t("admin.delays.minMinutes")}
               type="number"
               value={minMinutes}
               onChange={setMinMinutes}
@@ -145,17 +174,19 @@ export default function Delays() {
             />
             <SelectInput
               id="delay-filter-transporter"
-              label={T.transporter}
+              label={t("admin.delays.transporter")}
               value={transporter}
               onChange={setTransporter}
               options={transporters.map((t) => ({
                 value: t.address,
-                label: t.name || T.unknownTransporter,
+                label: t.name || t("admin.delays.unknownTransporter"),
               }))}
-              placeholder={T.anyTransporter}
+              placeholder={t("admin.delays.anyTransporter")}
             />
           </FormGrid>
-          {load.loading && !load.data && <Loading text={T.loading} />}
+          {load.loading && !load.data && (
+            <Loading text={t("admin.delays.loading")} />
+          )}
           <ErrorMessage error={load.error} onRetry={load.reload} />
         </Box>
         {load.data && (
@@ -163,7 +194,7 @@ export default function Delays() {
             <Table
               columns={COLUMNS}
               rows={pages.rows.map((d) => ({ ...d, id: d.txHash }))}
-              emptyText={T.empty}
+              emptyText={t("admin.delays.empty")}
             />
             <Pager list={pages} />
           </>

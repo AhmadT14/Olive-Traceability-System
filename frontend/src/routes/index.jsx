@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { lazy } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
@@ -6,11 +7,9 @@ import RequireRole from "../auth/RequireRole";
 import LoadBoundary from "../components/LoadBoundary";
 import Landing from "../features/public/Landing";
 import Trace from "../features/consumer/Trace";
-import PublicLanguage from "../features/public/PublicLanguage";
 import NotFound from "../features/public/NotFound";
 import TraceSearch from "../features/public/TraceSearch";
 import { FACILITIES } from "../features/facility/config";
-import { TEXT as RESERVATION_TEXT } from "../features/reservation/strings";
 
 // The public pages above load at once, since QR scans come from phones.
 // Everything behind sign in loads when it is opened.
@@ -61,7 +60,13 @@ const FacilityOverview = lazy(
 
 const facilityRoles = Object.keys(FACILITIES);
 
-const RELEASE_BACK = RESERVATION_TEXT.back;
+// Read when shown, so it follows the language.
+const releaseBack = (to) => ({
+  to,
+  get label() {
+    return t("reservation.back");
+  },
+});
 
 // Pages of the app shell that belong to one role: [path, element]. The
 // facility pages take the role, so each role keeps its own form state.
@@ -84,10 +89,7 @@ const ROLE_PAGES = {
     ["/farmer/history", <History role="farmer" />],
     [
       "/farmer/batches/:batchId/release",
-      <ListerRelease
-        role="farmer"
-        back={{ to: "/farmer", label: RELEASE_BACK }}
-      />,
+      <ListerRelease role="farmer" back={releaseBack("/farmer")} />,
     ],
   ],
   transporter: [
@@ -115,7 +117,7 @@ const ROLE_PAGES = {
                 `/${role}/batches/:batchId/release`,
                 <ListerRelease
                   role={role}
-                  back={{ to: `/${role}/inbox`, label: RELEASE_BACK }}
+                  back={releaseBack(`/${role}/inbox`)}
                 />,
               ],
             ]
@@ -139,14 +141,12 @@ export default function AppRoutes() {
   return (
     <LoadBoundary>
       <Routes>
-        <Route element={<PublicLanguage />}>
-          <Route path="/" element={<Landing />} />
-          <Route path="/trace" element={<TraceSearch />} />
-          <Route path="/trace/:batchId" element={<Trace />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/no-role" element={<NoRole />} />
-          <Route path="*" element={<NotFound />} />
-        </Route>
+        <Route path="/" element={<Landing />} />
+        <Route path="/trace" element={<TraceSearch />} />
+        <Route path="/trace/:batchId" element={<Trace />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/no-role" element={<NoRole />} />
+        <Route path="*" element={<NotFound />} />
         <Route path="/about" element={<Navigate to="/" replace />} />
         <Route path="/app" element={<AppHome />} />
         {LABEL_ROLES.flatMap((role) =>

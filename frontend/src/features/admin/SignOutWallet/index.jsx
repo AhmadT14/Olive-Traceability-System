@@ -1,10 +1,8 @@
+import { t } from "../../../i18n";
 import { useState } from "react";
 import { Box, Typography } from "@mui/material";
 import { readableError, signOutParticipant } from "../../../api";
 import Button from "../../../components/Button";
-import { TEXT } from "../strings";
-
-const T = TEXT.signOut;
 
 // Ends every session of a wallet, after a second click to confirm. A new
 // MetaMask sign-in still works.
@@ -32,7 +30,7 @@ export default function SignOutWallet({ address, name }) {
         role="status"
         sx={{ fontWeight: 600, color: "success.main" }}
       >
-        {T.done(name)}
+        {t("admin.signOut.done", { name })}
       </Typography>
     );
   }
@@ -41,12 +39,12 @@ export default function SignOutWallet({ address, name }) {
     <div>
       {step === "idle" ? (
         <Button variant="secondary" onClick={() => setStep("confirm")}>
-          {T.button}
+          {t("admin.signOut.button")}
         </Button>
       ) : (
         <>
           <Typography variant="body2" sx={{ mb: 1 }}>
-            {T.confirm(name)}
+            {t("admin.signOut.confirm", { name })}
           </Typography>
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
             <Button
@@ -55,7 +53,7 @@ export default function SignOutWallet({ address, name }) {
               onClick={confirm}
               disabled={working}
             >
-              {working ? T.working : T.yes}
+              {working ? t("admin.signOut.working") : t("admin.signOut.yes")}
             </Button>
             <Button
               variant="secondary"
@@ -63,7 +61,7 @@ export default function SignOutWallet({ address, name }) {
               onClick={() => setStep("idle")}
               disabled={working}
             >
-              {T.cancel}
+              {t("admin.signOut.cancel")}
             </Button>
           </Box>
         </>

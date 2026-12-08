@@ -7,9 +7,3 @@ export function useTexts() {
   const { i18n } = useTranslation();
   return (key) => i18n.getResource(i18n.language, "translation", key);
 }
-
-// The Arabic of an English error message, or the message itself.
-export function useErrorText() {
-  const texts = useTexts();
-  return (message) => (message && texts("errors")[message]) || message;
-}

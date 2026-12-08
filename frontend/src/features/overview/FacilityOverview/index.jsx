@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import { useState } from "react";
 import { getMyBatches, getReceivedBatches } from "../../../api";
 import { useLoad } from "../../../hooks/useLoad";
@@ -13,11 +14,7 @@ import { batchColumns, batchRows } from "../../facility/batchTables";
 import { FACILITIES } from "../../facility/config";
 import { pendingKinds } from "../../facility/flow";
 import { batchesOfRole } from "../../facility/roleBatches";
-import { TEXT as FACILITY_TEXT } from "../../facility/strings";
 import OverviewPage from "../OverviewPage";
-import { TEXT } from "../strings";
-
-const T = TEXT.facility;
 const EMPTY = {
   awaitingMyConfirmation: [],
   holding: [],
@@ -40,10 +37,14 @@ async function loadBatches(role) {
 function BatchTable({ role, data }) {
   const [filter, setFilter] = useState("");
   const groups = [
-    ["awaiting", T.awaitingChip, data.awaitingMyConfirmation],
-    ["holding", FACILITY_TEXT.roles[role].holding, data.holding],
+    [
+      "awaiting",
+      t("overview.facility.awaitingChip"),
+      data.awaitingMyConfirmation,
+    ],
+    ["holding", t(`facility.roles.${role}.holding`), data.holding],
     ...(FACILITIES[role].listing
-      ? [["listed", T.listedChip, data.listedByMe]]
+      ? [["listed", t("overview.facility.listedChip"), data.listedByMe]]
       : []),
   ];
   const all = groups.flatMap(([group, , list]) =>
@@ -53,16 +54,16 @@ function BatchTable({ role, data }) {
   const pages = usePages(shown, filter);
   return (
     <Card
-      title={T.table}
+      title={t("overview.facility.table")}
       count={all.length}
       flush
       action={
         <FilterChips
-          label={T.table}
+          label={t("overview.facility.table")}
           value={filter}
           onChange={setFilter}
           options={[
-            { value: "", label: T.all, count: all.length },
+            { value: "", label: t("overview.facility.all"), count: all.length },
             ...groups.map(([value, label, list]) => ({
               value,
               label,
@@ -75,7 +76,7 @@ function BatchTable({ role, data }) {
       <Table
         columns={batchColumns(role)}
         rows={pages.rows}
-        emptyText={T.none}
+        emptyText={t("overview.facility.none")}
       />
       <Pager list={pages} />
     </Card>
@@ -91,35 +92,49 @@ export default function FacilityOverview({ role }) {
   const received = data.received.batches;
   const inbox = `/${role}/inbox`;
   const isRetailer = !FACILITIES[role].listing;
-  const { unit, unitOne } = FACILITY_TEXT.roles[role];
+  const { unit, unitOne } = t(`facility.roles.${role}`, {
+    returnObjects: true,
+  });
 
   return (
     <OverviewPage
-      title={isRetailer ? T.shop : T.title[role]}
+      title={
+        isRetailer
+          ? t("overview.facility.shop")
+          : t(`overview.facility.title.${role}`)
+      }
       load={load}
       action={
         <Button to={isRetailer ? "/retailer/inventory" : inbox}>
-          {isRetailer ? T.inventory : T.inbox}
+          {isRetailer
+            ? t("overview.facility.inventory")
+            : t("overview.facility.inbox")}
         </Button>
       }
       notice={<PendingNotice kinds={pendingKinds(role)} />}
       stats={[
         {
-          label: T.awaiting,
+          label: t("overview.facility.awaiting"),
           value: data.awaitingMyConfirmation.length,
           to: inbox,
           tone: "warning",
         },
         {
-          label: T.holding[role],
+          label: t(`overview.facility.holding.${role}`),
           value: data.holding.length,
           to: isRetailer ? "/retailer/inventory" : inbox,
         },
         ...(isRetailer
           ? []
-          : [{ label: T.listed, value: data.listedByMe.length, to: inbox }]),
+          : [
+              {
+                label: t("overview.facility.listed"),
+                value: data.listedByMe.length,
+                to: inbox,
+              },
+            ]),
         {
-          label: T.received,
+          label: t("overview.facility.received"),
           value: received.length,
           to: `/${role}/history`,
           tone: "success",
@@ -127,12 +142,12 @@ export default function FacilityOverview({ role }) {
       ]}
       charts={[
         {
-          title: T.receivedPerMonth,
+          title: t("overview.facility.receivedPerMonth"),
           data: perMonth(received, (b) => b.receivedAt),
-          unit: TEXT.batchUnit,
+          unit: t("overview.batchUnit", { returnObjects: true }),
         },
         {
-          title: T.quantityPerMonth(unit),
+          title: t("overview.facility.quantityPerMonth", { unit }),
           data: perMonth(received, (b) => b.receivedAt, {
             amountOf: (b) => b.quantityReceived,
           }),

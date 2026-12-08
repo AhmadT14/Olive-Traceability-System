@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { readPendingSave } from "../../wallet/useTxFlow";
 import Button from "../Button";
 import Notice from "../Notice";
@@ -17,14 +18,17 @@ export default function PendingNotice({ kinds, only, blocked = false }) {
       <Notice
         key={key}
         action={
-          <Button variant="secondary" size="small" to={path(id, pending.payload)}>
-            Open it and retry saving
+          <Button
+            variant="secondary"
+            size="small"
+            to={path(id, pending.payload)}
+          >
+            {t("pendingNotice.open")}
           </Button>
         }
       >
         {text(id, pending.payload)}
-        {blocked &&
-          " Finish saving that one first. You cannot start another until it is saved."}
+        {blocked && t("pendingNotice.blocked")}
       </Notice>
     );
   });

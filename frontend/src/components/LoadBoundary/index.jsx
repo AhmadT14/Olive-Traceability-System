@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { Component, Suspense } from "react";
 import Button from "../Button";
 import Notice from "../Notice";
@@ -24,12 +25,11 @@ export default class LoadBoundary extends Component {
               size="small"
               onClick={() => window.location.reload()}
             >
-              Reload
+              {t("app.reload")}
             </Button>
           }
         >
-          This part of the page could not load. Check your connection and
-          reload.
+          {t("app.loadFailed")}
         </Notice>
       );
     }

@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import { Box, Typography } from "@mui/material";
 import { useParams } from "react-router-dom";
 import { getAdminParticipants, getParticipantEvents } from "../../../api";
@@ -21,32 +22,39 @@ import { Loading, ErrorMessage } from "../../../components/State";
 import { formatDate } from "../../../utils/format";
 import { registerPath, revokePath, roleHistoryPath } from "../paths";
 import SignOutWallet from "../SignOutWallet";
-import { TEXT } from "../strings";
-
-const T = TEXT.participant;
-const D = TEXT.directory;
-const C = T.columns;
 
 const COLUMNS = [
   {
     key: "batch",
-    label: C.batch,
+    get label() {
+      return t("admin.participant.columns.batch");
+    },
     render: (e) => <BatchLink batchId={e.batchId} />,
   },
   {
     key: "step",
-    label: C.step,
-    render: (e) => T.events[e.eventName] || e.eventName,
+    get label() {
+      return t("admin.participant.columns.step");
+    },
+    render: (e) => t(`admin.participant.events.${e.eventName}`) || e.eventName,
   },
-  { key: "date", label: C.date, render: (e) => formatDate(e.at) },
+  {
+    key: "date",
+    get label() {
+      return t("admin.participant.columns.date");
+    },
+    render: (e) => formatDate(e.at),
+  },
   {
     key: "integrity",
-    label: C.integrity,
+    get label() {
+      return t("admin.participant.columns.integrity");
+    },
     render: (e) =>
       e.integrity ? (
         <IntegrityBadge status={e.integrity} />
       ) : (
-        <Badge>{T.noRecord}</Badge>
+        <Badge>{t("admin.participant.noRecord")}</Badge>
       ),
   },
 ];
@@ -59,90 +67,108 @@ export default function ParticipantDetail() {
     getParticipantEvents(address).then((r) => r.events),
   );
   const pages = usePages(steps.data, address);
-  const back = { to: "/admin/participants", label: T.back };
+  const back = {
+    to: "/admin/participants",
+    label: t("admin.participant.back"),
+  };
   const p =
     directory.data &&
     directory.data.participants.find(
       (x) => x.address.toLowerCase() === address.toLowerCase(),
     );
 
-  if (directory.loading && !p) return <Loading text={T.loading} />;
+  if (directory.loading && !p)
+    return <Loading text={t("admin.participant.loading")} />;
   if (directory.error && !p) {
     return <ErrorMessage error={directory.error} onRetry={directory.reload} />;
   }
   if (!p) {
     return (
       <MessagePage
-        eyebrow={TEXT.role}
-        title={D.title}
+        eyebrow={t("admin.role")}
+        title={t("admin.directory.title")}
         back={back}
-        text={T.notFound}
+        text={t("admin.participant.notFound")}
       />
     );
   }
 
-  const name = p.name || D.noName;
+  const name = p.name || t("admin.directory.noName");
   return (
     <Page
-      eyebrow={TEXT.role}
+      eyebrow={t("admin.role")}
       title={name}
       back={back}
       actions={
         <>
           <Button variant="secondary" to={roleHistoryPath(p.address)}>
-            {D.history}
+            {t("admin.directory.history")}
           </Button>
           <Button variant="secondary" to={registerPath(p.address)}>
-            {D.addRole}
+            {t("admin.directory.addRole")}
           </Button>
           {p.roles.length > 0 && (
             <Button variant="dangerOutline" to={revokePath(p.address)}>
-              {D.revokeAny}
+              {t("admin.directory.revokeAny")}
             </Button>
           )}
         </>
       }
     >
       <CardGrid>
-        <Card title={T.profile}>
+        <Card title={t("admin.participant.profile")}>
           <KvList
             rows={[
-              { label: T.wallet, value: p.address, mono: true },
-              { label: T.location, value: p.location || T.none },
               {
-                label: T.availability,
+                label: t("admin.participant.wallet"),
+                value: p.address,
+                mono: true,
+              },
+              {
+                label: t("admin.participant.location"),
+                value: p.location || t("admin.participant.none"),
+              },
+              {
+                label: t("admin.participant.availability"),
                 value: <Availability value={p.availability} />,
               },
               {
-                label: T.licence,
+                label: t("admin.participant.licence"),
                 value: p.licenseCertificate ? (
                   <FileLink file={p.licenseCertificate} />
                 ) : (
-                  T.none
+                  t("admin.participant.none")
                 ),
               },
             ]}
           />
         </Card>
-        <Card title={T.access}>
+        <Card title={t("admin.participant.access")}>
           <KvList
             rows={[
               {
-                label: T.roles,
-                value: <RoleBadges roles={p.roles} none={D.noRoles} />,
+                label: t("admin.participant.roles"),
+                value: (
+                  <RoleBadges
+                    roles={p.roles}
+                    none={t("admin.directory.noRoles")}
+                  />
+                ),
               },
             ]}
           />
           <Typography variant="body2" sx={{ my: 1.5, color: "text.secondary" }}>
-            {T.signOut}
+            {t("admin.participant.signOut")}
           </Typography>
           <SignOutWallet address={p.address} name={name} />
         </Card>
       </CardGrid>
-      <Card title={T.steps} count={pages.total} flush>
+      <Card title={t("admin.participant.steps")} count={pages.total} flush>
         {(steps.error || (steps.loading && !steps.data)) && (
           <Box sx={{ p: 2.5 }}>
-            {steps.loading && <Loading text={T.stepsLoading} />}
+            {steps.loading && (
+              <Loading text={t("admin.participant.stepsLoading")} />
+            )}
             <ErrorMessage error={steps.error} onRetry={steps.reload} />
           </Box>
         )}
@@ -154,7 +180,7 @@ export default function ParticipantDetail() {
                 ...e,
                 id: `${e.txHash}-${e.eventName}`,
               }))}
-              emptyText={T.noSteps}
+              emptyText={t("admin.participant.noSteps")}
             />
             <Pager list={pages} />
           </>

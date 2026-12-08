@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import { useState } from "react";
 import { Box, Typography } from "@mui/material";
 import { useSearchParams } from "react-router-dom";
@@ -34,39 +35,44 @@ import { participantPath, REVOKE_KEY, revokePath } from "../paths";
 import { matchesParticipant } from "../search";
 import SignOutWallet from "../SignOutWallet";
 import { isAddress, useWalletLookup } from "../wallet";
-import { TEXT } from "../strings";
-
-const T = TEXT.revoke;
-const F = TEXT.form;
-const D = TEXT.directory;
 const LIST = "/admin/participants/revoke";
 
 const COLUMNS = [
   {
     key: "name",
-    label: D.columns.name,
+    get label() {
+      return t("admin.directory.columns.name");
+    },
     render: (p) => (
       <WalletName
         address={p.address}
-        name={p.name || D.noName}
+        name={p.name || t("admin.directory.noName")}
         to={participantPath(p.address)}
       />
     ),
   },
   {
     key: "location",
-    label: D.columns.location,
+    get label() {
+      return t("admin.directory.columns.location");
+    },
     render: (p) => p.location || "",
   },
   {
     key: "roles",
-    label: D.columns.roles,
-    render: (p) => <RoleBadges roles={p.roles} none={D.noRoles} />,
+    get label() {
+      return t("admin.directory.columns.roles");
+    },
+    render: (p) => (
+      <RoleBadges roles={p.roles} none={t("admin.directory.noRoles")} />
+    ),
   },
   {
     key: "revoke",
     label: "",
-    hidden: "Actions",
+    get hidden() {
+      return t("app.actions");
+    },
     align: "right",
     render: (p) => (
       <Box
@@ -84,7 +90,7 @@ const COLUMNS = [
             variant="danger"
             to={`${revokePath(p.address)}&role=${r}`}
           >
-            {D.revoke(roleLabel(r))}
+            {t("admin.directory.revoke", { role: roleLabel(r) })}
           </Button>
         ))}
       </Box>
@@ -114,18 +120,24 @@ function PickParticipant({ onAddress }) {
   }
 
   return (
-    <Page eyebrow={TEXT.role} title={T.title} intro={T.intro}>
-      {load.loading && !load.data && <Loading text={D.loading} />}
+    <Page
+      eyebrow={t("admin.role")}
+      title={t("admin.revoke.title")}
+      intro={t("admin.revoke.intro")}
+    >
+      {load.loading && !load.data && (
+        <Loading text={t("admin.directory.loading")} />
+      )}
       <ErrorMessage error={load.error} onRetry={load.reload} />
       {load.data && (
         <Card
-          title={T.pick}
+          title={t("admin.revoke.pick")}
           count={holders.length}
           flush
           action={
             <SearchInput
               id="revoke-search"
-              label={D.search}
+              label={t("admin.directory.search")}
               value={query}
               onChange={setQuery}
             />
@@ -134,22 +146,28 @@ function PickParticipant({ onAddress }) {
           <Table
             columns={COLUMNS}
             rows={pages.rows.map((p) => ({ ...p, id: p.address }))}
-            emptyText={holders.length ? D.noMatch : T.noOne}
+            emptyText={
+              holders.length
+                ? t("admin.directory.noMatch")
+                : t("admin.revoke.noOne")
+            }
           />
           <Pager list={pages} />
         </Card>
       )}
       {manual ? (
-        <Card title={T.manualOpen}>
+        <Card title={t("admin.revoke.manualOpen")}>
           <form onSubmit={open} noValidate>
             <TextInput
               id="address"
-              label={F.wallet}
+              label={t("admin.form.wallet")}
               required
               mono
-              hint={F.walletHint}
+              hint={t("admin.form.walletHint")}
               error={
-                tried && !isAddress(wallet.trim()) ? F.badWallet : undefined
+                tried && !isAddress(wallet.trim())
+                  ? t("admin.form.badWallet")
+                  : undefined
               }
               value={wallet}
               onChange={setWallet}
@@ -157,7 +175,7 @@ function PickParticipant({ onAddress }) {
               inputProps={{ spellCheck: false }}
             />
             <FormFooter>
-              <Button type="submit">{T.next}</Button>
+              <Button type="submit">{t("admin.revoke.next")}</Button>
             </FormFooter>
           </form>
         </Card>
@@ -170,11 +188,11 @@ function PickParticipant({ onAddress }) {
               size="small"
               onClick={() => setManual(true)}
             >
-              {T.manualOpen}
+              {t("admin.revoke.manualOpen")}
             </Button>
           }
         >
-          {T.manual}
+          {t("admin.revoke.manual")}
         </Notice>
       )}
     </Page>
@@ -187,9 +205,9 @@ function ConfirmRevoke({ flow, address, firstRole, onName }) {
   const lookup = useWalletLookup(address);
   const [picked, setPicked] = useState(firstRole);
   const header = {
-    eyebrow: TEXT.role,
-    title: T.title,
-    back: { to: LIST, label: T.back },
+    eyebrow: t("admin.role"),
+    title: t("admin.revoke.title"),
+    back: { to: LIST, label: t("admin.revoke.back") },
   };
   const { roles } = lookup;
   const role = kept
@@ -201,12 +219,13 @@ function ConfirmRevoke({ flow, address, firstRole, onName }) {
   const open = flow.busy || kept;
 
   if (lookup.loading && !lookup.ready && !open) {
-    return <Loading text={F.checking} />;
+    return <Loading text={t("admin.form.checking")} />;
   }
   if (lookup.error && !open) {
     return <ErrorMessage error={lookup.error} onRetry={lookup.reload} />;
   }
-  if (!role && !open) return <MessagePage {...header} text={T.nothing} />;
+  if (!role && !open)
+    return <MessagePage {...header} text={t("admin.revoke.nothing")} />;
 
   // One payload for prepare and confirm.
   function revoke() {
@@ -215,22 +234,24 @@ function ConfirmRevoke({ flow, address, firstRole, onName }) {
   }
 
   return (
-    <Page {...header} intro={T.intro}>
-      <Card title={T.confirmTitle}>
+    <Page {...header} intro={t("admin.revoke.intro")}>
+      <Card title={t("admin.revoke.confirmTitle")}>
         <KvList
           rows={[
-            { label: D.columns.name, value: name },
-            { label: F.wallet, value: address, mono: true },
+            { label: t("admin.directory.columns.name"), value: name },
+            { label: t("admin.form.wallet"), value: address, mono: true },
             {
-              label: F.currentRoles,
-              value: <RoleBadges roles={roles} none={F.noRoles} />,
+              label: t("admin.form.currentRoles"),
+              value: (
+                <RoleBadges roles={roles} none={t("admin.form.noRoles")} />
+              ),
             },
           ]}
         />
         {roles.length > 1 && !kept && (
           <SelectInput
             id="role"
-            label={F.role}
+            label={t("admin.form.role")}
             required
             value={role}
             onChange={setPicked}
@@ -239,11 +260,15 @@ function ConfirmRevoke({ flow, address, firstRole, onName }) {
             sx={{ mt: 1, maxWidth: 360 }}
           />
         )}
-        <Typography sx={{ mt: 2 }}>{T.confirm(name, roleLabel(role))}</Typography>
+        <Typography sx={{ mt: 2 }}>
+          {t("admin.revoke.confirm", { name, role: roleLabel(role) })}
+        </Typography>
         {!kept && (
-          <FormFooter note={F.note}>
+          <FormFooter note={t("admin.form.note")}>
             <Button variant="danger" onClick={revoke} disabled={flow.busy}>
-              {flow.busy ? F.working : T.confirmYes}
+              {flow.busy
+                ? t("admin.form.working")
+                : t("admin.revoke.confirmYes")}
             </Button>
           </FormFooter>
         )}
@@ -269,11 +294,13 @@ export default function Revoke() {
     const shown = name || shortAddress(address);
     return (
       <SuccessScreen
-        title={T.doneTitle}
-        text={T.done(shown, roleLabel(role))}
+        title={t("admin.revoke.doneTitle")}
+        text={t("admin.revoke.done", { name: shown, role: roleLabel(role) })}
         actions={
           <>
-            <Button to="/admin/participants">{F.toParticipants}</Button>
+            <Button to="/admin/participants">
+              {t("admin.form.toParticipants")}
+            </Button>
             <Button
               variant="secondary"
               onClick={() => {
@@ -281,12 +308,14 @@ export default function Revoke() {
                 setParams({});
               }}
             >
-              {T.another}
+              {t("admin.revoke.another")}
             </Button>
           </>
         }
       >
-        <Typography sx={{ mb: 1.5 }}>{TEXT.signOut.afterRevoke}</Typography>
+        <Typography sx={{ mb: 1.5 }}>
+          {t("admin.signOut.afterRevoke")}
+        </Typography>
         <SignOutWallet address={address} name={shown} />
       </SuccessScreen>
     );

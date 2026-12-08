@@ -1,21 +1,22 @@
+import { t } from "../../i18n";
 import BatchLink from "../../components/BatchLink";
 import ParticipantName from "../../components/ParticipantName";
 import StageBadge from "../../components/StageBadge";
 import NextStep from "./NextStep";
 import StatusCell from "./StatusCell";
-import { TEXT } from "./strings";
-
-const T = TEXT.inbox;
-const C = T.columns;
 
 const batch = {
   key: "batchId",
-  label: C.batchId,
+  get label() {
+    return t("facility.inbox.columns.batchId");
+  },
   render: (b) => <BatchLink batchId={b.batchId} />,
 };
 const stage = {
   key: "stage",
-  label: C.stage,
+  get label() {
+    return t("facility.inbox.columns.stage");
+  },
   render: (b) => <StageBadge stage={b.stage} />,
 };
 
@@ -25,19 +26,19 @@ export function batchColumns(role, group) {
   const next = {
     key: "next",
     label: "",
-    hidden: "Actions",
+    hidden: t("app.actions"),
     align: "right",
     render: (b) => <NextStep role={role} batch={b} group={group || b.group} />,
   };
   const status = {
     key: "status",
-    label: C.status,
+    label: t("facility.inbox.columns.status"),
     render: (b) => <StatusCell batch={b} />,
   };
   if (group === "awaiting") {
     const broughtBy = {
       key: "broughtBy",
-      label: C.broughtBy,
+      label: t("facility.inbox.columns.broughtBy"),
       render: (b) => <ParticipantName address={b.custodian} />,
     };
     return [batch, broughtBy, next];
@@ -46,7 +47,7 @@ export function batchColumns(role, group) {
   if (group === "listed") {
     const goingTo = {
       key: "goingTo",
-      label: C.goingTo,
+      label: t("facility.inbox.columns.goingTo"),
       render: (b) => <ParticipantName address={b.destination} />,
     };
     return [batch, goingTo, status, next];

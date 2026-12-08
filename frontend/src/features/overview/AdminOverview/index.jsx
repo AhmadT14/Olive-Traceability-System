@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import {
   getAdminParticipants,
   getApplications,
@@ -18,9 +19,6 @@ import { applicationColumns } from "../../admin/applicationTable";
 import { reasonCounts } from "../../admin/delayReasons";
 import { kindsOf } from "../../pending/kinds";
 import OverviewPage from "../OverviewPage";
-import { TEXT } from "../strings";
-
-const T = TEXT.admin;
 const EMPTY = {
   participants: [],
   stages: [],
@@ -59,11 +57,16 @@ function MismatchNotice({ batchIds }) {
           size="small"
           to="/admin/batches?integrity=mismatch"
         >
-          {T.openBatches}
+          {t("overview.admin.openBatches")}
         </Button>
       }
     >
-      {T.mismatch(bad)}
+      {bad.length === 1
+        ? t("overview.admin.mismatchOne", { id: bad[0] })
+        : t("overview.admin.mismatchMany", {
+            count: bad.length,
+            ids: bad.join(", "),
+          })}
     </Notice>
   );
 }
@@ -81,22 +84,28 @@ export default function AdminOverview() {
 
   return (
     <OverviewPage
-      title={T.title}
+      title={t("overview.admin.title")}
       load={load}
-      action={<Button to="/admin/applications">{T.review}</Button>}
+      action={
+        <Button to="/admin/applications">{t("overview.admin.review")}</Button>
+      }
       notice={<PendingNotice kinds={kindsOf("admin")} />}
       stats={[
-        { label: T.participants, value: all.length, to },
+        { label: t("overview.admin.participants"), value: all.length, to },
         {
-          label: T.available,
+          label: t("overview.admin.available"),
           value: active.length - unavailable,
           to,
           tone: "success",
         },
-        { label: T.unavailable, value: unavailable, to },
-        { label: T.noRole, value: all.length - active.length, to },
+        { label: t("overview.admin.unavailable"), value: unavailable, to },
         {
-          label: T.applications,
+          label: t("overview.admin.noRole"),
+          value: all.length - active.length,
+          to,
+        },
+        {
+          label: t("overview.admin.applications"),
           value: waiting.length,
           to: "/admin/applications",
           tone: "warning",
@@ -105,34 +114,34 @@ export default function AdminOverview() {
       charts={[
         {
           // A wallet with two roles counts under both.
-          title: T.perRole,
+          title: t("overview.admin.perRole"),
           data: perKey(all, (p) => p.roles, PARTICIPANT_ROLES, roleLabel),
-          unit: T.participantUnit,
+          unit: t("overview.admin.participantUnit", { returnObjects: true }),
           horizontal: true,
         },
         {
-          title: T.perStage,
+          title: t("overview.admin.perStage"),
           data: data.stages.map((s) => ({
-            label: TEXT.stages[s.stage] || s.stage,
+            label: t(`overview.stages.${s.stage}`) || s.stage,
             value: s.count,
           })),
-          unit: TEXT.batchUnit,
+          unit: t("overview.batchUnit", { returnObjects: true }),
           horizontal: true,
         },
         {
-          title: T.delaysByReason,
+          title: t("overview.admin.delaysByReason"),
           data: reasonCounts(data.delays.byReason),
-          unit: T.delayUnit,
+          unit: t("overview.admin.delayUnit", { returnObjects: true }),
           horizontal: true,
         },
       ]}
     >
       <MismatchNotice batchIds={data.batchIds} />
-      <Card title={T.recent} flush>
+      <Card title={t("overview.admin.recent")} flush>
         <Table
           columns={applicationColumns}
           rows={data.applications.slice(0, 5)}
-          emptyText={T.noApplications}
+          emptyText={t("overview.admin.noApplications")}
         />
       </Card>
     </OverviewPage>

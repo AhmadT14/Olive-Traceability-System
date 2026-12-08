@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { fieldsSchema, isNumeric, schemaErrors } from "./schema";
 
 function clean(value) {
@@ -30,10 +31,11 @@ export function recordSchema(fields) {
   return schema.superRefine((values, ctx) => {
     if (!(Number(values.delay_minutes) > 0)) return;
     const need = (name, message) => {
-      if (!values[name]) ctx.addIssue({ code: "custom", path: [name], message });
+      if (!values[name])
+        ctx.addIssue({ code: "custom", path: [name], message });
     };
-    need("delay_reason", "Choose the reason for the delay.");
-    need("delay_location", "Enter where the delay happened.");
+    need("delay_reason", t("record.needDelayReason"));
+    need("delay_location", t("record.needDelayLocation"));
   });
 }
 

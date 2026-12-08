@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import {
@@ -26,10 +27,6 @@ import { FormFooter, TextInput } from "../../../components/form";
 import { formatDay } from "../../../utils/format";
 import ApplicationStatus from "../ApplicationStatus";
 import { ADMIN_PENDING, APPROVE_KEY } from "../paths";
-import { TEXT as ADMIN } from "../strings";
-import { TEXT } from "../../signup/strings";
-
-const T = TEXT.review;
 
 // The payload keeps the id, so a failed save is retried for the same
 // application; name and role are only for the texts.
@@ -46,33 +43,61 @@ function Applicant({ application: a }) {
     value: String(value),
   }));
   return (
-    <Card title={T.applicant}>
+    <Card title={t("applications.review.applicant")}>
       <KvList
         labelWidth={180}
         rows={[
-          { label: T.role, value: roleLabel(a.role) },
-          { label: T.status, value: <ApplicationStatus status={a.status} /> },
-          { label: T.sent, value: formatDay(a.createdAt) },
-          { label: T.wallet, value: a.address, mono: true },
-          { label: T.name, value: p.name || T.none },
-          { label: T.location, value: p.location || T.none },
-          { label: T.contactPhone, value: p.contactPhone || T.none },
-          { label: T.email, value: p.email || T.none },
-          { label: T.postal, value: p.address || T.none },
+          { label: t("applications.review.role"), value: roleLabel(a.role) },
+          {
+            label: t("applications.review.status"),
+            value: <ApplicationStatus status={a.status} />,
+          },
+          {
+            label: t("applications.review.sent"),
+            value: formatDay(a.createdAt),
+          },
+          {
+            label: t("applications.review.wallet"),
+            value: a.address,
+            mono: true,
+          },
+          {
+            label: t("applications.review.name"),
+            value: p.name || t("applications.review.none"),
+          },
+          {
+            label: t("applications.review.location"),
+            value: p.location || t("applications.review.none"),
+          },
+          {
+            label: t("applications.review.contactPhone"),
+            value: p.contactPhone || t("applications.review.none"),
+          },
+          {
+            label: t("applications.review.email"),
+            value: p.email || t("applications.review.none"),
+          },
+          {
+            label: t("applications.review.postal"),
+            value: p.address || t("applications.review.none"),
+          },
           ...details,
           {
-            label: T.licence,
+            label: t("applications.review.licence"),
             value: a.licenseCertificate ? (
               <FileLink file={a.licenseCertificate} />
             ) : (
-              T.none
+              t("applications.review.none")
             ),
           },
           a.reviewedBy && {
-            label: T.reviewedBy,
+            label: t("applications.review.reviewedBy"),
             value: <ParticipantName address={a.reviewedBy} />,
           },
-          a.rejectionReason && { label: T.reason, value: a.rejectionReason },
+          a.rejectionReason && {
+            label: t("applications.review.reason"),
+            value: a.rejectionReason,
+          },
         ]}
       />
     </Card>
@@ -98,7 +123,7 @@ function Decision({ application, flow, onRejected, reload }) {
   }
 
   async function reject() {
-    if (!reason.trim()) return setError(T.needReason);
+    if (!reason.trim()) return setError(t("applications.review.needReason"));
     setSending(true);
     setError("");
     try {
@@ -112,26 +137,30 @@ function Decision({ application, flow, onRejected, reload }) {
   }
 
   return (
-    <Card title={T.decision}>
+    <Card title={t("applications.review.decision")}>
       {!pending && (
         <>
           <TextInput
             id="reject-reason"
             type="textarea"
-            label={T.rejectReason}
-            hint={T.rejectHint}
+            label={t("applications.review.rejectReason")}
+            hint={t("applications.review.rejectHint")}
             error={error}
             value={reason}
             onChange={setReason}
             disabled={locked}
             inputProps={{ maxLength: 1000 }}
           />
-          <FormFooter note={ADMIN.form.note}>
+          <FormFooter note={t("admin.form.note")}>
             <Button variant="dangerOutline" onClick={reject} disabled={locked}>
-              {sending ? T.rejecting : T.reject}
+              {sending
+                ? t("applications.review.rejecting")
+                : t("applications.review.reject")}
             </Button>
             <Button onClick={approve} disabled={locked}>
-              {flow.busy ? T.working : T.approve}
+              {flow.busy
+                ? t("applications.review.working")
+                : t("applications.review.approve")}
             </Button>
           </FormFooter>
         </>
@@ -152,8 +181,15 @@ export default function ApplicationReview() {
 
   const pending = flow.pending;
   const pendingHere = pending && String(pending.payload.id) === String(id);
-  const back = { to: "/admin/applications", label: T.back };
-  const header = { eyebrow: ADMIN.role, title: T.title, back };
+  const back = {
+    to: "/admin/applications",
+    label: t("applications.review.back"),
+  };
+  const header = {
+    eyebrow: t("admin.role"),
+    title: t("applications.review.title"),
+    back,
+  };
   const backButton = <Button to={back.to}>{back.label}</Button>;
   const application =
     load.data && load.data.find((a) => String(a.id) === String(id));
@@ -163,8 +199,14 @@ export default function ApplicationReview() {
     const done = (flow.result && flow.result.application) || application;
     return (
       <SuccessScreen
-        title={T.approvedTitle}
-        text={done && T.approvedDone(done.profile.name, roleLabel(done.role))}
+        title={t("applications.review.approvedTitle")}
+        text={
+          done &&
+          t("applications.review.approvedDone", {
+            name: done.profile.name,
+            role: roleLabel(done.role),
+          })
+        }
         actions={backButton}
       />
     );
@@ -172,8 +214,10 @@ export default function ApplicationReview() {
   if (rejected && application) {
     return (
       <SuccessScreen
-        title={T.rejectedTitle}
-        text={T.rejectedDone(application.profile.name)}
+        title={t("applications.review.rejectedTitle")}
+        text={t("applications.review.rejectedDone", {
+          name: application.profile.name,
+        })}
         actions={backButton}
       />
     );
@@ -188,11 +232,13 @@ export default function ApplicationReview() {
     );
   }
 
-  if (load.loading && !application) return <Loading text={T.loading} />;
+  if (load.loading && !application)
+    return <Loading text={t("applications.review.loading")} />;
   if (load.error && !application) {
     return <ErrorMessage error={load.error} onRetry={load.reload} />;
   }
-  if (!application) return <MessagePage {...header} text={T.notFound} />;
+  if (!application)
+    return <MessagePage {...header} text={t("applications.review.notFound")} />;
 
   return (
     <Page {...header}>

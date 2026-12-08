@@ -1,7 +1,16 @@
+import { t } from "../../i18n";
+
+const status = (key, tone) => ({
+  tone,
+  get label() {
+    return t(`statuses.${key}`);
+  },
+});
+
 // Custody status from GET /batches/:id/chain.
 export const STATUS = {
-  Created: { label: "Held by custodian", tone: "success" },
-  Listed: { label: "Waiting for pickup", tone: "warning" },
-  Reserved: { label: "Reserved by a transporter", tone: "warning" },
-  PendingHandover: { label: "Waiting for receipt", tone: "warning" },
+  Created: status("Created", "success"),
+  Listed: status("Listed", "warning"),
+  Reserved: status("Reserved", "warning"),
+  PendingHandover: status("PendingHandover", "warning"),
 };

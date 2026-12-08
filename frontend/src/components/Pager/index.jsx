@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { Box, Pagination, Typography } from "@mui/material";
 
 // Under a usePagedList table: how many rows there are and which ones show,
@@ -20,10 +21,18 @@ export default function Pager({ list }) {
         borderColor: "ui.divider",
       }}
     >
-      <Typography variant="body2" role="status" sx={{ color: "text.secondary" }}>
+      <Typography
+        variant="body2"
+        role="status"
+        sx={{ color: "text.secondary" }}
+      >
         {several
-          ? `Showing ${list.first} to ${last} of ${list.total}`
-          : `Showing all ${list.total}`}
+          ? t("app.pager.range", {
+              first: list.first,
+              last,
+              total: list.total,
+            })
+          : t("app.pager.all", { total: list.total })}
       </Typography>
       {several && (
         <Pagination

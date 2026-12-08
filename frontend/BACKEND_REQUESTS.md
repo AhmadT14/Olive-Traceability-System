@@ -1,7 +1,7 @@
 # Requests from the frontend
 
 What the frontend still needs from the backend, sorted by priority.
-Last updated: 2026-12-04.
+Last updated: 2026-12-08.
 
 Priority:
 - **High**: blocks a frontend phase. Nothing is blocked right now.
@@ -32,6 +32,20 @@ Who owns what:
 - **Frontend:** the farm and facility forms still have the file field and
   send the list as before, so nothing changes here once it is back.
 - **Needed by:** 10.6b (files on the transporter forms).
+
+### Medium: a code with every error
+
+- **Now:** errors come as `{ "error": "<English text>", details }`. To show
+  a ready sentence in Arabic and English, the frontend matches the exact
+  English text of every error listed in API.md (`api/errors.js`). A changed
+  or new text falls back to a general sentence such as "The server had a
+  problem".
+- **Ask:** add a stable `code` next to the text, for example
+  `{ "error": "job is not available", "code": "JOB_NOT_AVAILABLE" }`, and
+  list the codes in API.md. Keep `error` as it is, so nothing breaks.
+- **Frontend:** `api/errors.js` then maps codes instead of texts; the
+  sentences in `i18n/locales` stay the same.
+- **Needed by:** Phase 11 (Arabic for the whole app). It works without it.
 
 ### Low: say which role received a batch
 

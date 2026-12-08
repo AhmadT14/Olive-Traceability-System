@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import { useState } from "react";
 import {
   getMillDestinations,
@@ -18,9 +19,6 @@ import { Loading, ErrorMessage } from "../../../components/State";
 import { SelectInput, TextInput } from "../../../components/form";
 import { makeBatchId, randomSuffix } from "../../../utils/batchId";
 import { shortAddress } from "../../../utils/format";
-import { TEXT } from "../strings";
-
-const T = TEXT.create;
 const MAX_ID_TRIES = 5;
 
 // The save route takes the same record, minus destinationAddress.
@@ -45,30 +43,29 @@ const idFor = (values, suffix) =>
   });
 
 function Created({ batchId, onAnother }) {
-  const D = TEXT.done;
   const path = `/trace/${encodeURIComponent(batchId)}`;
   const publicUrl = `${window.location.origin}${path}`;
   return (
     <SuccessScreen
-      title={D.title}
-      text={D.intro}
+      title={t("farmer.done.title")}
+      text={t("farmer.done.intro")}
       rows={[
-        { label: D.batchId, value: batchId, mono: true },
+        { label: t("farmer.done.batchId"), value: batchId, mono: true },
         {
-          label: D.publicLink,
+          label: t("farmer.done.publicLink"),
           value: <AddressChip address={publicUrl} name={publicUrl} />,
         },
       ]}
       actions={
         <>
           <Button to={`/batches/${encodeURIComponent(batchId)}`}>
-            {D.openBatch}
+            {t("farmer.done.openBatch")}
           </Button>
           <Button variant="secondary" onClick={onAnother}>
-            {D.another}
+            {t("farmer.done.another")}
           </Button>
           <Button variant="secondary" to="/farmer">
-            {D.overview}
+            {t("farmer.done.overview")}
           </Button>
         </>
       }
@@ -108,7 +105,7 @@ export default function CreateBatch() {
       }
       s = randomSuffix();
     }
-    throw new Error(T.idFailed);
+    throw new Error(t("farmer.create.idFailed"));
   }
 
   async function create(record) {
@@ -138,16 +135,20 @@ export default function CreateBatch() {
     return <Created batchId={flow.result.batchId} onAnother={startAnother} />;
   }
 
-  let noMills = T.loadingMills;
-  if (mills.error) noMills = T.millsFailed;
-  else if (mills.data) noMills = T.noMills;
+  let noMills = t("farmer.create.loadingMills");
+  if (mills.error) noMills = t("farmer.create.millsFailed");
+  else if (mills.data) noMills = t("farmer.create.noMills");
 
   return (
-    <Page eyebrow={TEXT.role} title={T.title} intro={T.intro}>
+    <Page
+      eyebrow={t("farmer.role")}
+      title={t("farmer.create.title")}
+      intro={t("farmer.create.intro")}
+    >
       <ErrorMessage error={mills.error} onRetry={mills.reload} />
       <RecordForm
         key={round}
-        title={T.record}
+        title={t("farmer.create.record")}
         fields={RECORD_FIELDS.farm}
         flow={{ ...flow, busy: flow.busy || checking }}
         kept={kept ? keptRecord(kept) : undefined}
@@ -158,28 +159,30 @@ export default function CreateBatch() {
         onRecord={create}
         attachments
         disabled={!destination}
-        submit={T.submit}
-        working={T.working}
+        submit={t("farmer.create.submit")}
+        working={t("farmer.create.working")}
         top={(values, locked) => (
           <>
             <TextInput
               id="batchId"
-              label={T.batchId}
-              hint={T.batchIdHint}
+              label={t("farmer.create.batchId")}
+              hint={t("farmer.create.batchIdHint")}
               value={kept ? kept.batchId : idFor(values, suffix)}
               readOnly
               mono
             />
             <SelectInput
               id="destinationAddress"
-              label={T.mill}
+              label={t("farmer.create.mill")}
               required
               value={destination}
               onChange={setMill}
               disabled={locked || options.length === 0}
               error={serverErrors.destinationAddress}
               hint={
-                mills.data && options.length === 0 ? T.noMillsHint : undefined
+                mills.data && options.length === 0
+                  ? t("farmer.create.noMillsHint")
+                  : undefined
               }
               options={options.map((m) => ({
                 value: m.address,
@@ -190,7 +193,7 @@ export default function CreateBatch() {
           </>
         )}
       />
-      {checking && <Loading text={T.checking} />}
+      {checking && <Loading text={t("farmer.create.checking")} />}
       <ErrorMessage error={checkError} />
     </Page>
   );

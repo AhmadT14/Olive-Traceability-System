@@ -1,3 +1,4 @@
+import { t } from "../../../i18n";
 import { useParams } from "react-router-dom";
 import {
   getBatchChain,
@@ -20,10 +21,12 @@ import { Loading, ErrorMessage } from "../../../components/State";
 import { Labeled } from "../../../components/form";
 import JobSummary from "../JobSummary";
 import { DELIVER_KEY, deliveryForm, partyName, PENDING_KINDS } from "../jobs";
-import { TEXT } from "../strings";
-
-const T = TEXT.deliver;
-const BACK = { to: "/transporter/active", label: TEXT.myJobs.backToMyJobs };
+const BACK = {
+  to: "/transporter/active",
+  get label() {
+    return t("transporter.myJobs.backToMyJobs");
+  },
+};
 
 // The batch ID moves to the URL and the target is only needed for prepare.
 function keptRecord(payload) {
@@ -38,24 +41,26 @@ const saveTransporterHandover = (payload, txHash) =>
   saveHandover(payload.batchId, { txHash, ...keptRecord(payload) });
 
 function Delivered({ batchId, target }) {
-  const D = TEXT.delivered;
   return (
     <SuccessScreen
-      title={D.title}
-      text={D.intro(batchId)}
+      title={t("transporter.delivered.title")}
+      text={t("transporter.delivered.intro", { batchId })}
       rows={[
-        { label: D.receiver, value: <ParticipantName address={target} /> },
+        {
+          label: t("transporter.delivered.receiver"),
+          value: <ParticipantName address={target} />,
+        },
       ]}
       actions={
         <>
           <Button to={`/batches/${encodeURIComponent(batchId)}`}>
-            {D.openBatch}
+            {t("transporter.delivered.openBatch")}
           </Button>
           <Button variant="secondary" to="/transporter/active">
-            {D.myJobs}
+            {t("transporter.delivered.myJobs")}
           </Button>
           <Button variant="secondary" to="/transporter/jobs">
-            {D.board}
+            {t("transporter.delivered.board")}
           </Button>
         </>
       }
@@ -78,7 +83,11 @@ export default function DeliverJob() {
   const pending = flow.pending;
   const pendingHere = pending && pending.payload.batchId === batchId;
   const job = mine.data && mine.data.jobs.find((j) => j.batchId === batchId);
-  const header = { eyebrow: TEXT.role, title: T.title(batchId), back: BACK };
+  const header = {
+    eyebrow: t("transporter.role"),
+    title: t("transporter.deliver.title", { batchId }),
+    back: BACK,
+  };
 
   if (flow.step === "done" && flow.result) {
     return <Delivered batchId={batchId} target={flow.result.targetAddress} />;
@@ -100,7 +109,7 @@ export default function DeliverJob() {
     (chain.loading && !chain.data) ||
     (mine.loading && (!mine.data || (!ready && !open)))
   ) {
-    return <Loading text={T.loading} />;
+    return <Loading text={t("transporter.deliver.loading")} />;
   }
   if (!mine.data || !chain.data) {
     return (
@@ -114,12 +123,15 @@ export default function DeliverJob() {
     );
   }
 
-  if (!open && !job) return <MessagePage {...header} text={T.notMine} />;
+  if (!open && !job)
+    return <MessagePage {...header} text={t("transporter.deliver.notMine")} />;
   if (!open && job.status === "handover_pending") {
     return (
       <MessagePage
         {...header}
-        text={T.alreadyHanded(partyName(job.destination))}
+        text={t("transporter.deliver.alreadyHanded", {
+          name: partyName(job.destination),
+        })}
       />
     );
   }
@@ -130,10 +142,10 @@ export default function DeliverJob() {
     : job && job.destination.address;
 
   return (
-    <Page {...header} intro={T.intro}>
+    <Page {...header} intro={t("transporter.deliver.intro")}>
       {job && <JobSummary job={job} />}
       <RecordForm
-        title={T.record}
+        title={t("transporter.deliver.record")}
         fields={RECORD_FIELDS[deliveryForm(chain.data.stage)]}
         flow={flow}
         kept={pendingHere ? keptRecord(pending.payload) : undefined}
@@ -141,13 +153,13 @@ export default function DeliverJob() {
         onRecord={(record) =>
           flow.run({ batchId, targetAddress: target, ...record })
         }
-        submit={T.submit}
-        working={T.working}
+        submit={t("transporter.deliver.submit")}
+        working={t("transporter.deliver.working")}
         top={() => (
-          <Labeled id="target" label={T.destination}>
+          <Labeled id="target" label={t("transporter.deliver.destination")}>
             <div>
               <ParticipantName address={target} />
-              <Dim>{T.destinationHint}</Dim>
+              <Dim>{t("transporter.deliver.destinationHint")}</Dim>
             </div>
           </Labeled>
         )}
