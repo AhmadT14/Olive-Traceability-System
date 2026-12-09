@@ -33,11 +33,14 @@ export function queryOf(params) {
   return query ? `?${query}` : "";
 }
 
+// `code` is the backend's stable error name (API.md "Error codes"), when the
+// answer has one.
 export class ApiError extends Error {
-  constructor(status, message, details) {
+  constructor(status, message, details, code) {
     super(message);
     this.status = status;
     this.details = details;
+    this.code = code;
   }
 }
 
@@ -74,6 +77,7 @@ export async function request(
       res.status,
       (data && data.error) || `Request failed with status ${res.status}`,
       data && data.details,
+      data && data.code,
     );
   }
   return data;

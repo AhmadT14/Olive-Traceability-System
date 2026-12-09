@@ -424,6 +424,32 @@ const en = {
     applicationNotFound: "This application was not found.",
     jobNotFound: "This job was not found. Reload the job board.",
     invalidAddress: "This wallet address is not valid.",
+    chainUnavailable:
+      "The blockchain cannot be reached right now. Try again in a moment.",
+    invalidBatchId:
+      "This is not a valid batch ID. It looks like NAB-2026-7K3Q.",
+    loginFailed: "Sign in failed. Try again.",
+    noRole: "This wallet has no role yet.",
+    roleRequiredForUpload:
+      "A wallet without a role can upload only its PDF licence certificate.",
+    notCustodian:
+      "This batch is not with you, or it is not coming to you. Reload the page.",
+    txNotFromCaller: "This transaction was sent by another wallet.",
+    alreadyReviewed: "This application was already reviewed. Reload the page.",
+    roleChanged: "The wallet's roles changed in the meantime. Reload the page.",
+    participantNotFound: "This participant was not found.",
+    fileNotFound: "This file was not found on the server.",
+    attachmentNotOwned:
+      "One of the attached files was uploaded by another wallet. Remove it and attach your own copy.",
+    batchExists: "This batch ID is already taken. Try again for a new one.",
+    notListable: "This batch cannot be listed for pickup now.",
+    destinationInvalid:
+      "The chosen destination cannot take this batch. Reload the page and pick another one.",
+    jobChanged: "This job changed in the meantime. Reload the page.",
+    txNotFound:
+      "The transaction was not found on the blockchain yet. Wait a moment and retry.",
+    hashMismatch: "The details do not match what was signed on the blockchain.",
+    recordMissing: "An earlier step of this batch has no saved details yet.",
   },
   about: {
     nav: {
@@ -1570,6 +1596,11 @@ const en = {
       "The transaction for batch {{batchId}} is already on chain. Only its details still need saving, so you will not be asked to sign again.",
     saved: "Saved on chain and in the database.",
     notSaved: "The transaction is on chain, but its details were not saved.",
+    review: {
+      text: "Check the quantity. You can go back and change it, or sign anyway if the difference is real.",
+      sign: "Sign anyway",
+      change: "Change the quantity",
+    },
   },
   timeline: {
     hide: "Hide the record",
