@@ -1,7 +1,7 @@
 # Requests from the frontend
 
 What the frontend still needs from the backend, sorted by priority.
-Last updated: 2026-12-08 (after merging main).
+Last updated: 2026-12-09.
 
 Priority:
 - **High**: blocks a frontend phase. Nothing is blocked right now.
@@ -18,20 +18,6 @@ Who owns what:
   registration).
 
 ## Database and API
-
-### Medium: a code with every error
-
-- **Now:** errors come as `{ "error": "<English text>", details }`. To show
-  a ready sentence in Arabic and English, the frontend matches the exact
-  English text of every error listed in API.md (`api/errors.js`). A changed
-  or new text falls back to a general sentence such as "The server had a
-  problem".
-- **Ask:** add a stable `code` next to the text, for example
-  `{ "error": "job is not available", "code": "JOB_NOT_AVAILABLE" }`, and
-  list the codes in API.md. Keep `error` as it is, so nothing breaks.
-- **Frontend:** `api/errors.js` then maps codes instead of texts; the
-  sentences in `i18n/locales` stay the same.
-- **Needed by:** Phase 11 (Arabic for the whole app). It works without it.
 
 ### Low: decide reservation expiry by the chain's clock
 
@@ -61,6 +47,14 @@ Nothing open.
 ## Done
 
 Closed and already used by the frontend.
+
+Merged from main on 2026-12-09:
+
+- a `code` with every error (`api/errors.js` maps codes to ready sentences;
+  the English text is kept only for the mocks)
+- `quantityWarnings` from prepare-claim, prepare-handover and prepare-receipt
+  (the user sees them before MetaMask and can sign anyway or change the
+  quantity)
 
 Merged from main on 2026-12-08 (frontend follow-ups done the same day):
 

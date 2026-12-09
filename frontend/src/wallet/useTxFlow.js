@@ -1,5 +1,5 @@
 import { t } from "../i18n";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { ApiError, appError, readableError, USE_MOCKS } from "../api";
 import { refreshAll } from "../lib/queryClient";
 import { useWallet } from "./useWallet";
@@ -39,6 +39,7 @@ const IDLE = {
   txHash: null,
   pending: null,
   result: null,
+  warnings: null,
 };
 
 // The save kept for retry under `key`, or null. Lets other pages point to it.
@@ -90,6 +91,7 @@ function pendingState(pending) {
 // in localStorage under `key`, and retrySave() never asks to sign again.
 export function useTxFlow({ key, prepare, save }) {
   const wallet = useWallet();
+  const decide = useRef(null);
   const [state, setState] = useState(() => {
     const pending = readPending(key);
     return pending ? pendingState(pending) : IDLE;
@@ -159,6 +161,22 @@ export function useTxFlow({ key, prepare, save }) {
         return fail("preparing", err);
       }
 
+      // A pickup, delivery or receipt whose quantity differs from the
+      // records before it (API.md "Quantity warnings before signing"). The
+      // user can sign anyway or go back and change the quantity.
+      const warnings = prepared.quantityWarnings || [];
+      if (warnings.length) {
+        const go = await new Promise((resolve) => {
+          decide.current = resolve;
+          setState((s) => ({ ...s, step: "review", warnings }));
+        });
+        decide.current = null;
+        if (!go) {
+          setState(IDLE);
+          return null;
+        }
+      }
+
       let sentHash = null;
       let txHash;
       try {
@@ -191,6 +209,13 @@ export function useTxFlow({ key, prepare, save }) {
     setState(pending ? pendingState(pending) : IDLE);
   }, [key]);
 
-  const busy = ["preparing", "wallet", "mining", "saving"].includes(state.step);
-  return { ...state, busy, run, retrySave, reset };
+  // Answers the quantity warnings: sign anyway (true) or change the
+  // quantity (false).
+  const proceed = useCallback(() => decide.current && decide.current(true), []);
+  const cancel = useCallback(() => decide.current && decide.current(false), []);
+
+  const busy = ["preparing", "review", "wallet", "mining", "saving"].includes(
+    state.step,
+  );
+  return { ...state, busy, run, retrySave, reset, proceed, cancel };
 }

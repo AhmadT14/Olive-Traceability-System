@@ -934,6 +934,22 @@ export async function completedJobsMock() {
 
 const productOf = (chain) => (chain.stage === "Farm" ? "olive" : "oil");
 
+// Shape of `quantityWarnings` in the prepare answers: the warnings the new
+// record would add to its leg, with the new record as `later` (txHash "").
+function warningsBefore(batch, detailsType, record) {
+  const events = [
+    ...batch.events
+      .filter((e) => e.details)
+      .map((e) => ({
+        txHash: e.txHash,
+        detailsType: e.details.type,
+        details: e.details.values,
+      })),
+    { txHash: "", detailsType, details: record },
+  ];
+  return quantityWarnings(events).filter((w) => w.later.txHash === "");
+}
+
 function preparedTx(action, extra) {
   const dataHash = randomHash();
   prepared.set(dataHash, action);
@@ -965,9 +981,14 @@ export async function prepareClaimMock(body) {
   if (!isMockAvailable(caller)) {
     throw new ApiError(409, "transporter is marked unavailable");
   }
+  const warnings = warningsBefore(
+    batch,
+    `transporter_${productOf(batch.chain)}_pickup`,
+    record,
+  );
   return preparedTx(
     { kind: "claim", batchId, caller, canonical: canonical(record) },
-    { productType: productOf(batch.chain) },
+    { productType: productOf(batch.chain), quantityWarnings: warnings },
   );
 }
 
@@ -1144,6 +1165,11 @@ export async function prepareHandoverMock(body) {
       "target must match the destination selected for this job",
     );
   }
+  const warnings = warningsBefore(
+    batch,
+    `transporter_${productOf(batch.chain)}_delivery`,
+    record,
+  );
   return preparedTx(
     {
       kind: "handover",
@@ -1152,7 +1178,11 @@ export async function prepareHandoverMock(body) {
       target: targetAddress.toLowerCase(),
       canonical: canonical(record),
     },
-    { targetAddress, productType: productOf(batch.chain) },
+    {
+      targetAddress,
+      productType: productOf(batch.chain),
+      quantityWarnings: warnings,
+    },
   );
 }
 
@@ -1254,9 +1284,14 @@ export async function prepareReceiptMock(body) {
   if (!same(batch.chain.pendingTarget, caller)) {
     throw new ApiError(409, "caller is not the pending target");
   }
+  const warnings = warningsBefore(
+    batch,
+    `${role.toLowerCase()}_intake`,
+    record,
+  );
   return preparedTx(
     { kind: "receipt", batchId, caller, canonical: canonical(record) },
-    {},
+    { quantityWarnings: warnings },
   );
 }
 

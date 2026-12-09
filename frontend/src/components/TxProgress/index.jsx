@@ -4,11 +4,17 @@ import { Box, Stack, Typography } from "@mui/material";
 import { TX_STEPS } from "../../wallet/useTxFlow";
 import Button from "../Button";
 import Notice from "../Notice";
+import QuantityWarnings from "../QuantityWarnings";
 import TxLink from "../TxLink";
 
 function stepStatus(flow, index) {
   if (flow.step === "done") return "done";
-  const current = flow.step === "error" ? flow.failedStep : flow.step;
+  const current =
+    flow.step === "error"
+      ? flow.failedStep
+      : flow.step === "review"
+        ? "wallet"
+        : flow.step;
   const at = TX_STEPS.findIndex((s) => s.key === current);
   if (index < at) return "done";
   if (index > at) return "todo";
@@ -88,6 +94,18 @@ export default function TxProgress({ flow }) {
         </Typography>
       )}
       {flow.step === "mining" && <SlowMining key={flow.txHash} />}
+      {flow.step === "review" && (
+        <Stack spacing={1.25}>
+          <QuantityWarnings warnings={flow.warnings} />
+          <Typography variant="body2">{t("tx.review.text")}</Typography>
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+            <Button onClick={flow.proceed}>{t("tx.review.sign")}</Button>
+            <Button variant="secondary" onClick={flow.cancel}>
+              {t("tx.review.change")}
+            </Button>
+          </Box>
+        </Stack>
+      )}
       {flow.error && (
         <Notice tone="danger" role="alert">
           {flow.error.message}
