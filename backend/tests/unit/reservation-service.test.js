@@ -103,6 +103,7 @@ const event = (name, args, batchId = "NAB-2026-7K3Q") => ({
   topics: ["0x", id(batchId)],
   args,
 });
+const CHAIN_NOW_MS = Date.UTC(2026, 0, 1);
 const mined = (...events) => ({ success: true, blockNumber: 1, events });
 
 let calls;
@@ -116,6 +117,7 @@ beforeEach(() => {
     address.toLowerCase() === TRANSPORTER.toLowerCase();
   reader.getBatch = async () => listed;
   reader.getReservationTtl = async () => 172_800n;
+  reader.getChainTimeMs = async () => CHAIN_NOW_MS;
   reader.decodeCustodyTx = async () =>
     mined(event("BatchReserved", { transporter: TRANSPORTER }));
   participants.findAvailability = async () => ({ availability: "available" });
@@ -289,16 +291,16 @@ describe("prepareReserve", () => {
   });
 
   test("prepares reserveBatch for the job's batch with the expected deadline", async () => {
-    const before = Math.floor(Date.now() / 1000) * 1000;
     const { reservedUntil, ...prepared } = await prepareReserve(user, "7");
-    const after = Date.now();
     assert.deepEqual(prepared, {
       id: 7,
       batchId: "NAB-2026-7K3Q",
       transaction: { to: CUSTODY, data: "0xdata", value: "0x0" },
     });
-    const deadline = Date.parse(reservedUntil) - 172_800_000;
-    assert.ok(deadline >= before && deadline <= after);
+    assert.equal(
+      reservedUntil,
+      new Date(CHAIN_NOW_MS + 172_800_000).toISOString(),
+    );
     assert.deepEqual(encoded, [["reserveBatch", "NAB-2026-7K3Q"]]);
   });
 

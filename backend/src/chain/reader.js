@@ -17,9 +17,11 @@ export async function getBatch(batchId) {
     batchCustody.reservedBy(batchId),
     batchCustody.reservedUntil(batchId),
   ]);
+  const status = Status[Number(batch.status)];
+  const chainNowMs = status === "Reserved" ? await getChainTimeMs() : undefined;
   return applyReservationDeadline(
     {
-      status: Status[Number(batch.status)],
+      status,
       stage: Stage[Number(batch.stage)],
       custodian: batch.custodian,
       pendingTarget: batch.pendingTarget,
@@ -27,7 +29,13 @@ export async function getBatch(batchId) {
       reservedBy,
     },
     reservedUntil,
+    chainNowMs,
   );
+}
+
+export async function getChainTimeMs() {
+  const block = await provider.send("eth_getBlockByNumber", ["latest", false]);
+  return Number(block.timestamp) * 1000;
 }
 
 // Reads the contract's reservation time to live.

@@ -9,6 +9,7 @@ import { batchCustody } from "../chain/contracts.js";
 import {
   decodeCustodyTx,
   getBatch,
+  getChainTimeMs,
   getReservationTtl,
   hasRole,
 } from "../chain/reader.js";
@@ -157,15 +158,16 @@ export async function prepareReserve(user, rawId) {
       );
     }
 
-    const [transaction, ttl] = await Promise.all([
+    const [transaction, ttl, chainNowMs] = await Promise.all([
       prepareCall(user, "reserveBatch", job.batchId),
       getReservationTtl(),
+      getChainTimeMs(),
     ]);
     return {
       id: jobId,
       batchId: job.batchId,
       transaction,
-      reservedUntil: expectedReservationDeadline(ttl),
+      reservedUntil: expectedReservationDeadline(ttl, chainNowMs),
     };
   });
 }
