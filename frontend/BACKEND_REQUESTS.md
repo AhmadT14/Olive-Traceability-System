@@ -19,6 +19,43 @@ Who owns what:
 
 ## Database and API
 
+### High: seed-demo.js still sends free text (after a03710c)
+
+- **Now:** a03710c made the category fields codes only, but
+  `backend/scripts/seed-demo.js` still sends the old text: `location`
+  "Nablus", `olive_type` "Nabali", `cultivation_method` "traditional
+  rain-fed", `olive_condition` "fresh", `oil_condition` "clear",
+  `olive_quality` "A" and "Premium", `extraction_method` "two-phase cold
+  extraction", `oil_quality` "extra virgin", and so on. After the next
+  `docker compose down -v` the demo seed gets 422 and the demo data is gone.
+- **Ask:** send codes from `/categories` in seed-demo.js (and check the
+  other seed scripts).
+- **Frontend:** nothing to change.
+- **Needed by:** the demo.
+
+### High: place name and coordinates for the farm location
+
+- **Now:** since a03710c the farm record's `location` must be a governorate
+  code. The frontend picks the place on a map or from the device and sends
+  "Place, Area (lat, lng)" in `location`, for example "Burqin, Jenin
+  (32.4597, 35.2722)", so after the backend is rebuilt every create batch
+  gets 422.
+- **Ask:** in the farm record, keep `location` as the governorate code and
+  add:
+  - `location_name`: the town or village, free text, up to 255;
+  - `latitude` and `longitude`: two numbers (WGS84, latitude -90 to 90,
+    longitude -180 to 180, up to 6 decimals), sent together or not at all.
+  All three hashed like the other record fields, and returned in
+  `/history`, `/verify` and the job board's `outgoingDetails`.
+  Optional, same idea: `latitude` and `longitude` next to the profile's
+  free text `location`.
+- **Why two numbers and not one text:** they can be checked (range,
+  numbers), and a map on /trace can read them without parsing text.
+- **Frontend:** until then it keeps sending "Place, Area (lat, lng)" in
+  `location`, which the new validation refuses. Then it sends the
+  governorate from the map point, the place name and the coordinates.
+- **Needed by:** creating batches on the rebuilt backend, and the demo.
+
 ### Medium: fixed choices for record and profile fields
 
 - **Now:** these fields are free text. Every user writes the same thing in a
