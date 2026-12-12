@@ -9,12 +9,16 @@ function clean(value) {
 // and number fields are sent as numbers. `values.attachments` (from
 // AttachmentsField) is added as [{ name, sha256 }] when it has files; an
 // empty list is left out, so the record hashes as before attachments.
+// An "other" text goes only with "other" picked (API.md "Categories"), and the
+// map point as two numbers.
 export function buildRecord(fields, values) {
   const record = {};
   for (const field of fields) {
     const value = clean(values[field.name]);
     if (value === "" || value === undefined || value === null) continue;
-    record[field.name] = isNumeric(field.type) ? Number(value) : value;
+    if (field.otherOf && values[field.otherOf] !== "other") continue;
+    const number = isNumeric(field.type) || field.type === "coordinate";
+    record[field.name] = number ? Number(value) : value;
   }
   const files = values.attachments || [];
   if (files.length) {
@@ -25,11 +29,20 @@ export function buildRecord(fields, values) {
 
 // The Zod schema of one record form (a RECORD_FIELDS list).
 export function recordSchema(fields) {
-  const schema = fieldsSchema(fields);
-  if (!fields.some((f) => f.name === "delay_minutes")) return schema;
-  // API.md: a delay above 0 minutes needs its reason and place.
-  return schema.superRefine((values, ctx) => {
-    if (!(Number(values.delay_minutes) > 0)) return;
+  const others = fields.filter((f) => f.otherOf);
+  const delay = fields.some((f) => f.name === "delay_minutes");
+  return fieldsSchema(fields).superRefine((values, ctx) => {
+    // API.md "Categories": "other" needs its text.
+    for (const f of others) {
+      if (values[f.otherOf] === "other" && !String(values[f.name] ?? "").trim())
+        ctx.addIssue({
+          code: "custom",
+          path: [f.name],
+          message: t("record.needOther"),
+        });
+    }
+    // API.md: a delay above 0 minutes needs its reason and place.
+    if (!delay || !(Number(values.delay_minutes) > 0)) return;
     const need = (name, message) => {
       if (!values[name])
         ctx.addIssue({ code: "custom", path: [name], message });

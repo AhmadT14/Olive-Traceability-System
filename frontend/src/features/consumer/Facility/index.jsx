@@ -1,4 +1,5 @@
 import { Box } from "@mui/material";
+import { placeOnly } from "../../../forms/LocationField/location";
 import { useTranslation } from "react-i18next";
 import { useParticipant } from "../../../hooks/useParticipant";
 import { shortAddress } from "../../../utils/format";
@@ -22,7 +23,7 @@ export default function Facility({ address, withLocation = false }) {
       {withLocation && data && data.location && (
         <>
           {" · "}
-          <bdi>{data.location}</bdi>
+          <bdi>{placeOnly(data.location)}</bdi>
         </>
       )}
     </span>

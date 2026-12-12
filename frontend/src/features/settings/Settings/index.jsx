@@ -35,15 +35,25 @@ const asText = (value) =>
   value === null || value === undefined ? "" : String(value);
 
 // Only the fields that differ from the stored profile are sent.
+// Values compare as JSON, so lists and the map point (numbers or null)
+// compare too. The two coordinates go together (API.md).
+const same = (a, b) =>
+  JSON.stringify(a ?? null) ===
+  JSON.stringify(typeof a === "string" ? asText(b) : (b ?? null));
+
 function changedFields(stored, form) {
   const { details: formDetails, ...base } = form;
   const body = {};
   for (const [name, value] of Object.entries(base)) {
-    if (value !== asText(stored[name])) body[name] = value;
+    if (!same(value, stored[name])) body[name] = value;
+  }
+  if ("latitude" in body || "longitude" in body) {
+    body.latitude = base.latitude;
+    body.longitude = base.longitude;
   }
   const details = {};
   for (const [name, value] of Object.entries(formDetails)) {
-    if (value !== asText((stored.details || {})[name])) details[name] = value;
+    if (!same(value, (stored.details || {})[name])) details[name] = value;
   }
   if (Object.keys(details).length) body.details = details;
   return body;
@@ -199,7 +209,10 @@ function ProfileForm({ me, onSaved }) {
   // Every field is required (API.md), so a profile saved before that rule
   // must fill its missing fields before any other change is accepted.
   async function save(data) {
-    const body = changedFields(me.profile, buildProfile(data, roles));
+    const body = changedFields(
+      me.profile,
+      buildProfile(data, roles, { point: true }),
+    );
     if (!Object.keys(body).length) {
       setResult({ message: t("settings.profile.nothing") });
       return;
@@ -221,6 +234,7 @@ function ProfileForm({ me, onSaved }) {
           control={control}
           roles={roles}
           disabled={isSubmitting}
+          point
           hints={{
             name: t("settings.profile.nameHint"),
             location: t("settings.profile.locationHint"),

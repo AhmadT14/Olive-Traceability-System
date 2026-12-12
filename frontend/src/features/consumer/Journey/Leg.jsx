@@ -2,34 +2,39 @@ import { useState } from "react";
 import { Box, ButtonBase } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import Badge from "../../../components/Badge";
-import { DELAY_REASONS } from "../../../forms/fields";
-import { useTexts } from "../../../i18n/useTexts";
+import { categoryText } from "../../../forms/categories";
 import Facility from "../Facility";
 import RecordBlock from "../RecordBlock";
 import Chevron from "./Chevron";
 import { recordGrid } from "./recordGrid";
 
-const REASONS = Object.fromEntries(
-  DELAY_REASONS.map((r) => [r.value, r.label]),
-);
-
 // How long, why and where the trip was late, from its delivery record.
 function DelayPill({ records }) {
   const { t } = useTranslation();
-  const choices = useTexts()("choices");
   const late = records.find(
     (e) => e.details && Number(e.details.values.delay_minutes) > 0,
   );
   if (!late) return null;
-  const {
-    delay_minutes: minutes,
-    delay_reason: reason,
-    delay_location: place,
-  } = late.details.values;
+  const values = late.details.values;
+  const minutes = values.delay_minutes;
+  const reason =
+    values.delay_reason &&
+    categoryText(
+      "delay_reason",
+      values.delay_reason,
+      values.delay_reason_other,
+    );
+  const place =
+    values.delay_location &&
+    categoryText(
+      "delay_location",
+      values.delay_location,
+      values.delay_location_other,
+    );
   return (
     <Badge tone="warning">
       {t("trace.delayed", { minutes })}
-      {reason && ` · ${choices[reason] || REASONS[reason] || reason}`}
+      {reason && ` · ${reason}`}
       {place && (
         <>
           {" · "}

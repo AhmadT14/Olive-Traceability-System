@@ -19,9 +19,28 @@ Who owns what:
 
 ## Database and API
 
+### High: farm `location` back to free text, no list
+
+- **Now (a03710c, 20d3684):** the farm record's `location` must be a
+  governorate code from `/categories`, and the town goes in a separate
+  `location_name`. The frontend has to show a governorate dropdown for it.
+- **Ask (decided by the user, 2026-12-12):** `location` in the farm record
+  is free text again (trimmed, 1 to 255 characters), like the profile's
+  `location`: the backend saves exactly what is sent and does not check it
+  against a list or change it. Take `location` out of `/categories` and
+  drop `location_name`. Keep `latitude` and `longitude` as they are (two
+  numbers, together or not at all).
+- **Frontend:** then the farm form has one place field (typed, or picked on
+  the map or from the device) sent in `location`, and the point in
+  `latitude` and `longitude`. Until then it keeps the governorate dropdown,
+  because the backend refuses anything else.
+- **Needed by:** the demo; it also removes the wrong governorate guess near
+  borders.
+
 ### High: hash the farm place and the "other" texts
 
-- **Now (20d3684):** `location_name`, `latitude`, `longitude`, every
+- **Now (20d3684):** `latitude`, `longitude` (and `location_name` while it
+  exists), every
   `*_other` text and `packaging_type` are saved with the record but are not
   part of the record hash, so `/verify` does not cover them. A change in the
   database to the farm's place or to an "other" olive variety would still
@@ -46,6 +65,18 @@ Who owns what:
   other seed scripts).
 - **Frontend:** nothing to change.
 - **Needed by:** the demo.
+
+### Low: map point in signup and the admin's registration
+
+- **Now (20d3684):** only `PATCH /me/profile` takes `latitude` and
+  `longitude`. The signup application and the admin's `profile` in
+  register drop them, so a new participant picks the place on the map but
+  only its name is kept; the point has to be set again in Settings.
+- **Ask:** accept the same `latitude` and `longitude` in the application
+  and register profiles, and keep them when the role is approved.
+- **Frontend:** sends only the name there for now; then it sends the point
+  like Settings.
+- **Needed by:** nothing blocked.
 
 ### Low: postal address in the seeded profiles
 

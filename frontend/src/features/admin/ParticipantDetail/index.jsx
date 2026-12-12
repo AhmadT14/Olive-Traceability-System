@@ -1,4 +1,5 @@
 import { t } from "../../../i18n";
+import { placeOnly } from "../../../forms/LocationField/location";
 import { Box, Typography } from "@mui/material";
 import { useParams } from "react-router-dom";
 import { getAdminParticipants, getParticipantEvents } from "../../../api";
@@ -126,7 +127,7 @@ export default function ParticipantDetail() {
               },
               {
                 label: t("admin.participant.location"),
-                value: p.location || t("admin.participant.none"),
+                value: placeOnly(p.location) || t("admin.participant.none"),
               },
               {
                 label: t("admin.participant.availability"),

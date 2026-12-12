@@ -1,4 +1,6 @@
 import { t } from "../i18n";
+import { categoryOptions } from "./categories";
+import { parseLocation } from "./LocationField/location";
 import { fieldsSchema, schemaErrors } from "./schema";
 
 // Profile fields and their checks, shared by Settings, the signup form and
@@ -20,6 +22,19 @@ const field = (name, type, extra = {}) => ({
 const text = (name, max) => field(name, "text", { max });
 const area = (name) => field(name, "textarea", { max: 5000 });
 const amount = (name) => field(name, "number", { positive: true });
+// API.md "Categories": a code (or several, `choices`) from GET /categories,
+// and the text for "other", required only with "other".
+const category = (name, other, type = "category") => [
+  Object.defineProperty(
+    field(name, type, { category: name, other }),
+    "otherLabel",
+    {
+      enumerable: true,
+      get: () => t(`profileFields.${other}`),
+    },
+  ),
+  field(other, "text", { otherOf: name, max: 255, required: false }),
+];
 
 // `address` is the postal address.
 export const PROFILE_BASE = [
@@ -60,7 +75,7 @@ const DETAILS = {
   EXPORTER: [
     text("companyName", 255),
     area("exportLicenseDetails"),
-    area("destinationMarkets"),
+    ...category("destinationMarkets", "destinationMarketsOther", "choices"),
   ],
   IMPORTER: [
     text("businessName", 255),
@@ -70,7 +85,7 @@ const DETAILS = {
   RETAILER: [
     text("businessName", 255),
     area("retailLicenseDetails"),
-    text("businessType", 128),
+    ...category("businessType", "businessTypeOther"),
   ],
 };
 export const PROFILE_DETAILS = DETAILS;
@@ -93,32 +108,85 @@ export function detailFields(roles) {
 // The Zod schema of a profile form: the shared fields and the roles' details
 // side by side.
 export function profileSchema(roles, messages) {
-  return fieldsSchema([...PROFILE_BASE, ...detailFields(roles)], messages);
+  const fields = [...PROFILE_BASE, ...detailFields(roles)];
+  const others = fields.filter((f) => f.otherOf);
+  return fieldsSchema(fields, messages).superRefine((values, ctx) => {
+    for (const f of others) {
+      if (
+        [values[f.otherOf]].flat().includes("other") &&
+        !String(values[f.name] ?? "").trim()
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: [f.name],
+          message: t("record.needOther"),
+        });
+    }
+  });
+}
+
+// A saved category value as a form value: codes that are on the list, so
+// text saved before the categories is chosen again.
+function categoryValue(f, value) {
+  const codes = categoryOptions(f.category).map((o) => o.value);
+  if (f.type === "choices") {
+    const list = Array.isArray(value) ? value : [];
+    return codes.length ? list.filter((c) => codes.includes(c)) : list;
+  }
+  const text = value === null || value === undefined ? "" : String(value);
+  return codes.length && !codes.includes(text) ? "" : text;
 }
 
 // A profile as it is stored ({ name, ..., details }) as form values: strings,
 // with the details of every role next to the shared fields.
+// The map point goes in latitude and longitude; a location saved before them
+// as "Place (lat, lng)" is split.
 export function profileValues(profile) {
   const flat = { ...(profile || {}), ...((profile && profile.details) || {}) };
-  const names = [
-    ...PROFILE_BASE.map((f) => f.name),
-    ...detailKeys(Object.keys(PROFILE_DETAILS)),
+  const fields = [
+    ...PROFILE_BASE,
+    ...detailFields(Object.keys(PROFILE_DETAILS)),
   ];
-  return Object.fromEntries(
-    names.map((name) => [
-      name,
-      flat[name] === null || flat[name] === undefined ? "" : String(flat[name]),
+  const values = Object.fromEntries(
+    fields.map((f) => [
+      f.name,
+      f.category
+        ? categoryValue(f, flat[f.name])
+        : flat[f.name] === null || flat[f.name] === undefined
+          ? ""
+          : String(flat[f.name]),
     ]),
   );
+  const old = parseLocation(values.location);
+  values.location = old.name;
+  const point =
+    typeof flat.latitude === "number"
+      ? { lat: flat.latitude, lng: flat.longitude }
+      : old.point;
+  values.latitude = point ? String(point.lat) : "";
+  values.longitude = point ? String(point.lng) : "";
+  return values;
 }
 
 // What the API takes, from a form's values.
-export function buildProfile(values, roles) {
+// `point`: also send latitude and longitude (only PATCH /me/profile takes
+// them), as numbers, or both null to clear them.
+export function buildProfile(values, roles, { point = false } = {}) {
+  const picked = (f) =>
+    !f.otherOf || [values[f.otherOf]].flat().includes("other");
+  const valueOf = (f) =>
+    f.type === "choices"
+      ? [values[f.name] || []].flat()
+      : String(values[f.name] ?? "").trim();
   const pick = (fields) =>
-    Object.fromEntries(
-      fields.map(({ name }) => [name, String(values[name] ?? "").trim()]),
-    );
-  return { ...pick(PROFILE_BASE), details: pick(detailFields(roles)) };
+    Object.fromEntries(fields.filter(picked).map((f) => [f.name, valueOf(f)]));
+  const profile = { ...pick(PROFILE_BASE), details: pick(detailFields(roles)) };
+  if (point) {
+    const set = values.latitude !== "" && values.longitude !== "";
+    profile.latitude = set ? Number(values.latitude) : null;
+    profile.longitude = set ? Number(values.longitude) : null;
+  }
+  return profile;
 }
 
 // A registration profile ({ name, ..., details }) checked for one role, as

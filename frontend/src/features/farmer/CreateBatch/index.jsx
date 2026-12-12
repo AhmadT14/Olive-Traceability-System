@@ -10,6 +10,8 @@ import {
 import { useLoad } from "../../../hooks/useLoad";
 import { useTxFlow } from "../../../wallet/useTxFlow";
 import { RECORD_FIELDS } from "../../../forms/fields";
+import { governorateOf } from "../../../forms/LocationField/governorates";
+import { parseLocation } from "../../../forms/LocationField/location";
 import RecordForm from "../../../forms/RecordForm";
 import AddressChip from "../../../components/AddressChip";
 import Button from "../../../components/Button";
@@ -35,12 +37,30 @@ function keptRecord(payload) {
   return record;
 }
 
+// Letters from the place name, else from the governorate code.
 const idFor = (values, suffix) =>
   makeBatchId({
-    location: values.location,
+    location: `${values.location_name || ""} ${values.location || ""}`,
     harvestDate: values.harvest_date,
     suffix,
   });
+
+// The farm record's place from the farm profile: the name, the map point and
+// the governorate they are in.
+function farmPlace(profile) {
+  if (!profile) return {};
+  const saved = parseLocation(profile.location);
+  const point =
+    typeof profile.latitude === "number"
+      ? { lat: profile.latitude, lng: profile.longitude }
+      : saved.point;
+  return {
+    location: governorateOf({ names: [saved.name], point }) || "",
+    location_name: saved.name,
+    latitude: point ? String(point.lat) : "",
+    longitude: point ? String(point.lng) : "",
+  };
+}
 
 function Created({ batchId, onAnother }) {
   const path = `/trace/${encodeURIComponent(batchId)}`;
@@ -152,10 +172,8 @@ export default function CreateBatch() {
         fields={RECORD_FIELDS.farm}
         flow={{ ...flow, busy: flow.busy || checking }}
         kept={kept ? keptRecord(kept) : undefined}
-        // The farm's own location, until the farmer edits it.
-        defaults={{
-          location: (profile.data && profile.data.profile.location) || "",
-        }}
+        // The farm's own place, until the farmer edits it.
+        defaults={farmPlace(profile.data && profile.data.profile)}
         onRecord={create}
         attachments
         disabled={!destination}
