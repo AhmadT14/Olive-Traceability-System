@@ -23,6 +23,7 @@ import applicationsRoutes from "./api/routes/applications.routes.js";
 import signupRoutes from "./api/routes/signup.routes.js";
 import searchRoutes from "./api/routes/search.routes.js";
 import attachmentsRoutes from "./api/routes/attachments.routes.js";
+import categoriesRoutes from "./api/routes/categories.routes.js";
 import healthRoutes from "./api/routes/health.routes.js";
 import docsRoutes from "./api/routes/docs.routes.js";
 import { errorHandler, notFoundHandler } from "./api/errorHandler.js";
@@ -66,6 +67,7 @@ export function createApp({ redis = null } = {}) {
   app.use(signupRoutes);
   app.use(searchRoutes);
   app.use(attachmentsRoutes);
+  app.use(categoriesRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

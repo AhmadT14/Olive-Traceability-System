@@ -8,11 +8,18 @@ import {
   requiredText,
   txHashSchema,
 } from "./common.schemas.js";
+import {
+  cultivationMethodSchema,
+  governorateSchema,
+  harvestingMethodSchema,
+  irrigationMethodSchema,
+  oliveVarietySchema,
+} from "./categories.js";
 
 const requiredBatchFields = {
   harvest_date: dateSchema,
-  location: z.string().trim().min(1).max(255),
-  olive_type: z.string().trim().min(1).max(128),
+  location: governorateSchema,
+  olive_type: oliveVarietySchema,
 };
 
 export const createBatchSchema = z.object({
@@ -20,11 +27,11 @@ export const createBatchSchema = z.object({
   batchId: batchIdSchema,
   ...requiredBatchFields,
   quantity: recordQuantitySchema,
-  cultivation_method: requiredText,
-  irrigation_method: requiredText,
+  cultivation_method: cultivationMethodSchema,
+  irrigation_method: irrigationMethodSchema,
   fertilizer_details: requiredText,
   pesticide_details: requiredText,
-  harvesting_method: requiredText,
+  harvesting_method: harvestingMethodSchema,
   quality_details: requiredText,
   farm_notes: z.string().optional(),
   attachments: attachmentsSchema,
@@ -35,11 +42,11 @@ export const farmPreparationSchema = z.object({
   destinationAddress: addressSchema,
   ...requiredBatchFields,
   quantity: recordQuantitySchema,
-  cultivation_method: requiredText,
-  irrigation_method: requiredText,
+  cultivation_method: cultivationMethodSchema,
+  irrigation_method: irrigationMethodSchema,
   fertilizer_details: requiredText,
   pesticide_details: requiredText,
-  harvesting_method: requiredText,
+  harvesting_method: harvestingMethodSchema,
   quality_details: requiredText,
   farm_notes: z.string().optional(),
   attachments: attachmentsSchema,

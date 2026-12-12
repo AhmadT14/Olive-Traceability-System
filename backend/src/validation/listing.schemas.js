@@ -7,6 +7,12 @@ import {
   recordQuantitySchema,
   requiredText,
 } from "./common.schemas.js";
+import {
+  conditionSchema,
+  extractionMethodSchema,
+  oilGradeSchema,
+  packagingConditionSchema,
+} from "./categories.js";
 
 const destination = {
   batchId: batchIdSchema,
@@ -14,8 +20,8 @@ const destination = {
 };
 
 const oilFields = {
-  product_condition: requiredText,
-  packaging_condition: requiredText,
+  product_condition: conditionSchema,
+  packaging_condition: packagingConditionSchema,
   notes: z.string().optional(),
   attachments: attachmentsSchema,
 };
@@ -23,9 +29,9 @@ const oilFields = {
 export const millListingSchema = z.object({
   ...destination,
   pressing_date: dateSchema,
-  extraction_method: requiredText,
+  extraction_method: extractionMethodSchema,
   output_quantity: recordQuantitySchema,
-  oil_quality: requiredText,
+  oil_quality: oilGradeSchema,
   packaging_details: requiredText,
   qr_code_reference: requiredText,
   notes: z.string().optional(),

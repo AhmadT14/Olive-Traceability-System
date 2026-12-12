@@ -287,6 +287,10 @@ export const pendingSavesResponseSchema = z.object({
   ),
 });
 
+export const categoriesResponseSchema = z.object({
+  categories: z.record(z.string(), z.array(z.string())),
+});
+
 export const attachmentResponseSchema = z.object({
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
   contentType: z.string(),

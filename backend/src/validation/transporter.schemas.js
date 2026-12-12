@@ -7,8 +7,11 @@ import {
   requiredText,
   txHashSchema,
 } from "./common.schemas.js";
-
-const DELAY_REASONS = ["checkpoint", "road_closure", "other"];
+import {
+  conditionSchema,
+  DELAY_REASONS,
+  packagingConditionSchema,
+} from "./categories.js";
 
 const pickupFields = {
   truck_details: requiredText,
@@ -22,15 +25,15 @@ const pickupFields = {
 export const olivePickupSchema = z.object({
   txHash: txHashSchema,
   ...pickupFields,
-  pickup_condition: requiredText,
-  olive_condition: requiredText,
+  pickup_condition: conditionSchema,
+  olive_condition: conditionSchema,
 });
 
 export const oilPickupSchema = z.object({
   txHash: txHashSchema,
   ...pickupFields,
-  oil_condition: requiredText,
-  packaging_condition: requiredText,
+  oil_condition: conditionSchema,
+  packaging_condition: packagingConditionSchema,
 });
 
 const deliveryFields = {
@@ -66,13 +69,13 @@ const delayRule = (value, ctx) => {
 
 const oliveDeliveryFields = z.object({
   ...deliveryFields,
-  olive_condition: requiredText,
+  olive_condition: conditionSchema,
 });
 
 const oilDeliveryFields = z.object({
   ...deliveryFields,
-  oil_condition: requiredText,
-  packaging_condition: requiredText,
+  oil_condition: conditionSchema,
+  packaging_condition: packagingConditionSchema,
 });
 
 export const oliveDeliverySchema = oliveDeliveryFields.superRefine(delayRule);

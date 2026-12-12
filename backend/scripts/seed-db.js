@@ -82,7 +82,7 @@ const DEMO_PARTICIPANTS = [
     details: {
       companyName: "Palestine Olive Exports",
       exportLicenseDetails: "Export licence on file",
-      destinationMarkets: "Jordan, Gulf states, Europe",
+      destinationMarkets: ["JO", "SA", "AE", "DE"],
     },
   },
   {
@@ -108,7 +108,7 @@ const DEMO_PARTICIPANTS = [
     details: {
       businessName: "Green Table Market",
       retailLicenseDetails: "Retail licence on file",
-      businessType: "Grocery",
+      businessType: "grocery",
     },
   },
 ];

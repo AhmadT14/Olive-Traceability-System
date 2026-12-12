@@ -19,7 +19,7 @@ export const PROFILE_DETAILS = {
   EXPORTER: {
     companyName: "Palestine Olive Exports",
     exportLicenseDetails: "on file",
-    destinationMarkets: "Jordan",
+    destinationMarkets: ["JO"],
   },
   IMPORTER: {
     businessName: "Levant Gourmet Imports",
@@ -29,7 +29,7 @@ export const PROFILE_DETAILS = {
   RETAILER: {
     businessName: "Green Table Market",
     retailLicenseDetails: "on file",
-    businessType: "Grocery",
+    businessType: "grocery",
   },
 };
 

@@ -52,6 +52,7 @@ import {
   adminParticipantsResponseSchema,
   applicationsResponseSchema,
   attachmentResponseSchema,
+  categoriesResponseSchema,
   availabilityResponseSchema,
   batchDestinationsResponseSchema,
   batchSearchResponseSchema,
@@ -659,6 +660,14 @@ export const routes = [
     params: { sha256: sha256ParamSchema },
     content: "application/octet-stream",
     errors: READ,
+  },
+  {
+    method: "get",
+    path: "/categories",
+    tag: "Batches",
+    summary: "The allowed values of every category field",
+    response: categoriesResponseSchema,
+    errors: [500],
   },
 
   {

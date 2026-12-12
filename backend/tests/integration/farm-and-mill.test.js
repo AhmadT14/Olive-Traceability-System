@@ -24,14 +24,14 @@ const OTHER = newAddress();
 
 const harvest = {
   harvest_date: "2026-10-01",
-  location: "Nablus",
-  olive_type: "Nabali",
+  location: "nablus",
+  olive_type: "nabali",
   quantity: "1200.50",
   cultivation_method: "organic",
-  irrigation_method: "rain-fed",
+  irrigation_method: "rain_fed",
   fertilizer_details: "compost",
   pesticide_details: "none",
-  harvesting_method: "hand-picked",
+  harvesting_method: "hand_picked",
   quality_details: "grade A",
 };
 const intake = {
@@ -42,9 +42,9 @@ const intake = {
 };
 const listing = {
   pressing_date: "2026-10-05",
-  extraction_method: "cold",
+  extraction_method: "two_phase",
   output_quantity: "200.00",
-  oil_quality: "extra virgin",
+  oil_quality: "extra_virgin",
   packaging_details: "drums",
   qr_code_reference: "QR-INT-1",
 };

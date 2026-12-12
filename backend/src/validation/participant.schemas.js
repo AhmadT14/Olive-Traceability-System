@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { attachmentSchema, quantitySchema } from "./common.schemas.js";
+import {
+  destinationMarketsSchema,
+  retailBusinessTypeSchema,
+} from "./categories.js";
 
 // Builds a schema for non-empty text up to max characters.
 const filled = (max) =>
@@ -34,7 +38,7 @@ export const profileDetailsSchemas = {
   EXPORTER: z.object({
     companyName: filled(255),
     exportLicenseDetails: text,
-    destinationMarkets: text,
+    destinationMarkets: destinationMarketsSchema,
   }),
   IMPORTER: z.object({
     businessName: filled(255),
@@ -44,7 +48,7 @@ export const profileDetailsSchemas = {
   RETAILER: z.object({
     businessName: filled(255),
     retailLicenseDetails: text,
-    businessType: filled(128),
+    businessType: retailBusinessTypeSchema,
   }),
 };
 

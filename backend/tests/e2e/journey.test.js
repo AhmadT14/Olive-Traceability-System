@@ -25,7 +25,7 @@ async function supplyChain(batchId, attachment) {
     loading_details: "loaded",
     transport_conditions: "cool",
     pickup_condition: "good",
-    olive_condition: "fresh",
+    olive_condition: "good",
   };
   const oilPickup = {
     truck_details: "Truck 7",
@@ -39,7 +39,7 @@ async function supplyChain(batchId, attachment) {
     quantity_delivered: 99.5,
     unloading_details: "unloaded",
     transport_conditions: "cool",
-    olive_condition: "fresh",
+    olive_condition: "good",
   };
   const oilDelivery = {
     quantity_delivered: 99.5,
@@ -100,14 +100,14 @@ async function supplyChain(batchId, attachment) {
 
   const harvest = {
     harvest_date: "2026-10-01",
-    location: "Nablus",
-    olive_type: "Nabali",
+    location: "nablus",
+    olive_type: "nabali",
     quantity: 1200.5,
     cultivation_method: "organic",
-    irrigation_method: "rain-fed",
+    irrigation_method: "rain_fed",
     fertilizer_details: "compost",
     pesticide_details: "none",
-    harvesting_method: "hand-picked",
+    harvesting_method: "hand_picked",
     quality_details: "grade A",
     attachments: [attachment],
   };
@@ -121,7 +121,7 @@ async function supplyChain(batchId, attachment) {
     txHash: createTx,
     batchId,
     ...harvest,
-    location: "Jenin",
+    location: "jenin",
   });
   check(
     "saving details that differ from the mined hash is a 409",
@@ -201,9 +201,9 @@ async function supplyChain(batchId, attachment) {
     "/batches/prepare-receipt",
     {
       batchId,
-      arrival_condition: "ok",
+      arrival_condition: "good",
       quantity_received: 99.5,
-      olive_quality: "A",
+      olive_quality: "grade_a",
       storage_condition: "cool",
     },
     `/batches/${batchId}/mill-intake`,
@@ -225,9 +225,9 @@ async function supplyChain(batchId, attachment) {
       batchId,
       destinationAddress: address("STORAGE"),
       pressing_date: "2026-10-05",
-      extraction_method: "cold",
+      extraction_method: "two_phase",
       output_quantity: 20,
-      oil_quality: "extra virgin",
+      oil_quality: "extra_virgin",
       packaging_details: "bottled",
       qr_code_reference: `QR-${batchId}`,
     },

@@ -156,6 +156,27 @@ These change the caller's own record and need a bearer token. They do not involv
 | `PATCH /me/profile` | Any of `name`, `contactPhone`, `email`, `address`, `location`, `details`, `licenseCertificate` (at least one) | Updates the sent fields and leaves the rest. A sent field must not be empty or only spaces, and `email` must be a valid address. `details` is merged into the stored details key by key, then validated against the keys of every role the participant holds (see [Profile details keys](#profile-details-keys)); keys that belong to none of them are dropped. After the merge every key of every held role must be present, so a profile with missing keys must send them before any other detail can change. `licenseCertificate` (`{ name, sha256 }`) replaces the stored licence certificate: upload the PDF first with `POST /attachments`; `409` if the file is not stored, `400` if it is not a PDF, `403` if another wallet uploaded it. Returns the same shape as `GET /me/profile`. `422` for an invalid field. `availability` is not accepted here. |
 | `PATCH /me/availability` | `{ "availability": "available" \| "unavailable" }` | Sets availability. Returns `{ address, availability }`. `422` for any other value. See below for what it affects. |
 
+### Categories
+
+These fields take one code from a fixed list instead of free text; any other value, including a different letter case, is a `422`. `GET /categories` (no token) returns every list as `{ categories: { <field>: [codes] } }`, so a client can build its dropdowns from it and translate each code for display. A record that is hashed carries the code itself, so send the same code to the prepare route and to the save route.
+
+| Field | Where | Codes |
+| --- | --- | --- |
+| `location` | farm record | `jenin`, `tubas`, `tulkarm`, `nablus`, `qalqilya`, `salfit`, `ramallah_al_bireh`, `jericho`, `jerusalem`, `bethlehem`, `hebron`, `north_gaza`, `gaza`, `deir_al_balah`, `khan_yunis`, `rafah` (the governorate) |
+| `olive_type` | farm record | `nabali`, `nabali_muhassan`, `souri`, `rasie`, `k18`, `other` (describe another variety in `farm_notes`) |
+| `cultivation_method` | farm record | `organic`, `conventional`, `transitional` |
+| `irrigation_method` | farm record | `rain_fed`, `drip`, `sprinkler`, `other` |
+| `harvesting_method` | farm record | `hand_picked`, `mechanical`, `mixed` |
+| `extraction_method` | mill listing | `traditional_press`, `two_phase`, `three_phase` |
+| `oil_quality` | mill listing | `extra_virgin`, `virgin`, `ordinary_virgin`, `lampante` |
+| `olive_quality` | mill receipt | `grade_a`, `grade_b`, `grade_c` |
+| `product_condition`, `arrival_condition`, `pickup_condition`, `olive_condition`, `oil_condition` | listings, receipts, transport records | `good`, `fair`, `damaged` (details go in `notes`) |
+| `packaging_condition` | listings and oil transport records | `sealed`, `opened`, `damaged` |
+| `delay_reason` | delivery records | `checkpoint`, `road_closure`, `other` |
+| `businessType` | retailer profile `details` | `supermarket`, `grocery`, `specialty_store`, `online`, `other` |
+
+A participant profile's own `location` stays free text, since importers and retailers can be outside Palestine. Records saved before the categories keep their old text, and `/verify` still checks them against their original hash; searches and statistics then see both the old text and the new codes.
+
 ### Profile details keys
 
 `details` holds the role-specific profile fields. Keys are camelCase, and that is final. Every key of the role is required and must not be empty or only spaces; a missing or blank key is a `422`. Text fields are strings; a capacity is a number or a numeric string greater than 0.
@@ -166,9 +187,9 @@ These change the caller's own record and need a bearer token. They do not involv
 | TRANSPORTER | `companyName` (up to 255), `vehicleDetails`, `licenseDetails` |
 | MILL | `facilityName` (up to 255), `processingCapacity`, `certificationDetails` |
 | STORAGE | `facilityName` (up to 255), `storageCapacity`, `storageConditions`, `certificationDetails` |
-| EXPORTER | `companyName` (up to 255), `exportLicenseDetails`, `destinationMarkets` |
+| EXPORTER | `companyName` (up to 255), `exportLicenseDetails`, `destinationMarkets` (a list of 1 to 50 distinct two-letter ISO country codes in upper case, such as `["JO", "SA"]`) |
 | IMPORTER | `businessName` (up to 255), `importLicenseDetails`, `distributionDetails` |
-| RETAILER | `businessName` (up to 255), `retailLicenseDetails`, `businessType` (up to 128) |
+| RETAILER | `businessName` (up to 255), `retailLicenseDetails`, `businessType` (a category, see [Categories](#categories)) |
 
 With `PATCH /me/profile`, a wallet with several roles may use the keys of all of them. When the admin registers a participant, `profile.details` is checked against the role being registered, then merged into the stored `details` key by key, so registering a second role keeps the keys of the first.
 

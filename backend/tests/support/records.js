@@ -1,21 +1,21 @@
 export const FARM_RECORD = {
   harvest_date: "2026-10-01",
-  location: "Jenin",
-  olive_type: "Nabali",
+  location: "jenin",
+  olive_type: "nabali",
   quantity: 100,
   cultivation_method: "organic",
-  irrigation_method: "rain-fed",
+  irrigation_method: "rain_fed",
   fertilizer_details: "compost",
   pesticide_details: "none",
-  harvesting_method: "hand-picked",
+  harvesting_method: "hand_picked",
   quality_details: "grade A",
 };
 
 export const MILL_LISTING = {
   pressing_date: "2026-10-05",
-  extraction_method: "cold press",
+  extraction_method: "two_phase",
   output_quantity: 20,
-  oil_quality: "extra virgin",
+  oil_quality: "extra_virgin",
   packaging_details: "drums",
   qr_code_reference: "QR-1",
 };
@@ -39,7 +39,7 @@ export const RECEIPTS = {
   Mill: {
     arrival_condition: "good",
     quantity_received: 99,
-    olive_quality: "A",
+    olive_quality: "grade_a",
     storage_condition: "cool",
   },
   Storage: {
@@ -78,12 +78,12 @@ const PICKUP = {
 export const OLIVE_PICKUP = {
   ...PICKUP,
   pickup_condition: "good",
-  olive_condition: "fresh",
+  olive_condition: "good",
 };
 
 export const OIL_PICKUP = {
   ...PICKUP,
-  oil_condition: "clear",
+  oil_condition: "good",
   packaging_condition: "sealed",
 };
 
@@ -93,10 +93,10 @@ const DELIVERY = {
   transport_conditions: "cool",
 };
 
-export const OLIVE_DELIVERY = { ...DELIVERY, olive_condition: "fresh" };
+export const OLIVE_DELIVERY = { ...DELIVERY, olive_condition: "good" };
 
 export const OIL_DELIVERY = {
   ...DELIVERY,
-  oil_condition: "clear",
+  oil_condition: "good",
   packaging_condition: "sealed",
 };
