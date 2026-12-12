@@ -49,6 +49,20 @@ export function productLabel(stage) {
   return t(`transporter.product.${productOf(stage)}`);
 }
 
+const hasRole = (party, role) =>
+  (party?.roles || [party?.role]).some(
+    (r) => String(r).toUpperCase() === role,
+  );
+
+// A finished job's batch has moved on, so its stage no longer tells the
+// product. Olives only ever go from a farmer to a mill.
+export function jobProductLabel(job) {
+  const olives =
+    job.stage === "Farm" ||
+    (hasRole(job.source, "FARMER") && hasRole(job.destination, "MILL"));
+  return t(`transporter.product.${olives ? "olive" : "oil"}`);
+}
+
 export function partyName(party) {
   return (party && party.name) || t("transporter.unknownFacility");
 }

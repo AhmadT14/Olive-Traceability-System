@@ -19,18 +19,6 @@ Who owns what:
 
 ## Database and API
 
-### Low: decide reservation expiry by the chain's clock
-
-- **Now:** `backend/src/chain/reservations.js` compares `reservedUntil` with
-  the server's clock (`Date.now()`), while the contract uses the block time.
-  When Anvil's clock is not the real time (it was 29 hours behind once, and a
-  test moved it 48 hours ahead), the API still reports `Reserved` for a
-  reservation the contract already treats as expired, the job does not come
-  back on the board, and the farmer still sees "Reserved until".
-- **Ask:** compare with the latest block's timestamp instead.
-- **Frontend:** nothing to change; it shows what the API reports.
-- **Needed by:** the demo, if the clock drifts again.
-
 ### Low (optional): more statistics
 
 - **Now:** the frontend computes the charts on the client from
@@ -82,6 +70,8 @@ Smart contract and chain:
 
 Database and API:
 
+- reservation expiry uses the latest block's time, not the server clock
+  (commit a54d4d1, 2026-12-09)
 - Closed by the backend update of 2026-11-30: `total` in the paged lists (all
   but the role changes) and a `query` filter on `GET /admin/participants` and
   `GET /me/batches/received`. Not used yet: the frontend still loads these

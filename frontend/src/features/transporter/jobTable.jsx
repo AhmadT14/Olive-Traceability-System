@@ -9,7 +9,7 @@ import {
   claimPath,
   deliverPath,
   partyName,
-  productLabel,
+  jobProductLabel,
   releasePath,
   reservePath,
 } from "./jobs";
@@ -22,7 +22,10 @@ const STATUS_TONE = {
   completed: "success",
 };
 
-const ranOut = (j) => j.status === "reserved" && isPast(j.reservedUntil);
+// The backend sends no deadline once the chain's clock passed it, and the
+// browser's clock can pass it first while no block is mined.
+const ranOut = (j) =>
+  j.status === "reserved" && (!j.reservedUntil || isPast(j.reservedUntil));
 
 function status(j) {
   if (ranOut(j)) {
@@ -97,7 +100,7 @@ export const jobColumns = {
     get label() {
       return t("transporter.myJobs.columns.product");
     },
-    render: (j) => productLabel(j.stage),
+    render: (j) => jobProductLabel(j),
   },
   from: {
     key: "from",
