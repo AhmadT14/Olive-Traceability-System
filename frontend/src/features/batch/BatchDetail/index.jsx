@@ -21,7 +21,7 @@ import { eventTitle } from "../../../components/Timeline/events";
 import { Loading, EmptyState, ErrorMessage } from "../../../components/State";
 import { fileChecksOf } from "../../../utils/fileChecks";
 import { isZeroAddress, shortSha } from "../../../utils/format";
-import { reasonLabel } from "../../admin/delayReasons";
+import { placeLabel, reasonLabel } from "../../admin/delayReasons";
 import StatusCell from "../../facility/StatusCell";
 import { normalizeBatchId } from "../../../utils/batchId";
 const BACK = {
@@ -106,7 +106,7 @@ function delaysOf(events) {
       target: e.args.targetAddress,
       minutes: Number(e.details.values.delay_minutes),
       reason: e.details.values.delay_reason,
-      where: e.details.values.delay_location || "",
+      where: placeLabel(e.details.values.delay_location),
     }));
 }
 

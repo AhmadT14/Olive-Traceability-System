@@ -1,4 +1,5 @@
 import { t } from "../../../i18n";
+import { placeOnly } from "../../../forms/LocationField/location";
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import {
@@ -67,7 +68,7 @@ function Applicant({ application: a }) {
           },
           {
             label: t("applications.review.location"),
-            value: p.location || t("applications.review.none"),
+            value: placeOnly(p.location) || t("applications.review.none"),
           },
           {
             label: t("applications.review.contactPhone"),

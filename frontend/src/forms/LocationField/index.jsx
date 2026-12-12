@@ -1,31 +1,65 @@
 import { lazy, Suspense, useState } from "react";
 import { Box, Typography } from "@mui/material";
 import { LocateFixed, MapPin } from "lucide-react";
+import { useController } from "react-hook-form";
 import Button from "../../components/Button";
 import TextInput from "../../components/form/TextInput";
 import { reverseGeocode } from "../../api/geocode";
 import { t } from "../../i18n";
-import { formatLocation, parseLocation } from "./location";
+import { governorateOf } from "./governorates";
+import { parseLocation, pointOf, roundPoint, showPoint } from "./location";
 
 // Leaflet loads only when the map opens.
 const MapDialog = lazy(() => import("./MapDialog"));
 
 const GEO_ERRORS = { 1: "denied", 2: "unavailable", 3: "timeout" };
 
-// A location text field with "Use my location" and "Choose on the map". Both
-// fill the text with the place name and the coordinates; the text stays
-// editable.
-export default function LocationField({ sx, disabled, onChange, ...input }) {
+// A place name with "Use my location" and "Choose on the map". The name goes
+// in this field (still editable). `field.coords` names the two fields that
+// get the point, and `field.area` the governorate field (farm record), both
+// set from the chosen place. Without `coords` only the name is kept.
+export default function LocationField({
+  field,
+  control,
+  sx,
+  disabled,
+  onChange,
+  ...input
+}) {
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState(null);
+  // Hooks may not be called conditionally: a missing field binds to this one
+  // and is then never written.
+  const [latName, lngName] = field.coords || [field.name, field.name];
+  const lat = useController({ control, name: latName }).field;
+  const lng = useController({ control, name: lngName }).field;
+  const area = useController({ control, name: field.area || field.name }).field;
+  const point = field.coords ? pointOf(lat.value, lng.value) : null;
 
-  const fill = async (point) => {
+  const apply = ({ name, point: next, areas = [] }) => {
+    onChange(name || "");
+    if (field.coords) {
+      const p = roundPoint(next);
+      lat.onChange(String(p.lat));
+      lng.onChange(String(p.lng));
+    }
+    if (field.area) {
+      const code = governorateOf({ names: [name, ...areas], point: next });
+      if (code) area.onChange(code);
+    }
+  };
+
+  const fill = async (next) => {
     try {
-      const place = await reverseGeocode(point.lat, point.lng);
-      onChange(formatLocation(place && place.name, point));
+      const place = await reverseGeocode(next.lat, next.lng);
+      apply({
+        name: place && place.name,
+        point: next,
+        areas: place && place.areas,
+      });
       setStatus(place ? null : { error: true, text: t("location.noName") });
     } catch {
-      onChange(formatLocation("", point));
+      apply({ name: input.value, point: next });
       setStatus({ error: true, text: t("location.noNameService") });
     }
   };
@@ -51,7 +85,13 @@ export default function LocationField({ sx, disabled, onChange, ...input }) {
     );
   };
 
+  const clearPoint = () => {
+    lat.onChange("");
+    lng.onChange("");
+  };
+
   const busy = Boolean(status && !status.error);
+  const saved = parseLocation(input.value);
   return (
     <Box sx={{ minWidth: 0, ...sx }}>
       <TextInput {...input} disabled={disabled} onChange={onChange} />
@@ -75,6 +115,21 @@ export default function LocationField({ sx, disabled, onChange, ...input }) {
           {t("location.onMap")}
         </Button>
       </Box>
+      {point && (
+        <Typography variant="body2" sx={{ mt: 0.75, color: "text.secondary" }}>
+          {t("location.point", { point: showPoint(point) })}{" "}
+          {!disabled && (
+            <Button
+              variant="secondary"
+              size="small"
+              onClick={clearPoint}
+              sx={{ ms: 1, py: 0, minHeight: 0 }}
+            >
+              {t("location.removePoint")}
+            </Button>
+          )}
+        </Typography>
+      )}
       <Typography
         role="status"
         variant="body2"
@@ -88,10 +143,10 @@ export default function LocationField({ sx, disabled, onChange, ...input }) {
       {open && (
         <Suspense fallback={null}>
           <MapDialog
-            start={parseLocation(input.value)}
+            start={{ name: saved.name, point: point || saved.point }}
             onClose={() => setOpen(false)}
-            onDone={(text) => {
-              onChange(text);
+            onDone={(place) => {
+              apply(place);
               setStatus(null);
               setOpen(false);
             }}

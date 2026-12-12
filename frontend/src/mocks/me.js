@@ -39,6 +39,8 @@ function profileView(address) {
       email: profile.email ?? null,
       address: profile.address ?? null,
       location: profile.location ?? null,
+      latitude: profile.latitude ?? null,
+      longitude: profile.longitude ?? null,
       availability: profile.availability ?? null,
       details: profile.details ?? {},
       licenseCertificate: profile.licenseCertificate ?? null,

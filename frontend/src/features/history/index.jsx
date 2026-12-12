@@ -1,4 +1,5 @@
 import { t } from "../../i18n";
+import { categoryLabel } from "../../forms/categories";
 import { useState } from "react";
 import {
   getCompletedTransporterJobs,
@@ -102,7 +103,11 @@ export default function History({ role }) {
           <BatchLink batchId={r.batchId} />
           {r.batch && (
             <Dim>
-              {[r.batch.farmer.name, r.batch.oliveType]
+              {[
+                r.batch.farmer.name,
+                r.batch.oliveType &&
+                  categoryLabel("olive_type", r.batch.oliveType),
+              ]
                 .filter(Boolean)
                 .join(" · ")}
             </Dim>

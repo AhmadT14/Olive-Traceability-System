@@ -20,7 +20,7 @@ import {
 import Button from "../../components/Button";
 import { reverseGeocode, searchPlaces } from "../../api/geocode";
 import { t } from "../../i18n";
-import { formatLocation } from "./location";
+import { showPoint } from "./location";
 
 const CENTER = [31.95, 35.2];
 const TILES = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
@@ -40,12 +40,13 @@ function Follow({ point }) {
   return null;
 }
 
-// The map in a dialog. Click a point or search a place; onDone gets the
-// location text. Inside a portal, so it has no <form>: Enter in the search box
+// The map in a dialog. Click a point or search a place; onDone gets
+// { name, point, areas }. Inside a portal, so it has no <form>: Enter in the search box
 // would otherwise submit the record form around it.
 export default function MapDialog({ start, onClose, onDone }) {
   const [point, setPoint] = useState(start.point);
   const [name, setName] = useState(start.name);
+  const [areas, setAreas] = useState([]);
   const [shown, setShown] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -53,12 +54,13 @@ export default function MapDialog({ start, onClose, onDone }) {
   const [results, setResults] = useState([]);
   const latest = useRef(0);
 
-  const pick = async (next, knownName) => {
+  const pick = async (next, known) => {
     const ask = ++latest.current;
     setPoint({ lat: next.lat, lng: next.lng });
     setProblem("");
-    if (knownName) {
-      setName(knownName);
+    if (known) {
+      setName(known.name);
+      setAreas(known.areas || []);
       return;
     }
     setBusy(true);
@@ -66,10 +68,12 @@ export default function MapDialog({ start, onClose, onDone }) {
       const place = await reverseGeocode(next.lat, next.lng);
       if (ask !== latest.current) return;
       setName(place ? place.name : "");
+      setAreas(place ? place.areas : []);
       if (!place) setProblem(t("location.noName"));
     } catch {
       if (ask !== latest.current) return;
       setName("");
+      setAreas([]);
       setProblem(t("location.noNameService"));
     } finally {
       if (ask === latest.current) setBusy(false);
@@ -100,7 +104,9 @@ export default function MapDialog({ start, onClose, onDone }) {
       aria-labelledby="location-map-title"
       slotProps={{ transition: { onEntered: () => setShown(true) } }}
     >
-      <DialogTitle id="location-map-title">{t("location.mapTitle")}</DialogTitle>
+      <DialogTitle id="location-map-title">
+        {t("location.mapTitle")}
+      </DialogTitle>
       <DialogContent>
         <Box sx={{ display: "flex", gap: 1, mb: 1.5 }}>
           <OutlinedInput
@@ -135,7 +141,7 @@ export default function MapDialog({ start, onClose, onDone }) {
                 size="small"
                 onClick={() => {
                   setResults([]);
-                  pick(place, place.name);
+                  pick(place, place);
                 }}
               >
                 {place.name}
@@ -181,7 +187,11 @@ export default function MapDialog({ start, onClose, onDone }) {
             ? t("location.looking")
             : problem ||
               (point
-                ? t("location.chosen", { place: formatLocation(name, point) })
+                ? t("location.chosen", {
+                    place: [name, `(${showPoint(point)})`]
+                      .filter(Boolean)
+                      .join(" "),
+                  })
                 : t("location.clickMap"))}
         </Typography>
       </DialogContent>
@@ -191,7 +201,7 @@ export default function MapDialog({ start, onClose, onDone }) {
         </Button>
         <Button
           disabled={!point || busy}
-          onClick={() => onDone(formatLocation(name, point))}
+          onClick={() => onDone({ name, point, areas })}
         >
           {t("location.usePlace")}
         </Button>

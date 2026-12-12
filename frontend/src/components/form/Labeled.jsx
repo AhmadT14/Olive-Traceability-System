@@ -16,7 +16,7 @@ export default function Labeled({
       error={Boolean(error)}
       sx={{ gap: 0.75, minWidth: 0, ...sx }}
     >
-      <FormLabel htmlFor={id}>
+      <FormLabel htmlFor={id} id={`${id}-label`}>
         {label}
         {required && " *"}
       </FormLabel>

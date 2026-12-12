@@ -1,4 +1,5 @@
 import { t } from "../../../i18n";
+import { categoryLabel } from "../../../forms/categories";
 import { useState } from "react";
 import { Box } from "@mui/material";
 import { getFarmerBatches } from "../../../api";
@@ -40,7 +41,7 @@ const COLUMNS = [
     render: (b) => (
       <>
         {formatDay(b.harvestDate)}
-        {b.olive_type && <Dim>{b.olive_type}</Dim>}
+        {b.olive_type && <Dim>{categoryLabel("olive_type", b.olive_type)}</Dim>}
       </>
     ),
   },

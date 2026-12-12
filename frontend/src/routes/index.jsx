@@ -1,5 +1,5 @@
 import { t } from "../i18n";
-import { lazy } from "react";
+import { cloneElement, lazy } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
 import { ROLE_HOME } from "../auth/roles";
@@ -176,8 +176,11 @@ export default function AppRoutes() {
                 path={path}
                 element={
                   // The key gives every role its own copy of a shared page.
+                  // A fresh element on every render: these are made once
+                  // above, and React skips an element it has seen, so a
+                  // language change would not reach the page.
                   <RequireRole key={path} role={role}>
-                    {element}
+                    {cloneElement(element)}
                   </RequireRole>
                 }
               />

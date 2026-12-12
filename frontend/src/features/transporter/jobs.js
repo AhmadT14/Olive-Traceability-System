@@ -1,4 +1,5 @@
 import { t } from "../../i18n";
+import { categoryLabel, categoryOptions } from "../../forms/categories";
 import { fieldLabel, unitLabel } from "../../forms/fields";
 import { formatDay } from "../../utils/format";
 
@@ -50,9 +51,7 @@ export function productLabel(stage) {
 }
 
 const hasRole = (party, role) =>
-  (party?.roles || [party?.role]).some(
-    (r) => String(r).toUpperCase() === role,
-  );
+  (party?.roles || [party?.role]).some((r) => String(r).toUpperCase() === role);
 
 // A finished job's batch has moved on, so its stage no longer tells the
 // product. Olives only ever go from a farmer to a mill.
@@ -82,6 +81,7 @@ export function outgoingRows(details, stage) {
       let text = String(value);
       if (name.includes("quantity")) text = `${value} ${unit}`;
       else if (name.endsWith("_date")) text = formatDay(value);
+      else if (categoryOptions(name).length) text = categoryLabel(name, value);
       return { key, label: fieldLabel(name), value: text };
     });
 }

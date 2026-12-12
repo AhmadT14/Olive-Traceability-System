@@ -4,12 +4,14 @@ import { detailFields, PROFILE_BASE } from "../profileFields";
 
 // The fields of a participant profile: the five shared ones, then the details
 // of `roles`. `labels` and `hints` are by field name; `text` is { details,
-// detailsFirst }.
+// detailsFirst }. `point` keeps the map point of the location in the
+// latitude and longitude values (only PATCH /me/profile takes them).
 export default function ProfileInputs({
   control,
   roles,
   disabled,
   idPrefix = "",
+  point = false,
   labels = {},
   hints = {},
   text,
@@ -21,6 +23,10 @@ export default function ProfileInputs({
       control={control}
       field={{
         ...field,
+        ...(point &&
+          field.name === "location" && {
+            coords: ["latitude", "longitude"],
+          }),
         label: labels[field.name] || field.label,
         hint: hints[field.name] || field.hint,
       }}

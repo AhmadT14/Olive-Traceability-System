@@ -1,4 +1,5 @@
 import { t } from "../i18n";
+import { categoryText } from "./categories";
 
 // Record fields per form, in API.md order. `name` is the exact snake_case key
 // sent to prepare and save. Types: text, textarea, date, number, integer,
@@ -21,17 +22,41 @@ const date = (name) => field(name, "date");
 const qty = (name, unit) => field(name, "number", { unit });
 const notes = area("notes");
 
-// API.md: delay_reason is one of these. The three delay fields are optional
-// and enter the hash only when one is set, so a delivery without them hashes
-// as before.
-export const DELAY_REASONS = ["checkpoint", "road_closure", "other"].map(
-  (value) => ({
-    value,
-    get label() {
-      return t(`choices.${value}`);
-    },
+// API.md "Categories": a category field takes one code from GET /categories.
+// `other` names the free text field that is required when "other" is picked;
+// it is shown only then (FormField) and sent only then (buildRecord).
+// The label of the "other" text is read when shown, like every label.
+const withOtherLabel = (f, other, area) =>
+  Object.defineProperty(f, "otherLabel", {
+    enumerable: true,
+    get: () => t(`${area}.${other}`),
+  });
+
+const category = (name, other) => [
+  other
+    ? withOtherLabel(
+        field(name, "category", { category: name, other }),
+        other,
+        "fields",
+      )
+    : field(name, "category", { category: name }),
+  ...(other ? [field(other, "text", { otherOf: name, max: 255 })] : []),
+];
+
+// The farm's exact place (API.md farm fields): the governorate in
+// `location`, the town or village in `location_name`, and the map point in
+// `latitude` and `longitude`, filled by the map and not shown as inputs.
+const FARM_PLACE = [
+  ...category("location"),
+  field("location_name", "place", {
+    max: 255,
+    coords: ["latitude", "longitude"],
+    area: "location",
   }),
-);
+  field("latitude", "coordinate", { hidden: true }),
+  field("longitude", "coordinate", { hidden: true }),
+];
+
 const DELAY = [
   Object.defineProperty(
     field("delay_minutes", "integer", { unit: "min" }),
@@ -41,21 +66,21 @@ const DELAY = [
       get: () => t("record.delayHint"),
     },
   ),
-  field("delay_reason", "select", { options: DELAY_REASONS }),
-  text("delay_location"),
+  ...category("delay_reason", "delay_reason_other"),
+  ...category("delay_location", "delay_location_other"),
 ];
 
 export const RECORD_FIELDS = {
   farm: [
     field("harvest_date", "date", { notFuture: true }),
-    field("location", "location"),
-    text("olive_type"),
+    ...FARM_PLACE,
+    ...category("olive_type", "olive_type_other"),
     qty("quantity", "kg"),
-    text("cultivation_method"),
-    text("irrigation_method"),
+    ...category("cultivation_method", "cultivation_method_other"),
+    ...category("irrigation_method", "irrigation_method_other"),
     area("fertilizer_details"),
     area("pesticide_details"),
-    text("harvesting_method"),
+    ...category("harvesting_method", "harvesting_method_other"),
     area("quality_details"),
     area("farm_notes"),
   ],
@@ -64,8 +89,8 @@ export const RECORD_FIELDS = {
     qty("quantity_picked_up", "kg"),
     area("loading_details"),
     area("transport_conditions"),
-    text("pickup_condition"),
-    text("olive_condition"),
+    ...category("pickup_condition"),
+    ...category("olive_condition"),
     notes,
   ],
   transport_pickup_oil: [
@@ -73,15 +98,15 @@ export const RECORD_FIELDS = {
     qty("quantity_picked_up", "L"),
     area("loading_details"),
     area("transport_conditions"),
-    text("oil_condition"),
-    text("packaging_condition"),
+    ...category("oil_condition"),
+    ...category("packaging_condition"),
     notes,
   ],
   transport_delivery_olive: [
     qty("quantity_delivered", "kg"),
     area("unloading_details"),
     area("transport_conditions"),
-    text("olive_condition"),
+    ...category("olive_condition"),
     ...DELAY,
     notes,
   ],
@@ -89,23 +114,24 @@ export const RECORD_FIELDS = {
     qty("quantity_delivered", "L"),
     area("unloading_details"),
     area("transport_conditions"),
-    text("oil_condition"),
-    text("packaging_condition"),
+    ...category("oil_condition"),
+    ...category("packaging_condition"),
     ...DELAY,
     notes,
   ],
   mill_receipt: [
-    text("arrival_condition"),
+    ...category("arrival_condition"),
     qty("quantity_received", "kg"),
-    text("olive_quality"),
-    text("storage_condition"),
+    ...category("olive_quality"),
+    ...category("storage_condition"),
     notes,
   ],
   mill_outgoing: [
     field("pressing_date", "date", { notFuture: true }),
-    text("extraction_method"),
+    ...category("extraction_method", "extraction_method_other"),
     qty("output_quantity", "L"),
-    text("oil_quality"),
+    ...category("oil_quality"),
+    ...category("packaging_type", "packaging_type_other"),
     area("packaging_details"),
     text("qr_code_reference"),
     notes,
@@ -115,14 +141,14 @@ export const RECORD_FIELDS = {
     date("storage_start_date"),
     field("expected_duration", "integer", { unit: "days" }),
     area("conditions"),
-    text("product_condition"),
+    ...category("product_condition"),
     notes,
   ],
   storage_outgoing: [
     qty("quantity_released", "L"),
     date("storage_end_date"),
-    text("product_condition"),
-    text("packaging_condition"),
+    ...category("product_condition"),
+    ...category("packaging_condition"),
     area("loading_details"),
     notes,
   ],
@@ -130,34 +156,34 @@ export const RECORD_FIELDS = {
     qty("quantity_received", "L"),
     area("shipment_arrival_details"),
     area("received_product_details"),
-    text("product_condition"),
+    ...category("product_condition"),
     notes,
   ],
   exporter_outgoing: [
     qty("quantity_shipped", "L"),
     area("shipment_details"),
-    text("product_condition"),
-    text("packaging_condition"),
+    ...category("product_condition"),
+    ...category("packaging_condition"),
     notes,
   ],
   importer_receipt: [
     qty("quantity_received", "L"),
     area("shipment_arrival_details"),
     area("received_product_details"),
-    text("product_condition"),
+    ...category("product_condition"),
     notes,
   ],
   importer_outgoing: [
     qty("quantity_shipped", "L"),
     area("shipment_details"),
-    text("product_condition"),
-    text("packaging_condition"),
+    ...category("product_condition"),
+    ...category("packaging_condition"),
     notes,
   ],
   retailer_receipt: [
     qty("quantity_received", "L"),
     area("final_receipt_details"),
-    text("product_condition"),
+    ...category("product_condition"),
     notes,
   ],
 };
@@ -165,15 +191,21 @@ export const RECORD_FIELDS = {
 // API.md (backend update of 2026-11-28): every record field is required and
 // must not be blank, except these. Quantities and expected_duration must be
 // greater than 0 (`positive`). The delay rule is in forms/record.js.
+// The "other" texts are checked in forms/record.js (required only with
+// "other").
 const OPTIONAL = new Set([
   "notes",
   "farm_notes",
   "delay_minutes",
   "delay_reason",
   "delay_location",
+  "location_name",
+  "latitude",
+  "longitude",
+  "packaging_type",
 ]);
 for (const field of Object.values(RECORD_FIELDS).flat()) {
-  field.required = !OPTIONAL.has(field.name);
+  field.required = !OPTIONAL.has(field.name) && !field.otherOf;
   field.wide = field.name === "notes" || field.name === "farm_notes";
   if (field.type === "number" || field.name === "expected_duration") {
     field.positive = true;
@@ -218,32 +250,44 @@ export function fieldUnit(type, name) {
 }
 
 // Saved record values as [{ name, label, value }] in form order, with the
-// unit added to quantities. Unknown fields come last. `labels` and `units`
-// replace the English words when the page is in another language, and
-// `choices` the option labels of select fields.
-function showValue(field, value, units, choices) {
+// unit added to quantities and category codes shown as their label (the
+// "other" text in place of "other"). The map point is one row. Unknown
+// fields come last. `labels` and `units` replace the words of the page's
+// language when given.
+function showValue(field, value, units, values) {
   if (field.unit)
     return `${value} ${units[field.unit] || unitLabel(field.unit)}`;
-  if (field.options) {
-    const option = field.options.find((o) => o.value === value);
-    return choices[value] || (option ? option.label : String(value));
+  if (field.category) {
+    return categoryText(
+      field.category,
+      value,
+      field.other && values[field.other],
+    );
   }
   return String(value);
 }
 
-export function describeRecord(
-  type,
-  values,
-  { labels = {}, units = {}, choices = {} } = {},
-) {
+const filled = (value) => value !== undefined && value !== null && value !== "";
+
+export function describeRecord(type, values, { labels = {}, units = {} } = {}) {
   const fields = RECORD_FIELDS[DETAILS_FORM[type]] || [];
   const known = fields
-    .filter((f) => values[f.name] !== undefined && values[f.name] !== "")
-    .map((f) => ({
-      name: f.name,
-      label: labels[f.name] || f.label,
-      value: showValue(f, values[f.name], units, choices),
-    }));
+    .filter(
+      (f) => filled(values[f.name]) && !f.otherOf && f.name !== "longitude",
+    )
+    .map((f) =>
+      f.name === "latitude"
+        ? {
+            name: "coordinates",
+            label: labels.coordinates || t("fields.coordinates"),
+            value: `${values.latitude}, ${values.longitude}`,
+          }
+        : {
+            name: f.name,
+            label: labels[f.name] || f.label,
+            value: showValue(f, values[f.name], units, values),
+          },
+    );
   // `attachments` is a list of files, shown by components/AttachmentList.
   const extra = Object.keys(values)
     .filter((name) => name !== "attachments")

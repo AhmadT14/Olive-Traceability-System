@@ -3,7 +3,7 @@ import { t } from "../../../i18n";
 import { useState } from "react";
 import { Box } from "@mui/material";
 import { getDelays, getDelayStats } from "../../../api";
-import { DELAY_REASONS } from "../../../forms/fields";
+import { categoryOptions } from "../../../forms/categories";
 import { useLoad } from "../../../hooks/useLoad";
 import { usePages } from "../../../hooks/usePages";
 import BatchLink from "../../../components/BatchLink";
@@ -19,7 +19,7 @@ import { Loading, ErrorMessage } from "../../../components/State";
 import { FormGrid, SelectInput, TextInput } from "../../../components/form";
 import { formatDay } from "../../../utils/format";
 import ChartGrid from "../../overview/ChartGrid";
-import { reasonCounts, reasonLabel } from "../delayReasons";
+import { placeLabel, reasonCounts, reasonLabel } from "../delayReasons";
 
 const COLUMNS = [
   {
@@ -48,7 +48,7 @@ const COLUMNS = [
     get label() {
       return t("admin.delays.columns.location");
     },
-    render: (d) => d.delayLocation || "",
+    render: (d) => placeLabel(d.delayLocation),
   },
   {
     key: "recorded",
@@ -161,7 +161,7 @@ export default function Delays() {
               label={t("admin.delays.reason")}
               value={reason}
               onChange={setReason}
-              options={DELAY_REASONS}
+              options={categoryOptions("delay_reason")}
               placeholder={t("admin.delays.anyReason")}
             />
             <TextInput

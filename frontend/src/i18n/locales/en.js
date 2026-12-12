@@ -150,8 +150,19 @@ const en = {
   },
   fields: {
     harvest_date: "Harvest date",
-    location: "Farm location",
+    location: "Governorate",
+    location_name: "Town or village",
+    latitude: "Latitude",
+    longitude: "Longitude",
+    coordinates: "Map point",
     olive_type: "Olive variety",
+    olive_type_other: "Other variety",
+    cultivation_method_other: "Other cultivation method",
+    irrigation_method_other: "Other irrigation method",
+    harvesting_method_other: "Other harvesting method",
+    extraction_method_other: "Other extraction method",
+    packaging_type: "Packaging type",
+    packaging_type_other: "Other packaging type",
     quantity: "Quantity of olives",
     cultivation_method: "Cultivation method",
     irrigation_method: "Irrigation method",
@@ -195,6 +206,8 @@ const en = {
     delay_minutes: "Delay",
     delay_reason: "Delay reason",
     delay_location: "Delay location",
+    delay_reason_other: "Other delay reason",
+    delay_location_other: "Other delay place",
   },
   units: {
     kg: "kg",
@@ -331,6 +344,8 @@ const en = {
     distributionDetails: "Distribution",
     retailLicenseDetails: "Retail license",
     businessType: "Business type",
+    businessTypeOther: "Other business type",
+    destinationMarketsOther: "Other markets",
   },
   validation: {
     required: "This field is required.",
@@ -347,17 +362,24 @@ const en = {
     useMine: "Use my location",
     onMap: "Choose on the map",
     finding: "Finding your location...",
-    denied: "The browser is not allowed to share your location. Allow it in the browser, or choose on the map.",
+    denied:
+      "The browser is not allowed to share your location. Allow it in the browser, or choose on the map.",
     unavailable: "Your location could not be found. Choose on the map instead.",
-    timeout: "Finding your location took too long. Try again or choose on the map.",
-    unsupported: "This browser cannot share your location. Choose on the map instead.",
-    noName: "No place name was found here. Write the name before the coordinates.",
-    noNameService: "The map service did not answer, so only the coordinates were added. Write the place name before them.",
+    timeout:
+      "Finding your location took too long. Try again or choose on the map.",
+    unsupported:
+      "This browser cannot share your location. Choose on the map instead.",
+    noName:
+      "No place name was found here. Write the name before the coordinates.",
+    noNameService:
+      "The map service did not answer, so only the coordinates were added. Write the place name before them.",
     mapTitle: "Choose the location",
     searchLabel: "Search for a place",
     searchPlaceholder: "Town or village, for example Burqin",
     search: "Search",
     noResults: "No place found with this name. Click on the map instead.",
+    point: "Map point: {{point}}",
+    removePoint: "Remove the point",
     searchFailed: "The search did not work. Try again, or click on the map.",
     looking: "Looking up the place...",
     clickMap: "Click on the map to choose the place.",
@@ -1639,7 +1661,8 @@ const en = {
     delayHint:
       "Leave the delay fields empty if the trip had no delay. With a delay, the reason and the place are needed too.",
     needDelayReason: "Choose the reason for the delay.",
-    needDelayLocation: "Enter where the delay happened.",
+    needDelayLocation: "Choose where the delay happened.",
+    needOther: "Write what it is, because you chose Other.",
     certificationsHint:
       "For example organic or ISO 22000. If you have none, write None.",
   },

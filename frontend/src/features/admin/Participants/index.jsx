@@ -1,4 +1,5 @@
 import { t } from "../../../i18n";
+import { placeOnly } from "../../../forms/LocationField/location";
 import { useState } from "react";
 import { Box } from "@mui/material";
 import { getAdminParticipants } from "../../../api";
@@ -38,7 +39,7 @@ const COLUMNS = [
     get label() {
       return t("admin.directory.columns.location");
     },
-    render: (p) => p.location || "",
+    render: (p) => placeOnly(p.location),
   },
   {
     key: "roles",

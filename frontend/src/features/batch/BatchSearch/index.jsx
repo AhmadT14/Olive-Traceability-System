@@ -1,4 +1,5 @@
 import { t } from "../../../i18n";
+import { categoryLabel } from "../../../forms/categories";
 import { useState } from "react";
 import { Box } from "@mui/material";
 import { searchBatches } from "../../../api";
@@ -41,7 +42,7 @@ const COLUMNS = [
     render: (b) => (
       <>
         <AddressChip address={b.farmer.address} name={b.farmer.name} />
-        {b.oliveType && <Dim>{b.oliveType}</Dim>}
+        {b.oliveType && <Dim>{categoryLabel("olive_type", b.oliveType)}</Dim>}
       </>
     ),
   },
