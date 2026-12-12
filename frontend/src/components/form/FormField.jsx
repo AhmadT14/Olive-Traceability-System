@@ -2,6 +2,7 @@ import { useController } from "react-hook-form";
 import { unitLabel } from "../../forms/fields";
 import { isNumeric } from "../../forms/schema";
 import { t } from "../../i18n";
+import LocationField from "../../forms/LocationField";
 import SelectInput from "./SelectInput";
 import TextInput from "./TextInput";
 
@@ -34,6 +35,7 @@ export default function FormField({
     sx: field.wide ? { gridColumn: "1 / -1" } : undefined,
     ...rest,
   };
+  if (field.type === "location") return <LocationField {...common} />;
   if (field.type === "select") {
     return (
       <SelectInput

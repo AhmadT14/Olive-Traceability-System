@@ -1,7 +1,7 @@
 # Requests from the frontend
 
 What the frontend still needs from the backend, sorted by priority.
-Last updated: 2026-12-09.
+Last updated: 2026-12-12.
 
 Priority:
 - **High**: blocks a frontend phase. Nothing is blocked right now.
@@ -18,6 +18,79 @@ Who owns what:
   registration).
 
 ## Database and API
+
+### Medium: fixed choices for record and profile fields
+
+- **Now:** these fields are free text. Every user writes the same thing in a
+  different way ("Nabali", "nabali", "نبالي"), so search, filters and
+  statistics cannot group them, and the consumer page cannot translate them.
+- **Ask:** a fixed list of allowed values for each field below, owned by the
+  backend:
+  - each value has a stable code in snake_case (stored in the record and
+    hashed) and a label in English and Arabic;
+  - the lists are served by one public route (name and shape your choice),
+    documented in API.md and the OpenAPI spec, so the frontend builds its
+    dropdowns from it and does not copy them;
+  - prepare and save reject a value that is not on the list (422 with a
+    `code`, like the other field errors);
+  - where the list says "other", a free text field next to it holds what the
+    user typed (field name your choice), required only when "other" is
+    picked;
+  - records saved before the change keep their free text and still verify.
+- **Fields and suggested values** (a draft from the frontend, partly from
+  seed-demo.js; please check them with someone from the olive sector):
+  - Farm record:
+    - `olive_type`: nabali, nabali_mohassan, souri, k18, rumi, other
+    - `cultivation_method`: traditional_rain_fed, organic, intensive, other
+    - `irrigation_method`: rain_fed, drip, supplementary, other
+    - `harvesting_method`: hand_picked, hand_picked_nets, mechanical_combs,
+      mechanical_shaker, other
+  - Transport pickup and delivery:
+    - `pickup_condition`: good, acceptable, poor
+    - `olive_condition`: fresh, slightly_bruised, partly_damaged
+    - `oil_condition`: clear, cloudy, sediment
+    - `packaging_condition` (also storage, exporter and importer listings):
+      sealed_intact, minor_damage, damaged_leaking
+    - `delay_reason` (already a list: checkpoint, road_closure, other):
+      suggested additions truck_breakdown, weather, traffic
+  - Mill:
+    - `arrival_condition`: good, acceptable, poor
+    - `olive_quality`: premium, grade_a, grade_b, grade_c
+    - `storage_condition`: cool_ventilated_hall, shaded_area, open_air
+    - `extraction_method`: cold_press, two_phase, three_phase,
+      traditional_stone_press, other
+    - `oil_quality` (IOC categories): extra_virgin, virgin, ordinary_virgin,
+      lampante
+  - Storage, exporter, importer and retailer:
+    - `product_condition` (every receipt and listing that has it): good,
+      acceptable, poor
+  - Retailer profile details:
+    - `businessType`: supermarket, grocery, specialty_store, online_shop,
+      wholesaler, other
+- **Optional, suggested by the frontend:**
+  - `delay_location`: a list of the usual checkpoints (huwwara, zatara,
+    qalandia, container, ...) plus other.
+  - Mill `packaging_details` stays free text, but a new packaging type field
+    next to it could take: tin_16l, glass_bottles, plastic_jerrycans,
+    bulk_tank, other.
+  - Exporter `destinationMarkets`: several choices instead of free text
+    (jordan, gulf, europe, north_america, other).
+- **Not in this request:** `location` (farm record and profile). The
+  frontend will pick it on a map or from the device's position and keep
+  sending text in the same field.
+- **Frontend:** waits for this; then it turns these inputs into dropdowns
+  from the route and shows the label in the page's language.
+- **Needed by:** easier forms and translated values on the consumer page.
+
+### Low: postal address in the seeded profiles
+
+- **Now:** the seeded participants (mill, transporter, storage, exporter,
+  importer, retailer, and the farmer before a test filled it on 2026-12-12)
+  have no `address`. API.md makes it required, so Settings will not save
+  any change until the user writes one.
+- **Ask:** add a postal address to every profile in the seed scripts.
+- **Frontend:** nothing to change.
+- **Needed by:** the demo (changing the location in Settings).
 
 ### Low (optional): more statistics
 

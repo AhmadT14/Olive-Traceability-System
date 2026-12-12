@@ -24,7 +24,7 @@ const amount = (name) => field(name, "number", { positive: true });
 // `address` is the postal address.
 export const PROFILE_BASE = [
   text("name", 255),
-  text("location", 255),
+  field("location", "location", { max: 255 }),
   field("contactPhone", "tel", { max: 64 }),
   field("email", "email", { max: 255 }),
   text("address", 5000),
