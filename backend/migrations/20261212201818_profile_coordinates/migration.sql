@@ -1,0 +1,3 @@
+ALTER TABLE "participant_profiles" ADD COLUMN "latitude" double precision;--> statement-breakpoint
+ALTER TABLE "participant_profiles" ADD COLUMN "longitude" double precision;--> statement-breakpoint
+ALTER TABLE "participant_profiles" ADD CONSTRAINT "participant_profiles_coordinates_check" CHECK (("latitude" is null and "longitude" is null) or ("latitude" between -90 and 90 and "longitude" between -180 and 180));

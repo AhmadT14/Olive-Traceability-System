@@ -201,6 +201,8 @@ test("getPublicProfile hides contact details", async () => {
   participantsRepo.findProfile = async () => ({
     name: "Mill A",
     location: "Nablus",
+    latitude: 32.2211,
+    longitude: 35.2544,
     email: "secret@example.com",
     contactPhone: "123",
   });
@@ -208,6 +210,8 @@ test("getPublicProfile hides contact details", async () => {
     address: MILL_A,
     name: "Mill A",
     location: "Nablus",
+    latitude: 32.2211,
+    longitude: 35.2544,
     roles: ["MILL"],
   });
   participantsRepo.findProfile = async () => undefined;

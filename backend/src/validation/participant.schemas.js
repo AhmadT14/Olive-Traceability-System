@@ -1,8 +1,17 @@
 import { z } from "zod";
-import { attachmentSchema, quantitySchema } from "./common.schemas.js";
 import {
+  attachmentSchema,
+  coordinatesTogether,
+  latitudeSchema,
+  longitudeSchema,
+  quantitySchema,
+} from "./common.schemas.js";
+import {
+  CATEGORIES,
+  categorySchema,
   destinationMarketsSchema,
-  retailBusinessTypeSchema,
+  otherFields,
+  otherRule,
 } from "./categories.js";
 
 // Builds a schema for non-empty text up to max characters.
@@ -35,21 +44,27 @@ export const profileDetailsSchemas = {
     storageConditions: text,
     certificationDetails: text,
   }),
-  EXPORTER: z.object({
-    companyName: filled(255),
-    exportLicenseDetails: text,
-    destinationMarkets: destinationMarketsSchema,
-  }),
+  EXPORTER: z
+    .object({
+      companyName: filled(255),
+      exportLicenseDetails: text,
+      destinationMarkets: destinationMarketsSchema,
+      ...otherFields("destinationMarkets"),
+    })
+    .superRefine(otherRule("destinationMarkets")),
   IMPORTER: z.object({
     businessName: filled(255),
     importLicenseDetails: text,
     distributionDetails: text,
   }),
-  RETAILER: z.object({
-    businessName: filled(255),
-    retailLicenseDetails: text,
-    businessType: retailBusinessTypeSchema,
-  }),
+  RETAILER: z
+    .object({
+      businessName: filled(255),
+      retailLicenseDetails: text,
+      businessType: categorySchema("businessType"),
+      ...otherFields("businessType"),
+    })
+    .superRefine(otherRule("businessType")),
 };
 
 export const profileSchema = z.object({
@@ -74,17 +89,30 @@ export const updateAvailabilitySchema = z.object({
 export const updateProfileSchema = profileSchema
   .omit({ availability: true })
   .partial()
+  .extend({
+    latitude: latitudeSchema.nullable().optional(),
+    longitude: longitudeSchema.nullable().optional(),
+  })
   .refine((value) => Object.keys(value).length > 0, {
     message: "provide at least one field to update",
-  });
+  })
+  .superRefine(coordinatesTogether);
 
-export const profileDetailsSchemaForRoles = (roles) =>
-  z.object(
-    Object.assign(
-      {},
-      ...roles.map((role) => profileDetailsSchemas[role]?.shape ?? {}),
-    ),
+const PROFILE_OTHER = ["destinationMarkets", "businessType"];
+
+export const PROFILE_OTHER_FIELDS = Object.fromEntries(
+  PROFILE_OTHER.map((field) => [field, CATEGORIES[field].otherField]),
+);
+
+export const profileDetailsSchemaForRoles = (roles) => {
+  const shape = Object.assign(
+    {},
+    ...roles.map((role) => profileDetailsSchemas[role]?.shape ?? {}),
   );
+  return z
+    .object(shape)
+    .superRefine(otherRule(...PROFILE_OTHER.filter((field) => field in shape)));
+};
 
 // Validates a role's profile details, throwing for an unknown role.
 export const validateProfileDetails = (role, details) => {

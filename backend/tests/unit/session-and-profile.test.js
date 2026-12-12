@@ -209,6 +209,8 @@ test("the new response schemas accept what the services return", () => {
       address: ME,
       name: "Al-Salam Olive Mill",
       location: null,
+      latitude: null,
+      longitude: null,
       roles: ["MILL"],
     }).success,
   );
@@ -222,6 +224,8 @@ test("the new response schemas accept what the services return", () => {
         email: null,
         address: null,
         location: "Jenin",
+        latitude: 32.4597,
+        longitude: 35.2722,
         availability: "available",
         details: { facilityName: "Mill" },
         licenseCertificate: { name: "licence.pdf", sha256: "a".repeat(64) },

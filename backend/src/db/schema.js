@@ -61,11 +61,17 @@ export const participantProfiles = p.pgTable(
     email: p.varchar("email", { length: 255 }),
     address: p.text("address"),
     location: p.varchar("location", { length: 255 }),
+    latitude: p.doublePrecision("latitude"),
+    longitude: p.doublePrecision("longitude"),
     availability: p.varchar("availability", { length: 32 }),
     details: p.jsonb("details").notNull().default({}),
     licenseCertificate: p.jsonb("license_certificate"),
   },
   (t) => [
+    p.check(
+      "participant_profiles_coordinates_check",
+      sql`(${t.latitude} is null and ${t.longitude} is null) or (${t.latitude} between -90 and 90 and ${t.longitude} between -180 and 180)`,
+    ),
     p.check(
       "participant_profiles_license_certificate_check",
       sql`${t.licenseCertificate} is null or (jsonb_typeof(${t.licenseCertificate}) = 'object' and ${t.licenseCertificate}->>'sha256' ~ '^[0-9a-f]{64}$' and length(${t.licenseCertificate}->>'name') between 1 and 255)`,

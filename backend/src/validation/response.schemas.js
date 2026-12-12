@@ -288,7 +288,15 @@ export const pendingSavesResponseSchema = z.object({
 });
 
 export const categoriesResponseSchema = z.object({
-  categories: z.record(z.string(), z.array(z.string())),
+  categories: z.record(
+    z.string(),
+    z.object({
+      otherField: z.string().nullable(),
+      values: z.array(
+        z.object({ code: z.string(), en: z.string(), ar: z.string() }),
+      ),
+    }),
+  ),
 });
 
 export const attachmentResponseSchema = z.object({
@@ -421,6 +429,8 @@ export const publicProfileResponseSchema = z.object({
   address: z.string(),
   name: z.string().nullable(),
   location: z.string().nullable(),
+  latitude: z.number().nullable(),
+  longitude: z.number().nullable(),
   roles,
 });
 
@@ -434,6 +444,8 @@ const profileFieldsSchema = z.object({
   email: z.string().nullable(),
   address: z.string().nullable(),
   location: z.string().nullable(),
+  latitude: z.number().nullable(),
+  longitude: z.number().nullable(),
   availability: z.string().nullable(),
   details: jsonObject,
   licenseCertificate: licenseCertificateSchema,

@@ -75,3 +75,35 @@ export const dateSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "must be a date as YYYY-MM-DD")
   .refine(isCalendarDate, "must be a real calendar date");
+
+const hasAtMostSixDecimals = (value) =>
+  Math.abs(value * 1e6 - Math.round(value * 1e6)) < 1e-6;
+
+const coordinate = (limit) =>
+  z
+    .number()
+    .min(-limit)
+    .max(limit)
+    .refine(hasAtMostSixDecimals, "must have at most 6 decimals");
+
+export const latitudeSchema = coordinate(90);
+export const longitudeSchema = coordinate(180);
+
+const coordinateState = (value) => {
+  if (value === undefined) return "missing";
+  return value === null ? "cleared" : "set";
+};
+
+export const coordinatesTogether = (value, ctx) => {
+  const latitude = coordinateState(value.latitude);
+  const longitude = coordinateState(value.longitude);
+  if (latitude === longitude) return;
+  const missingLatitude =
+    latitude === "missing" ||
+    (longitude !== "missing" && latitude === "cleared");
+  ctx.addIssue({
+    code: "custom",
+    path: [missingLatitude ? "latitude" : "longitude"],
+    message: "latitude and longitude must be sent together",
+  });
+};

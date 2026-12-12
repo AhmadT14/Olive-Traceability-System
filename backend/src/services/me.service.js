@@ -20,6 +20,7 @@ import * as participantRepository from "../db/repositories/participant.repositor
 import * as pendingSaveRepository from "../db/repositories/pendingSave.repository.js";
 import * as transporterJobRepository from "../db/repositories/transporterJob.repository.js";
 import {
+  PROFILE_OTHER_FIELDS,
   profileDetailsSchemaForRoles,
   updateAvailabilitySchema,
   updateProfileSchema,
@@ -47,6 +48,8 @@ function toProfileView(user, roles, row) {
       email: row.email ?? null,
       address: row.address ?? null,
       location: row.location ?? null,
+      latitude: row.latitude ?? null,
+      longitude: row.longitude ?? null,
       availability: row.availability ?? null,
       details: row.details ?? {},
       licenseCertificate: row.licenseCertificate ?? null,
@@ -104,6 +107,11 @@ export async function updateMyProfile(user, body) {
 
       // Keys that are not sent keep their stored value.
       const merged = { ...(existing.details ?? {}), ...details };
+      for (const [field, otherField] of Object.entries(PROFILE_OTHER_FIELDS)) {
+        if (field in details && !(otherField in details)) {
+          delete merged[otherField];
+        }
+      }
       const result = profileDetailsSchemaForRoles(roles).safeParse(merged);
       if (!result.success) {
         throw unprocessable(

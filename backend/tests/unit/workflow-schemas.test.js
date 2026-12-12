@@ -155,7 +155,7 @@ test("a delay needs its reason and location", () => {
         ...base,
         delay_minutes: 30,
         delay_reason: "checkpoint",
-        delay_location: "Huwwara",
+        delay_location: "huwwara",
       }).success,
     );
     const missing = schema.safeParse({ ...base, delay_minutes: 30 });

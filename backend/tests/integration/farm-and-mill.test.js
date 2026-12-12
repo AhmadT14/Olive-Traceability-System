@@ -37,8 +37,8 @@ const harvest = {
 const intake = {
   arrival_condition: "good",
   quantity_received: "1190.00",
-  olive_quality: "A",
-  storage_condition: "cool",
+  olive_quality: "grade_a",
+  storage_condition: "cool_ventilated_hall",
 };
 const listing = {
   pressing_date: "2026-10-05",
@@ -186,7 +186,7 @@ describe("farm create", () => {
     const txHash = mineCreate();
     const { status, body } = await saveFarm(txHash, {
       ...harvest,
-      location: "Jenin",
+      location: "jenin",
     });
     expect(status).toBe(409);
     expect(body.error).toBe("record does not match the on-chain hash");

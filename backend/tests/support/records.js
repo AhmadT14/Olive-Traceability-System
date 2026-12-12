@@ -24,7 +24,7 @@ export const STORAGE_LISTING = {
   quantity_released: 20,
   storage_end_date: "2026-12-01",
   product_condition: "good",
-  packaging_condition: "sealed",
+  packaging_condition: "sealed_intact",
   loading_details: "pallet",
 };
 
@@ -32,7 +32,7 @@ export const SHIPMENT_LISTING = {
   quantity_shipped: 20,
   shipment_details: "container",
   product_condition: "good",
-  packaging_condition: "sealed",
+  packaging_condition: "sealed_intact",
 };
 
 export const RECEIPTS = {
@@ -40,7 +40,7 @@ export const RECEIPTS = {
     arrival_condition: "good",
     quantity_received: 99,
     olive_quality: "grade_a",
-    storage_condition: "cool",
+    storage_condition: "cool_ventilated_hall",
   },
   Storage: {
     quantity_received: 20,
@@ -78,13 +78,13 @@ const PICKUP = {
 export const OLIVE_PICKUP = {
   ...PICKUP,
   pickup_condition: "good",
-  olive_condition: "good",
+  olive_condition: "fresh",
 };
 
 export const OIL_PICKUP = {
   ...PICKUP,
-  oil_condition: "good",
-  packaging_condition: "sealed",
+  oil_condition: "clear",
+  packaging_condition: "sealed_intact",
 };
 
 const DELIVERY = {
@@ -93,10 +93,10 @@ const DELIVERY = {
   transport_conditions: "cool",
 };
 
-export const OLIVE_DELIVERY = { ...DELIVERY, olive_condition: "good" };
+export const OLIVE_DELIVERY = { ...DELIVERY, olive_condition: "fresh" };
 
 export const OIL_DELIVERY = {
   ...DELIVERY,
-  oil_condition: "good",
-  packaging_condition: "sealed",
+  oil_condition: "clear",
+  packaging_condition: "sealed_intact",
 };

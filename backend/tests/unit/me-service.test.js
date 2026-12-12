@@ -120,6 +120,49 @@ test("updateMyProfile drops detail keys that belong to no held role", async () =
   });
 });
 
+test("updateMyProfile drops the other text when the category is changed", async () => {
+  roles = ["RETAILER"];
+  profile = {
+    name: "Shop",
+    details: {
+      ...PROFILE_DETAILS.RETAILER,
+      businessType: "other",
+      businessTypeOther: "Farm shop",
+    },
+  };
+  await updateMyProfile(user, { details: { businessType: "grocery" } });
+  assert.deepEqual(writes[0][1].details, {
+    ...PROFILE_DETAILS.RETAILER,
+    businessType: "grocery",
+  });
+
+  writes = [];
+  await updateMyProfile(user, { details: { businessName: "New shop" } });
+  assert.deepEqual(writes[0][1].details, {
+    ...PROFILE_DETAILS.RETAILER,
+    businessName: "New shop",
+    businessType: "other",
+    businessTypeOther: "Farm shop",
+  });
+
+  await assert.rejects(
+    updateMyProfile(user, { details: { businessType: "other" } }),
+    (err) => err.status === 422,
+  );
+});
+
+test("updateMyProfile stores and returns the profile coordinates", async () => {
+  const body = await updateMyProfile(user, {
+    latitude: 32.2211,
+    longitude: 35.2544,
+  });
+  assert.deepEqual(writes, [
+    [ME.toLowerCase(), { latitude: 32.2211, longitude: 35.2544 }],
+  ]);
+  assert.equal(body.profile.latitude, 32.2211);
+  assert.equal(body.profile.longitude, 35.2544);
+});
+
 const CERTIFICATE = { name: "licence.pdf", sha256: "c".repeat(64) };
 const storedFile = (over = {}) => ({
   sha256: CERTIFICATE.sha256,

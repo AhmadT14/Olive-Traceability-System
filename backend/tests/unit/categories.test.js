@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import {
-  CATEGORY_LISTS,
+  CATEGORIES,
   destinationMarketsSchema,
 } from "../../src/validation/categories.js";
 import { createBatchSchema } from "../../src/validation/batch.schemas.js";
@@ -17,7 +17,10 @@ import {
   oliveDeliverySchema,
   olivePickupSchema,
 } from "../../src/validation/transporter.schemas.js";
-import { profileDetailsSchemas } from "../../src/validation/participant.schemas.js";
+import {
+  profileDetailsSchemaForRoles,
+  profileDetailsSchemas,
+} from "../../src/validation/participant.schemas.js";
 import { categoriesResponseSchema } from "../../src/validation/response.schemas.js";
 import {
   FARM_RECORD,
@@ -44,7 +47,11 @@ const FORMS = [
     createBatchSchema,
     { txHash: TX, batchId: "NAB-2026-7K3Q", ...FARM_RECORD },
   ],
-  ["mill listing", millListingSchema, { ...DESTINATION, ...MILL_LISTING }],
+  [
+    "mill listing",
+    millListingSchema,
+    { ...DESTINATION, ...MILL_LISTING, packaging_type: "tin_16l" },
+  ],
   [
     "storage listing",
     storageListingSchema,
@@ -62,31 +69,98 @@ const FORMS = [
   ["oil pickup", oilPickupSchema, { txHash: TX, ...OIL_PICKUP }],
   ["olive delivery", oliveDeliverySchema, { txHash: TX, ...OLIVE_DELIVERY }],
   ["oil delivery", oilDeliverySchema, { txHash: TX, ...OIL_DELIVERY }],
+  [
+    "delayed delivery",
+    oliveDeliverySchema,
+    {
+      txHash: TX,
+      ...OLIVE_DELIVERY,
+      delay_minutes: 30,
+      delay_reason: "checkpoint",
+      delay_location: "huwwara",
+    },
+  ],
 ];
 
+const codes = (field) => CATEGORIES[field].values.map((value) => value.code);
+
+const withCode = (record, field, code) => {
+  const { otherField } = CATEGORIES[field];
+  return code === "other"
+    ? { ...record, [field]: code, [otherField]: "typed by the user" }
+    : { ...record, [field]: code };
+};
+
+const issuePaths = (schema, body) => {
+  const result = schema.safeParse(body);
+  return result.success
+    ? []
+    : result.error.issues.map((issue) => issue.path.join("."));
+};
+
 test("every category field accepts each of its codes and nothing else", () => {
-  let checked = 0;
+  const seen = new Set();
   for (const [form, schema, record] of FORMS) {
     assert.ok(schema.safeParse(record).success, `${form} fixture is valid`);
-    for (const [field, values] of Object.entries(CATEGORY_LISTS)) {
+    for (const field of Object.keys(CATEGORIES)) {
       if (!(field in record)) continue;
-      for (const value of values) {
+      for (const code of codes(field)) {
         assert.ok(
-          schema.safeParse({ ...record, [field]: value }).success,
-          `${form}: ${field} accepts ${value}`,
+          schema.safeParse(withCode(record, field, code)).success,
+          `${form}: ${field} accepts ${code}`,
         );
       }
-      for (const bad of ["Nablus Mill", values[0].toUpperCase(), "", " "]) {
+      for (const bad of [
+        "Nablus Mill",
+        codes(field)[0].toUpperCase(),
+        "",
+        " ",
+      ]) {
         assert.equal(
           schema.safeParse({ ...record, [field]: bad }).success,
           false,
           `${form}: ${field} refuses ${JSON.stringify(bad)}`,
         );
       }
+      seen.add(field);
+    }
+  }
+  const recordFields = Object.keys(CATEGORIES).filter(
+    (field) => !["businessType", "destinationMarkets"].includes(field),
+  );
+  assert.deepEqual([...seen].sort(), recordFields.sort());
+});
+
+test("an other value needs its own text, and only an other value takes it", () => {
+  let checked = 0;
+  for (const [form, schema, record] of FORMS) {
+    for (const [field, { otherField }] of Object.entries(CATEGORIES)) {
+      if (!otherField || !(field in record)) continue;
+      assert.deepEqual(
+        issuePaths(schema, { ...record, [field]: "other" }),
+        [otherField],
+        `${form}: other without text`,
+      );
+      assert.deepEqual(
+        issuePaths(schema, { ...record, [field]: "other", [otherField]: "  " }),
+        [otherField],
+        `${form}: other with blank text`,
+      );
+      assert.deepEqual(
+        issuePaths(schema, { ...record, [otherField]: "typed" }),
+        [otherField],
+        `${form}: text without other`,
+      );
+      const parsed = schema.parse({
+        ...record,
+        [field]: "other",
+        [otherField]: "  Shami ",
+      });
+      assert.equal(parsed[otherField], "Shami");
       checked += 1;
     }
   }
-  assert.ok(checked >= 20, `checked ${checked} category fields`);
+  assert.equal(checked, 8);
 });
 
 test("the farm record takes a governorate and a known olive variety", () => {
@@ -99,23 +173,11 @@ test("the farm record takes a governorate and a known olive variety", () => {
     createBatchSchema.safeParse({ ...farm, location: "Jenin" }).success,
     false,
   );
-  assert.ok(
-    createBatchSchema.safeParse({ ...farm, olive_type: "other" }).success,
-  );
 });
 
-test("destination markets are a list of distinct real country codes", () => {
-  assert.ok(destinationMarketsSchema.safeParse(["JO", "SA", "DE"]).success);
-  for (const bad of [
-    [],
-    ["jo"],
-    ["Jordan"],
-    ["JO", "JO"],
-    ["XX"],
-    ["ZZ"],
-    ["EU"],
-    "JO",
-  ]) {
+test("destination markets are a list of distinct markets", () => {
+  assert.ok(destinationMarketsSchema.safeParse(["jordan", "gulf"]).success);
+  for (const bad of [[], ["JO"], ["Jordan"], ["jordan", "jordan"], "jordan"]) {
     assert.equal(
       destinationMarketsSchema.safeParse(bad).success,
       false,
@@ -124,37 +186,65 @@ test("destination markets are a list of distinct real country codes", () => {
   }
 });
 
-test("the retailer and exporter profiles use the categories", () => {
-  assert.ok(
-    profileDetailsSchemas.RETAILER.safeParse(PROFILE_DETAILS.RETAILER).success,
-  );
-  assert.equal(
-    profileDetailsSchemas.RETAILER.safeParse({
-      ...PROFILE_DETAILS.RETAILER,
+test("the retailer and exporter profiles use the categories and their other text", () => {
+  const { EXPORTER, RETAILER } = PROFILE_DETAILS;
+  assert.ok(profileDetailsSchemas.RETAILER.safeParse(RETAILER).success);
+  assert.ok(profileDetailsSchemas.EXPORTER.safeParse(EXPORTER).success);
+  assert.deepEqual(
+    issuePaths(profileDetailsSchemas.RETAILER, {
+      ...RETAILER,
       businessType: "Grocery",
-    }).success,
-    false,
+    }),
+    ["businessType"],
+  );
+  assert.deepEqual(
+    issuePaths(profileDetailsSchemas.EXPORTER, {
+      ...EXPORTER,
+      destinationMarkets: "Jordan",
+    }),
+    ["destinationMarkets"],
+  );
+
+  const both = profileDetailsSchemaForRoles(["EXPORTER", "RETAILER"]);
+  const details = { ...EXPORTER, ...RETAILER };
+  assert.ok(both.safeParse(details).success);
+  assert.deepEqual(
+    issuePaths(both, {
+      ...details,
+      destinationMarkets: ["jordan", "other"],
+      businessType: "other",
+    }),
+    ["destinationMarketsOther", "businessTypeOther"],
   );
   assert.ok(
-    profileDetailsSchemas.EXPORTER.safeParse(PROFILE_DETAILS.EXPORTER).success,
-  );
-  assert.equal(
-    profileDetailsSchemas.EXPORTER.safeParse({
-      ...PROFILE_DETAILS.EXPORTER,
-      destinationMarkets: "Jordan",
+    both.safeParse({
+      ...details,
+      destinationMarkets: ["jordan", "other"],
+      destinationMarketsOther: "Turkey",
+      businessType: "other",
+      businessTypeOther: "Farm shop",
     }).success,
-    false,
+  );
+  assert.deepEqual(
+    issuePaths(profileDetailsSchemaForRoles(["RETAILER"]), {
+      ...RETAILER,
+      businessTypeOther: "Farm shop",
+    }),
+    ["businessTypeOther"],
   );
 });
 
-test("the categories answer lists every category with its codes", () => {
-  const body = { categories: CATEGORY_LISTS };
-  assert.ok(categoriesResponseSchema.safeParse(body).success);
-  assert.deepEqual(Object.keys(CATEGORY_LISTS).sort(), [
+test("the categories answer lists every category with labels", () => {
+  assert.ok(
+    categoriesResponseSchema.safeParse({ categories: CATEGORIES }).success,
+  );
+  assert.deepEqual(Object.keys(CATEGORIES).sort(), [
     "arrival_condition",
     "businessType",
     "cultivation_method",
+    "delay_location",
     "delay_reason",
+    "destinationMarkets",
     "extraction_method",
     "harvesting_method",
     "irrigation_method",
@@ -165,11 +255,22 @@ test("the categories answer lists every category with its codes", () => {
     "olive_quality",
     "olive_type",
     "packaging_condition",
+    "packaging_type",
     "pickup_condition",
     "product_condition",
+    "storage_condition",
   ]);
-  for (const values of Object.values(CATEGORY_LISTS)) {
-    assert.equal(new Set(values).size, values.length);
-    assert.ok(values.every((value) => /^[a-z0-9_]+$/.test(value)));
+  for (const [field, { otherField, values }] of Object.entries(CATEGORIES)) {
+    const list = values.map((value) => value.code);
+    assert.equal(new Set(list).size, list.length, field);
+    assert.ok(
+      list.every((code) => /^[a-z0-9_]+$/.test(code)),
+      field,
+    );
+    assert.ok(
+      values.every((value) => value.en.trim() && value.ar.trim()),
+      field,
+    );
+    assert.equal(otherField !== null, list.includes("other"), field);
   }
 });

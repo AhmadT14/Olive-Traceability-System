@@ -20,6 +20,7 @@ import { reservationConfirmSchema } from "../../validation/jobs.schemas.js";
 import {
   exporterListingSchema,
   importerListingSchema,
+  millListingRecordSchema,
   millListingSchema,
   storageListingSchema,
 } from "../../validation/listing.schemas.js";
@@ -345,7 +346,7 @@ export const routes = [
     summary: "Save the mill's oil record after the listing is mined",
     auth: true,
     params: batchId,
-    body: saveListing(millListingSchema),
+    body: millListingRecordSchema,
     status: 201,
     response: writeAckSchema,
     errors: SAVE,

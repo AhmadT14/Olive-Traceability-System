@@ -5,13 +5,13 @@ import {
   recordQuantitySchema,
   requiredText,
 } from "./common.schemas.js";
-import { conditionSchema, oliveGradeSchema } from "./categories.js";
+import { categorySchema } from "./categories.js";
 
 export const millReceiptSchema = z.object({
-  arrival_condition: conditionSchema,
+  arrival_condition: categorySchema("arrival_condition"),
   quantity_received: recordQuantitySchema,
-  olive_quality: oliveGradeSchema,
-  storage_condition: requiredText,
+  olive_quality: categorySchema("olive_quality"),
+  storage_condition: categorySchema("storage_condition"),
   notes: z.string().optional(),
   attachments: attachmentsSchema,
 });
@@ -21,7 +21,7 @@ const storageReceiptSchema = z.object({
   storage_start_date: dateSchema,
   expected_duration: z.number().int().positive(),
   conditions: requiredText,
-  product_condition: conditionSchema,
+  product_condition: categorySchema("product_condition"),
   notes: z.string().optional(),
   attachments: attachmentsSchema,
 });
@@ -30,7 +30,7 @@ const exporterReceiptSchema = z.object({
   quantity_received: recordQuantitySchema,
   shipment_arrival_details: requiredText,
   received_product_details: requiredText,
-  product_condition: conditionSchema,
+  product_condition: categorySchema("product_condition"),
   notes: z.string().optional(),
   attachments: attachmentsSchema,
 });
@@ -40,7 +40,7 @@ const importerReceiptSchema = exporterReceiptSchema;
 const retailerReceiptSchema = z.object({
   quantity_received: recordQuantitySchema,
   final_receipt_details: requiredText,
-  product_condition: conditionSchema,
+  product_condition: categorySchema("product_condition"),
   notes: z.string().optional(),
   attachments: attachmentsSchema,
 });

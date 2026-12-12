@@ -7,11 +7,7 @@ import {
   requiredText,
   txHashSchema,
 } from "./common.schemas.js";
-import {
-  conditionSchema,
-  DELAY_REASONS,
-  packagingConditionSchema,
-} from "./categories.js";
+import { categorySchema, otherFields, otherRule } from "./categories.js";
 
 const pickupFields = {
   truck_details: requiredText,
@@ -25,15 +21,15 @@ const pickupFields = {
 export const olivePickupSchema = z.object({
   txHash: txHashSchema,
   ...pickupFields,
-  pickup_condition: conditionSchema,
-  olive_condition: conditionSchema,
+  pickup_condition: categorySchema("pickup_condition"),
+  olive_condition: categorySchema("olive_condition"),
 });
 
 export const oilPickupSchema = z.object({
   txHash: txHashSchema,
   ...pickupFields,
-  oil_condition: conditionSchema,
-  packaging_condition: packagingConditionSchema,
+  oil_condition: categorySchema("oil_condition"),
+  packaging_condition: categorySchema("packaging_condition"),
 });
 
 const deliveryFields = {
@@ -43,13 +39,15 @@ const deliveryFields = {
   transport_conditions: requiredText,
   notes: z.string().optional(),
   delay_minutes: z.number().int().min(0).optional(),
-  delay_reason: z.enum(DELAY_REASONS).optional(),
-  delay_location: z.string().optional(),
+  delay_reason: categorySchema("delay_reason").optional(),
+  delay_location: categorySchema("delay_location").optional(),
+  ...otherFields("delay_reason", "delay_location"),
   attachments: attachmentsSchema,
 };
 
 // Requires a delay reason and location when a delay is reported.
 const delayRule = (value, ctx) => {
+  otherRule("delay_reason", "delay_location")(value, ctx);
   if (!(value.delay_minutes > 0)) return;
   if (value.delay_reason === undefined) {
     ctx.addIssue({
@@ -58,7 +56,7 @@ const delayRule = (value, ctx) => {
       message: "required when delay_minutes is greater than 0",
     });
   }
-  if (!value.delay_location?.trim()) {
+  if (value.delay_location === undefined) {
     ctx.addIssue({
       code: "custom",
       path: ["delay_location"],
@@ -69,13 +67,13 @@ const delayRule = (value, ctx) => {
 
 const oliveDeliveryFields = z.object({
   ...deliveryFields,
-  olive_condition: conditionSchema,
+  olive_condition: categorySchema("olive_condition"),
 });
 
 const oilDeliveryFields = z.object({
   ...deliveryFields,
-  oil_condition: conditionSchema,
-  packaging_condition: packagingConditionSchema,
+  oil_condition: categorySchema("oil_condition"),
+  packaging_condition: categorySchema("packaging_condition"),
 });
 
 export const oliveDeliverySchema = oliveDeliveryFields.superRefine(delayRule);

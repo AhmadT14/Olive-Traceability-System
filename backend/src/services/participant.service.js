@@ -38,6 +38,8 @@ export async function getPublicProfile(rawAddress) {
       address: wallet,
       name: row.name ?? null,
       location: row.location ?? null,
+      latitude: row.latitude ?? null,
+      longitude: row.longitude ?? null,
       roles,
     };
   } catch (err) {

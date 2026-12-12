@@ -1352,10 +1352,10 @@
                     "type": "string",
                     "enum": [
                       "nabali",
-                      "nabali_muhassan",
+                      "nabali_mohassan",
                       "souri",
-                      "rasie",
                       "k18",
+                      "rumi",
                       "other"
                     ]
                   },
@@ -1368,9 +1368,10 @@
                   "cultivation_method": {
                     "type": "string",
                     "enum": [
+                      "traditional_rain_fed",
                       "organic",
-                      "conventional",
-                      "transitional"
+                      "intensive",
+                      "other"
                     ]
                   },
                   "irrigation_method": {
@@ -1378,7 +1379,7 @@
                     "enum": [
                       "rain_fed",
                       "drip",
-                      "sprinkler",
+                      "supplementary",
                       "other"
                     ]
                   },
@@ -1392,8 +1393,10 @@
                     "type": "string",
                     "enum": [
                       "hand_picked",
-                      "mechanical",
-                      "mixed"
+                      "hand_picked_nets",
+                      "mechanical_combs",
+                      "mechanical_shaker",
+                      "other"
                     ]
                   },
                   "quality_details": {
@@ -1401,6 +1404,41 @@
                   },
                   "farm_notes": {
                     "type": "string"
+                  },
+                  "location_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  },
+                  "latitude": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "longitude": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  },
+                  "olive_type_other": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  },
+                  "cultivation_method_other": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  },
+                  "irrigation_method_other": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  },
+                  "harvesting_method_other": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
                   },
                   "attachments": {
                     "maxItems": 10,
@@ -1591,10 +1629,10 @@
                     "type": "string",
                     "enum": [
                       "nabali",
-                      "nabali_muhassan",
+                      "nabali_mohassan",
                       "souri",
-                      "rasie",
                       "k18",
+                      "rumi",
                       "other"
                     ]
                   },
@@ -1607,9 +1645,10 @@
                   "cultivation_method": {
                     "type": "string",
                     "enum": [
+                      "traditional_rain_fed",
                       "organic",
-                      "conventional",
-                      "transitional"
+                      "intensive",
+                      "other"
                     ]
                   },
                   "irrigation_method": {
@@ -1617,7 +1656,7 @@
                     "enum": [
                       "rain_fed",
                       "drip",
-                      "sprinkler",
+                      "supplementary",
                       "other"
                     ]
                   },
@@ -1631,8 +1670,10 @@
                     "type": "string",
                     "enum": [
                       "hand_picked",
-                      "mechanical",
-                      "mixed"
+                      "hand_picked_nets",
+                      "mechanical_combs",
+                      "mechanical_shaker",
+                      "other"
                     ]
                   },
                   "quality_details": {
@@ -1640,6 +1681,41 @@
                   },
                   "farm_notes": {
                     "type": "string"
+                  },
+                  "location_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  },
+                  "latitude": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "longitude": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  },
+                  "olive_type_other": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  },
+                  "cultivation_method_other": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  },
+                  "irrigation_method_other": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  },
+                  "harvesting_method_other": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
                   },
                   "attachments": {
                     "maxItems": 10,
@@ -2133,9 +2209,11 @@
                   "extraction_method": {
                     "type": "string",
                     "enum": [
-                      "traditional_press",
+                      "cold_press",
                       "two_phase",
-                      "three_phase"
+                      "three_phase",
+                      "traditional_stone_press",
+                      "other"
                     ]
                   },
                   "output_quantity": {
@@ -2151,6 +2229,16 @@
                       "virgin",
                       "ordinary_virgin",
                       "lampante"
+                    ]
+                  },
+                  "packaging_type": {
+                    "type": "string",
+                    "enum": [
+                      "tin_16l",
+                      "glass_bottles",
+                      "plastic_jerrycans",
+                      "bulk_tank",
+                      "other"
                     ]
                   },
                   "packaging_details": {
@@ -2183,6 +2271,16 @@
                         "sha256"
                       ]
                     }
+                  },
+                  "extraction_method_other": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  },
+                  "packaging_type_other": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
                   }
                 },
                 "required": [
@@ -2332,16 +2430,16 @@
                     "type": "string",
                     "enum": [
                       "good",
-                      "fair",
-                      "damaged"
+                      "acceptable",
+                      "poor"
                     ]
                   },
                   "packaging_condition": {
                     "type": "string",
                     "enum": [
-                      "sealed",
-                      "opened",
-                      "damaged"
+                      "sealed_intact",
+                      "minor_damage",
+                      "damaged_leaking"
                     ]
                   },
                   "notes": {
@@ -2518,16 +2616,16 @@
                     "type": "string",
                     "enum": [
                       "good",
-                      "fair",
-                      "damaged"
+                      "acceptable",
+                      "poor"
                     ]
                   },
                   "packaging_condition": {
                     "type": "string",
                     "enum": [
-                      "sealed",
-                      "opened",
-                      "damaged"
+                      "sealed_intact",
+                      "minor_damage",
+                      "damaged_leaking"
                     ]
                   },
                   "notes": {
@@ -2700,16 +2798,16 @@
                     "type": "string",
                     "enum": [
                       "good",
-                      "fair",
-                      "damaged"
+                      "acceptable",
+                      "poor"
                     ]
                   },
                   "packaging_condition": {
                     "type": "string",
                     "enum": [
-                      "sealed",
-                      "opened",
-                      "damaged"
+                      "sealed_intact",
+                      "minor_damage",
+                      "damaged_leaking"
                     ]
                   },
                   "notes": {
@@ -2879,9 +2977,11 @@
                   "extraction_method": {
                     "type": "string",
                     "enum": [
-                      "traditional_press",
+                      "cold_press",
                       "two_phase",
-                      "three_phase"
+                      "three_phase",
+                      "traditional_stone_press",
+                      "other"
                     ]
                   },
                   "output_quantity": {
@@ -2897,6 +2997,16 @@
                       "virgin",
                       "ordinary_virgin",
                       "lampante"
+                    ]
+                  },
+                  "packaging_type": {
+                    "type": "string",
+                    "enum": [
+                      "tin_16l",
+                      "glass_bottles",
+                      "plastic_jerrycans",
+                      "bulk_tank",
+                      "other"
                     ]
                   },
                   "packaging_details": {
@@ -2929,6 +3039,16 @@
                         "sha256"
                       ]
                     }
+                  },
+                  "extraction_method_other": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  },
+                  "packaging_type_other": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
                   },
                   "txHash": {
                     "type": "string",
@@ -3043,16 +3163,16 @@
                     "type": "string",
                     "enum": [
                       "good",
-                      "fair",
-                      "damaged"
+                      "acceptable",
+                      "poor"
                     ]
                   },
                   "packaging_condition": {
                     "type": "string",
                     "enum": [
-                      "sealed",
-                      "opened",
-                      "damaged"
+                      "sealed_intact",
+                      "minor_damage",
+                      "damaged_leaking"
                     ]
                   },
                   "notes": {
@@ -3194,16 +3314,16 @@
                     "type": "string",
                     "enum": [
                       "good",
-                      "fair",
-                      "damaged"
+                      "acceptable",
+                      "poor"
                     ]
                   },
                   "packaging_condition": {
                     "type": "string",
                     "enum": [
-                      "sealed",
-                      "opened",
-                      "damaged"
+                      "sealed_intact",
+                      "minor_damage",
+                      "damaged_leaking"
                     ]
                   },
                   "notes": {
@@ -3341,16 +3461,16 @@
                     "type": "string",
                     "enum": [
                       "good",
-                      "fair",
-                      "damaged"
+                      "acceptable",
+                      "poor"
                     ]
                   },
                   "packaging_condition": {
                     "type": "string",
                     "enum": [
-                      "sealed",
-                      "opened",
-                      "damaged"
+                      "sealed_intact",
+                      "minor_damage",
+                      "damaged_leaking"
                     ]
                   },
                   "notes": {
@@ -4755,16 +4875,16 @@
                         "type": "string",
                         "enum": [
                           "good",
-                          "fair",
-                          "damaged"
+                          "acceptable",
+                          "poor"
                         ]
                       },
                       "olive_condition": {
                         "type": "string",
                         "enum": [
-                          "good",
-                          "fair",
-                          "damaged"
+                          "fresh",
+                          "slightly_bruised",
+                          "partly_damaged"
                         ]
                       },
                       "batchId": {
@@ -4828,17 +4948,17 @@
                       "oil_condition": {
                         "type": "string",
                         "enum": [
-                          "good",
-                          "fair",
-                          "damaged"
+                          "clear",
+                          "cloudy",
+                          "sediment"
                         ]
                       },
                       "packaging_condition": {
                         "type": "string",
                         "enum": [
-                          "sealed",
-                          "opened",
-                          "damaged"
+                          "sealed_intact",
+                          "minor_damage",
+                          "damaged_leaking"
                         ]
                       },
                       "batchId": {
@@ -5113,16 +5233,16 @@
                         "type": "string",
                         "enum": [
                           "good",
-                          "fair",
-                          "damaged"
+                          "acceptable",
+                          "poor"
                         ]
                       },
                       "olive_condition": {
                         "type": "string",
                         "enum": [
-                          "good",
-                          "fair",
-                          "damaged"
+                          "fresh",
+                          "slightly_bruised",
+                          "partly_damaged"
                         ]
                       }
                     },
@@ -5186,17 +5306,17 @@
                       "oil_condition": {
                         "type": "string",
                         "enum": [
-                          "good",
-                          "fair",
-                          "damaged"
+                          "clear",
+                          "cloudy",
+                          "sediment"
                         ]
                       },
                       "packaging_condition": {
                         "type": "string",
                         "enum": [
-                          "sealed",
-                          "opened",
-                          "damaged"
+                          "sealed_intact",
+                          "minor_damage",
+                          "damaged_leaking"
                         ]
                       }
                     },
@@ -5324,11 +5444,34 @@
                         "enum": [
                           "checkpoint",
                           "road_closure",
+                          "truck_breakdown",
+                          "weather",
+                          "traffic",
                           "other"
                         ]
                       },
                       "delay_location": {
-                        "type": "string"
+                        "type": "string",
+                        "enum": [
+                          "huwwara",
+                          "zatara",
+                          "qalandia",
+                          "container",
+                          "beit_furik",
+                          "jaba",
+                          "deir_sharaf",
+                          "other"
+                        ]
+                      },
+                      "delay_reason_other": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                      },
+                      "delay_location_other": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
                       },
                       "attachments": {
                         "maxItems": 10,
@@ -5355,9 +5498,9 @@
                       "olive_condition": {
                         "type": "string",
                         "enum": [
-                          "good",
-                          "fair",
-                          "damaged"
+                          "fresh",
+                          "slightly_bruised",
+                          "partly_damaged"
                         ]
                       },
                       "batchId": {
@@ -5406,11 +5549,34 @@
                         "enum": [
                           "checkpoint",
                           "road_closure",
+                          "truck_breakdown",
+                          "weather",
+                          "traffic",
                           "other"
                         ]
                       },
                       "delay_location": {
-                        "type": "string"
+                        "type": "string",
+                        "enum": [
+                          "huwwara",
+                          "zatara",
+                          "qalandia",
+                          "container",
+                          "beit_furik",
+                          "jaba",
+                          "deir_sharaf",
+                          "other"
+                        ]
+                      },
+                      "delay_reason_other": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                      },
+                      "delay_location_other": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
                       },
                       "attachments": {
                         "maxItems": 10,
@@ -5437,17 +5603,17 @@
                       "oil_condition": {
                         "type": "string",
                         "enum": [
-                          "good",
-                          "fair",
-                          "damaged"
+                          "clear",
+                          "cloudy",
+                          "sediment"
                         ]
                       },
                       "packaging_condition": {
                         "type": "string",
                         "enum": [
-                          "sealed",
-                          "opened",
-                          "damaged"
+                          "sealed_intact",
+                          "minor_damage",
+                          "damaged_leaking"
                         ]
                       },
                       "batchId": {
@@ -5711,11 +5877,34 @@
                         "enum": [
                           "checkpoint",
                           "road_closure",
+                          "truck_breakdown",
+                          "weather",
+                          "traffic",
                           "other"
                         ]
                       },
                       "delay_location": {
-                        "type": "string"
+                        "type": "string",
+                        "enum": [
+                          "huwwara",
+                          "zatara",
+                          "qalandia",
+                          "container",
+                          "beit_furik",
+                          "jaba",
+                          "deir_sharaf",
+                          "other"
+                        ]
+                      },
+                      "delay_reason_other": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                      },
+                      "delay_location_other": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
                       },
                       "attachments": {
                         "maxItems": 10,
@@ -5742,9 +5931,9 @@
                       "olive_condition": {
                         "type": "string",
                         "enum": [
-                          "good",
-                          "fair",
-                          "damaged"
+                          "fresh",
+                          "slightly_bruised",
+                          "partly_damaged"
                         ]
                       }
                     },
@@ -5788,11 +5977,34 @@
                         "enum": [
                           "checkpoint",
                           "road_closure",
+                          "truck_breakdown",
+                          "weather",
+                          "traffic",
                           "other"
                         ]
                       },
                       "delay_location": {
-                        "type": "string"
+                        "type": "string",
+                        "enum": [
+                          "huwwara",
+                          "zatara",
+                          "qalandia",
+                          "container",
+                          "beit_furik",
+                          "jaba",
+                          "deir_sharaf",
+                          "other"
+                        ]
+                      },
+                      "delay_reason_other": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                      },
+                      "delay_location_other": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
                       },
                       "attachments": {
                         "maxItems": 10,
@@ -5819,17 +6031,17 @@
                       "oil_condition": {
                         "type": "string",
                         "enum": [
-                          "good",
-                          "fair",
-                          "damaged"
+                          "clear",
+                          "cloudy",
+                          "sediment"
                         ]
                       },
                       "packaging_condition": {
                         "type": "string",
                         "enum": [
-                          "sealed",
-                          "opened",
-                          "damaged"
+                          "sealed_intact",
+                          "minor_damage",
+                          "damaged_leaking"
                         ]
                       }
                     },
@@ -5935,8 +6147,8 @@
                         "type": "string",
                         "enum": [
                           "good",
-                          "fair",
-                          "damaged"
+                          "acceptable",
+                          "poor"
                         ]
                       },
                       "quantity_received": {
@@ -5948,13 +6160,19 @@
                       "olive_quality": {
                         "type": "string",
                         "enum": [
+                          "premium",
                           "grade_a",
                           "grade_b",
                           "grade_c"
                         ]
                       },
                       "storage_condition": {
-                        "type": "string"
+                        "type": "string",
+                        "enum": [
+                          "cool_ventilated_hall",
+                          "shaded_area",
+                          "open_air"
+                        ]
                       },
                       "notes": {
                         "type": "string"
@@ -6019,8 +6237,8 @@
                         "type": "string",
                         "enum": [
                           "good",
-                          "fair",
-                          "damaged"
+                          "acceptable",
+                          "poor"
                         ]
                       },
                       "notes": {
@@ -6081,8 +6299,8 @@
                         "type": "string",
                         "enum": [
                           "good",
-                          "fair",
-                          "damaged"
+                          "acceptable",
+                          "poor"
                         ]
                       },
                       "notes": {
@@ -6142,8 +6360,8 @@
                         "type": "string",
                         "enum": [
                           "good",
-                          "fair",
-                          "damaged"
+                          "acceptable",
+                          "poor"
                         ]
                       },
                       "notes": {
@@ -6200,8 +6418,8 @@
                         "type": "string",
                         "enum": [
                           "good",
-                          "fair",
-                          "damaged"
+                          "acceptable",
+                          "poor"
                         ]
                       },
                       "notes": {
@@ -6444,8 +6662,8 @@
                     "type": "string",
                     "enum": [
                       "good",
-                      "fair",
-                      "damaged"
+                      "acceptable",
+                      "poor"
                     ]
                   },
                   "quantity_received": {
@@ -6457,13 +6675,19 @@
                   "olive_quality": {
                     "type": "string",
                     "enum": [
+                      "premium",
                       "grade_a",
                       "grade_b",
                       "grade_c"
                     ]
                   },
                   "storage_condition": {
-                    "type": "string"
+                    "type": "string",
+                    "enum": [
+                      "cool_ventilated_hall",
+                      "shaded_area",
+                      "open_air"
+                    ]
                   },
                   "notes": {
                     "type": "string"
@@ -6611,8 +6835,8 @@
                         "type": "string",
                         "enum": [
                           "good",
-                          "fair",
-                          "damaged"
+                          "acceptable",
+                          "poor"
                         ]
                       },
                       "notes": {
@@ -6673,8 +6897,8 @@
                         "type": "string",
                         "enum": [
                           "good",
-                          "fair",
-                          "damaged"
+                          "acceptable",
+                          "poor"
                         ]
                       },
                       "notes": {
@@ -6734,8 +6958,8 @@
                         "type": "string",
                         "enum": [
                           "good",
-                          "fair",
-                          "damaged"
+                          "acceptable",
+                          "poor"
                         ]
                       },
                       "notes": {
@@ -6792,8 +7016,8 @@
                         "type": "string",
                         "enum": [
                           "good",
-                          "fair",
-                          "damaged"
+                          "acceptable",
+                          "poor"
                         ]
                       },
                       "notes": {
@@ -7565,6 +7789,18 @@
                             "null"
                           ]
                         },
+                        "latitude": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "longitude": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
                         "availability": {
                           "type": [
                             "string",
@@ -7608,6 +7844,8 @@
                         "email",
                         "address",
                         "location",
+                        "latitude",
+                        "longitude",
                         "availability",
                         "details",
                         "licenseCertificate"
@@ -7704,6 +7942,30 @@
                       "name",
                       "sha256"
                     ]
+                  },
+                  "latitude": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "longitude": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 }
               }
@@ -7760,6 +8022,18 @@
                             "null"
                           ]
                         },
+                        "latitude": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "longitude": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
                         "availability": {
                           "type": [
                             "string",
@@ -7803,6 +8077,8 @@
                         "email",
                         "address",
                         "location",
+                        "latitude",
+                        "longitude",
                         "availability",
                         "details",
                         "licenseCertificate"
@@ -7960,6 +8236,18 @@
                         "null"
                       ]
                     },
+                    "latitude": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "longitude": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
                     "roles": {
                       "type": "array",
                       "items": {
@@ -7971,6 +8259,8 @@
                     "address",
                     "name",
                     "location",
+                    "latitude",
+                    "longitude",
                     "roles"
                   ],
                   "additionalProperties": false
@@ -8188,10 +8478,43 @@
                         "type": "string"
                       },
                       "additionalProperties": {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
+                        "type": "object",
+                        "properties": {
+                          "otherField": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "values": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string"
+                                },
+                                "en": {
+                                  "type": "string"
+                                },
+                                "ar": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "en",
+                                "ar"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "otherField",
+                          "values"
+                        ],
+                        "additionalProperties": false
                       }
                     }
                   },

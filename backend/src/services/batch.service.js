@@ -23,7 +23,7 @@ import { txHashSchema } from "../validation/common.schemas.js";
 import {
   exporterListingSchema,
   importerListingSchema,
-  millListingSchema,
+  millListingRecordSchema,
   storageListingSchema,
 } from "../validation/listing.schemas.js";
 import { parseBatchId, parseBody } from "../validation/parse.js";
@@ -33,11 +33,6 @@ import { batchExists, isListedForPickup } from "../chain/enums.js";
 import { confirmDraft } from "./drafts.js";
 
 const millIntakeSchema = millReceiptSchema.extend({ txHash: txHashSchema });
-
-// Matches HASH_FIELDS.mill_oil exactly.
-const millOutgoingSchema = millListingSchema
-  .omit({ batchId: true, destinationAddress: true })
-  .extend({ txHash: txHashSchema });
 
 // Builds the record schema for a facility listing, keyed by txHash.
 const stageListingSchema = (schema) =>
@@ -348,7 +343,7 @@ export async function writeMillIntake({
 // Verifies a mill's mined listing against its record, then saves it.
 export async function recordMillOutgoing(user, rawBatchId, body) {
   const batchId = parseBatchId(rawBatchId);
-  const { txHash, ...record } = parseBody(millOutgoingSchema, body);
+  const { txHash, ...record } = parseBody(millListingRecordSchema, body);
 
   try {
     const [mill, batch] = await Promise.all([

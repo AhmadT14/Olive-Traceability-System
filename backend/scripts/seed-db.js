@@ -3,7 +3,8 @@
 // themselves are registered on chain by scripts/seed.sh.
 //
 // Wallets are Anvil's dev accounts 1-7 (account 0 is the registry admin).
-// Rows that already exist are left alone, so re-running never overwrites
+// Rows that already exist are left alone (only a missing postal address is
+// filled in), so re-running never overwrites
 // edits made through the API.
 //
 //   npm run db:seed
@@ -12,6 +13,7 @@ import { hasRole } from "../src/chain/reader.js";
 import { db } from "../src/db/db.js";
 import { participantProfiles, participants } from "../src/db/schema.js";
 import { validateProfileDetails } from "../src/validation/participant.schemas.js";
+import { sql } from "drizzle-orm";
 
 const ANVIL_MNEMONIC =
   "test test test test test test test test test test test junk";
@@ -25,6 +27,7 @@ const DEMO_PARTICIPANTS = [
     role: "FARMER",
     name: "Nablus Hills Farm",
     location: "Nablus",
+    address: "Main Street, Sebastia, Nablus",
     contactPhone: "+970 59 000 0001",
     email: "farmer@example.test",
     details: {
@@ -37,6 +40,7 @@ const DEMO_PARTICIPANTS = [
     role: "MILL",
     name: "Al-Salam Olive Mill",
     location: "Jenin",
+    address: "Industrial Zone, Qabatiya, Jenin",
     contactPhone: "+970 59 000 0002",
     email: "mill@example.test",
     details: {
@@ -50,6 +54,7 @@ const DEMO_PARTICIPANTS = [
     role: "TRANSPORTER",
     name: "Al-Amal Transport",
     location: "Ramallah",
+    address: "Al-Irsal Street, Ramallah",
     contactPhone: "+970 59 000 0003",
     email: "transporter@example.test",
     details: {
@@ -63,6 +68,7 @@ const DEMO_PARTICIPANTS = [
     role: "STORAGE",
     name: "Hebron Oil Storage",
     location: "Hebron",
+    address: "Wadi al-Tuffah Street, Hebron",
     contactPhone: "+970 59 000 0004",
     email: "storage@example.test",
     details: {
@@ -77,12 +83,13 @@ const DEMO_PARTICIPANTS = [
     role: "EXPORTER",
     name: "Palestine Olive Exports",
     location: "Ramallah",
+    address: "Al-Masyoun, Ramallah",
     contactPhone: "+970 59 000 0005",
     email: "exporter@example.test",
     details: {
       companyName: "Palestine Olive Exports",
       exportLicenseDetails: "Export licence on file",
-      destinationMarkets: ["JO", "SA", "AE", "DE"],
+      destinationMarkets: ["jordan", "gulf", "europe"],
     },
   },
   {
@@ -90,6 +97,7 @@ const DEMO_PARTICIPANTS = [
     role: "IMPORTER",
     name: "Levant Gourmet Imports",
     location: "Amman",
+    address: "Mecca Street, Amman",
     contactPhone: "+962 7 0000 0006",
     email: "importer@example.test",
     details: {
@@ -103,6 +111,7 @@ const DEMO_PARTICIPANTS = [
     role: "RETAILER",
     name: "Green Table Market",
     location: "Amman",
+    address: "Rainbow Street, Amman",
     contactPhone: "+962 7 0000 0007",
     email: "retailer@example.test",
     details: {
@@ -131,11 +140,17 @@ for (const p of DEMO_PARTICIPANTS) {
       name: p.name,
       contactPhone: p.contactPhone,
       email: p.email,
+      address: p.address,
       location: p.location,
       availability: "available",
       details,
     })
-    .onConflictDoNothing();
+    .onConflictDoUpdate({
+      target: participantProfiles.walletAddress,
+      set: {
+        address: sql`coalesce(${participantProfiles.address}, excluded.address)`,
+      },
+    });
 
   const registered = await hasRole(p.role, address);
   if (!registered) missingOnChain += 1;

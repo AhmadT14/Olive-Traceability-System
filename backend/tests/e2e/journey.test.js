@@ -25,33 +25,33 @@ async function supplyChain(batchId, attachment) {
     loading_details: "loaded",
     transport_conditions: "cool",
     pickup_condition: "good",
-    olive_condition: "good",
+    olive_condition: "fresh",
   };
   const oilPickup = {
     truck_details: "Truck 7",
     quantity_picked_up: 100,
     loading_details: "loaded",
     transport_conditions: "cool",
-    oil_condition: "good",
-    packaging_condition: "sealed",
+    oil_condition: "clear",
+    packaging_condition: "sealed_intact",
   };
   const oliveDelivery = {
     quantity_delivered: 99.5,
     unloading_details: "unloaded",
     transport_conditions: "cool",
-    olive_condition: "good",
+    olive_condition: "fresh",
   };
   const oilDelivery = {
     quantity_delivered: 99.5,
     unloading_details: "unloaded",
     transport_conditions: "cool",
-    oil_condition: "good",
-    packaging_condition: "sealed",
+    oil_condition: "clear",
+    packaging_condition: "sealed_intact",
   };
   const delay = {
     delay_minutes: 45,
     delay_reason: "checkpoint",
-    delay_location: "Huwwara",
+    delay_location: "huwwara",
   };
   const leg = async (kind, toRole, extraDelivery = {}) => {
     const olive = kind === "olive";
@@ -204,7 +204,7 @@ async function supplyChain(batchId, attachment) {
       arrival_condition: "good",
       quantity_received: 99.5,
       olive_quality: "grade_a",
-      storage_condition: "cool",
+      storage_condition: "cool_ventilated_hall",
     },
     `/batches/${batchId}/mill-intake`,
   );
@@ -258,7 +258,7 @@ async function supplyChain(batchId, attachment) {
       quantity_released: 19.9,
       storage_end_date: "2026-12-01",
       product_condition: "good",
-      packaging_condition: "sealed",
+      packaging_condition: "sealed_intact",
       loading_details: "pallet",
     },
     `/batches/${batchId}/storage-outgoing`,
@@ -287,7 +287,7 @@ async function supplyChain(batchId, attachment) {
       quantity_shipped: 19.8,
       shipment_details: "container",
       product_condition: "good",
-      packaging_condition: "sealed",
+      packaging_condition: "sealed_intact",
     },
     `/batches/${batchId}/exporter-outgoing`,
   );
@@ -315,7 +315,7 @@ async function supplyChain(batchId, attachment) {
       quantity_shipped: 19.7,
       shipment_details: "van",
       product_condition: "good",
-      packaging_condition: "sealed",
+      packaging_condition: "sealed_intact",
     },
     `/batches/${batchId}/importer-outgoing`,
   );
