@@ -1,7 +1,7 @@
 # Requests from the frontend
 
 What the frontend still needs from the backend, sorted by priority.
-Last updated: 2026-12-12.
+Last updated: 2026-12-13.
 
 Priority:
 - **High**: blocks a frontend phase. Nothing is blocked right now.
@@ -10,6 +10,9 @@ Priority:
 
 Every item below has a mock or workaround in the frontend, so none of them
 stops current work.
+
+See also [BUSINESS_DETAILS.md](BUSINESS_DETAILS.md): every profile field with
+what to write in it, in English and Arabic.
 
 Who owns what:
 - **Database and API:** records, batch and job lists, profiles, statistics.
@@ -66,6 +69,19 @@ Who owns what:
 - **Frontend:** nothing to change.
 - **Needed by:** the demo.
 
+### Medium: review BUSINESS_DETAILS.md (both owners)
+
+- **Now:** [BUSINESS_DETAILS.md](BUSINESS_DETAILS.md) lists every profile
+  field (shared and per role) with its label and what to write in it, in
+  English and Arabic, written by the frontend. Nobody from the backend has
+  checked it.
+- **Ask:** both backend owners, the database and API owner and the chain
+  owner (signup and participant registration), read it and review it:
+  correct the descriptions where they differ from what the backend expects.
+- **Frontend:** once agreed, shows each description as the hint under its
+  field in Settings, signup and the admin's register.
+- **Needed by:** the demo (clear forms for new participants).
+
 ### Low: map point in signup and the admin's registration
 
 - **Now (20d3684):** only `PATCH /me/profile` takes `latitude` and
@@ -99,7 +115,11 @@ Who owns what:
 
 ## Smart contract and chain
 
-Nothing open.
+### Medium: review BUSINESS_DETAILS.md
+
+- Same request as under Database and API: the chain owner reviews it too,
+  because signup and participant registration fill these fields. See
+  [BUSINESS_DETAILS.md](BUSINESS_DETAILS.md).
 
 ## Done
 
