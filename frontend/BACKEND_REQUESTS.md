@@ -1,11 +1,12 @@
 # Requests from the frontend
 
 What the frontend still needs from the backend, sorted by priority.
-Last updated: 2026-12-13.
+Last updated: 2026-12-13, checked against the backend code on main (e9f2e8e).
 
 Priority:
 
-- **High**: blocks a frontend phase. Nothing is blocked right now.
+- **High**: needed for the demo or before the site goes public. No frontend
+  phase is blocked right now.
 - **Medium**: needed for a planned feature; the frontend works around it until then.
 - **Low**: a fix or a nice-to-have; nothing breaks without it.
 
@@ -24,36 +25,47 @@ Who owns what:
 
 ## Database and API
 
-### High: hash the farm place and the "other" texts
+### High: hash the farm place, the "other" texts and the packaging type
 
-- **Now (5de5a3a):** `latitude`, `longitude`, every `*_other` text and
-  `packaging_type` are saved with the record but are not part of the record hash, so `/verify` does not cover them. A change in the
-  database to the farm's place or to an "other" olive variety would still
-  show as Verified on /trace.
-- **Ask:** add them to the hashing, only when set (like the delay fields),
-  so records without them keep their hash.
+- **Now:** these record fields are saved and shown but are not in
+  `backend/src/hashing/fields.js`, so `/verify` does not cover them. A change
+  to them in the database would still show as Verified on /trace:
+  - farm: `latitude`, `longitude`, `olive_type_other`,
+    `cultivation_method_other`, `irrigation_method_other`,
+    `harvesting_method_other`
+  - mill listing: `packaging_type`, `packaging_type_other`,
+    `extraction_method_other`
+  - transport delivery: `delay_reason_other`, `delay_location_other`
+- **Ask:** add them to the hashing, only when set, so records without them
+  keep their hash. The two delay texts need a group of their own: added to
+  the existing delay group, they would change the hash of every saved delayed
+  delivery.
+- **Watch out:** records saved with these fields before the change will fail
+  `/verify` after it, so it should land before the final demo data is made.
 - **Frontend:** nothing to change; it sends the same values to prepare and
   save already.
 - **Needed by:** the demo (the consumer page says every shown value is
   checked).
 
-### High: seed-demo.js still sends free text (after a03710c)
+### High: seed-demo.js still sends free text
 
-- **Now:** a03710c made the category fields codes only, but
-  `backend/scripts/seed-demo.js` still sends the old text: `location`
-  "Nablus", `olive_type` "Nabali", `cultivation_method` "traditional
-  rain-fed", `olive_condition` "fresh", `oil_condition` "clear",
-  `olive_quality` "A" and "Premium", `extraction_method` "two-phase cold
-  extraction", `oil_quality` "extra virgin", and so on. After the next
-  `docker compose down -v` the demo seed gets 422 and the demo data is gone.
-- **Ask:** send codes from `/categories` in seed-demo.js (and check the
-  other seed scripts).
+- **Now:** the category fields take codes only (a03710c), but
+  `backend/scripts/seed-demo.js` still sends the old text, for example
+  `olive_type` "Nabali", `cultivation_method` "traditional rain-fed",
+  `olive_quality` "A", `extraction_method` "two-phase cold extraction",
+  `oil_quality` "extra virgin", `packaging_condition` "sealed" and
+  `delay_location` "Huwwara". The Arabic batches translate these values too.
+  After the next `docker compose down -v` the demo seed gets 422 and the demo
+  batches are gone.
+- **Ask:** send codes from `/categories`, in the Arabic batches as well.
+  `location` can stay as it is: it is free text again since 5de5a3a.
 - **Frontend:** nothing to change.
-- **Needed by:** the demo.
+- **Needed by:** the demo. Until then nobody should run
+  `docker compose down -v`.
 
 ### High: no CAPTCHA for signed-in users
 
-- **Now (5de5a3a):** the CAPTCHA check on `/batches/:id/chain`, `/history`,
+- **Now:** the CAPTCHA check on `/batches/:id/chain`, `/history`,
   `/verify`, `POST /batches/verify` and `/participants/:address/profile`
   counts everyone, signed in or not. The app uses the same routes after
   sign-in: the admin's Batches page checks every batch in one `POST
@@ -66,46 +78,24 @@ Who owns what:
   will send the token on these routes once the backend skips the check for it.
 - **Needed by:** the day `HCAPTCHA_SECRET` is set.
 
-### High: limit floods before the backend (DDoS)
+### High: cache the heavy public answers and time out chain calls (DDoS)
 
-- **Done (5de5a3a):** a general limit of 300 requests a minute per IP on
-  every route, with 429 and `Retry-After`, and the CAPTCHA on public lookups.
-- **Now:** nginx still passes every request to the backend, and each public
-  lookup is heavy (chain reads, database, hashing).
-- **Ask (suggestions, the backend team picks):**
-  - **nginx:** `limit_req_zone` per IP on `/api/` (for example 10 requests a
-    second with a small burst), a stricter zone on the public lookup routes,
-    `limit_conn` per IP, and short `client_body_timeout` and
-    `client_header_timeout` so slow clients cannot hold connections.
-  - **Cache the heavy answers:** `/verify` and `/history` of a batch change
-    only when a new event is saved, so keep them in Redis until then; a
-    flood on one batch then costs one computation.
-  - **Limits on work per request:** a maximum list size for `POST
-/batches/verify`, timeouts on chain calls, and a cap on paged `limit`.
-  - **In front of the server when it goes public:** a service such as
-    Cloudflare (free plan) that absorbs floods before they reach nginx, and
-    only Cloudflare's addresses allowed to reach the server.
-  - **Watch it:** log 429s per IP and alert on spikes.
+- **Now:** each public lookup is computed again every time (chain reads,
+  database, hashing), and calls to the chain have no time limit of their own
+  outside the startup and health checks.
+- **Ask:**
+  - **Cache:** `/verify` and `/history` of a batch change only when a new
+    event or record is saved, so keep them in Redis until then; a flood on one
+    batch then costs one computation.
+  - **Timeouts** on chain calls, so slow ones cannot pile up.
 - **Frontend:** nothing to change; it already shows 429 as "Too many
-  attempts in a short time".
+  attempts in a short time". The nginx part is ours, see
+  [On the frontend side](#on-the-frontend-side).
 - **Needed by:** the site going public.
-
-### Medium: review BUSINESS_DETAILS.md (both owners)
-
-- **Now:** [BUSINESS_DETAILS.md](BUSINESS_DETAILS.md) lists every profile
-  field (shared and per role) with its label and what to write in it, in
-  English and Arabic, written by the frontend. Nobody from the backend has
-  checked it.
-- **Ask:** both backend owners, the database and API owner and the chain
-  owner (signup and participant registration), read it and review it:
-  correct the descriptions where they differ from what the backend expects.
-- **Frontend:** once agreed, shows each description as the hint under its
-  field in Settings, signup and the admin's register.
-- **Needed by:** the demo (clear forms for new participants).
 
 ### Low: map point in signup and the admin's registration
 
-- **Now (20d3684):** only `PATCH /me/profile` takes `latitude` and
+- **Now:** only `PATCH /me/profile` takes `latitude` and
   `longitude`. The signup application and the admin's `profile` in
   register drop them, so a new participant picks the place on the map but
   only its name is kept; the point has to be set again in Settings.
@@ -114,16 +104,6 @@ Who owns what:
 - **Frontend:** sends only the name there for now; then it sends the point
   like Settings.
 - **Needed by:** nothing blocked.
-
-### Low: postal address in the seeded profiles
-
-- **Now:** the seeded participants (mill, transporter, storage, exporter,
-  importer, retailer, and the farmer before a test filled it on 2026-12-12)
-  have no `address`. API.md makes it required, so Settings will not save
-  any change until the user writes one.
-- **Ask:** add a postal address to every profile in the seed scripts.
-- **Frontend:** nothing to change.
-- **Needed by:** the demo (changing the location in Settings).
 
 ### Low (optional): more statistics
 
@@ -136,22 +116,58 @@ Who owns what:
 
 ## Smart contract and chain
 
-### Medium: review BUSINESS_DETAILS.md
+### Medium: review BUSINESS_DETAILS.md (chain owner)
 
-- Same request as under Database and API: the chain owner reviews it too,
-  because signup and participant registration fill these fields. See
-  [BUSINESS_DETAILS.md](BUSINESS_DETAILS.md).
+- **Now:** [BUSINESS_DETAILS.md](BUSINESS_DETAILS.md) lists every profile
+  field (shared and per role) with its label and what to write in it, in
+  English and Arabic, written by the frontend. The database and API owner has
+  reviewed it (noted in `backend/BACKEND_PLAN.md`); the chain owner has not.
+- **Ask:** the chain owner reads it too, because signup and participant
+  registration fill these fields, and corrects the descriptions where they
+  differ from what the backend expects.
+- **Frontend:** once agreed, shows each description as the hint under its
+  field in Settings, signup and the admin's register.
+- **Needed by:** the demo (clear forms for new participants).
+
+## On the frontend side
+
+Not requests to the backend; kept here because they belong to the DDoS
+protection above.
+
+- **nginx (`frontend/nginx.conf`), not started:** `limit_req_zone` per IP on
+  `/api/`, a stricter zone on the public lookups, `limit_conn` per IP, and
+  short `client_body_timeout` and `client_header_timeout`. `X-Forwarded-For`
+  stays, so the backend's own limits still count the real client.
+- **Before going public, whole team:** a service such as Cloudflare in front
+  of the server, with only its addresses allowed through, and an alert on
+  spikes of 429 (the backend's `http_requests_total` metric already counts
+  answers by status).
 
 ## Done
 
 Closed and already used by the frontend.
 
-Merged from main on 2026-12-12 (a03710c, 20d3684; frontend not updated yet):
+Merged from main on 2026-12-13 (5de5a3a):
+
+- one farm place field: `location` is free text with an optional map point in
+  `latitude` and `longitude`; `location_name` and the governorate codes are
+  gone
+- a general limit of 300 requests a minute per IP on every route except
+  `/health` and `/metrics`, with 429 `TOO_MANY_REQUESTS` and `Retry-After`
+- a CAPTCHA on the public lookups after 3 different batches a minute
+  (`CAPTCHA_REQUIRED`, `CAPTCHA_UNAVAILABLE`); off while `HCAPTCHA_SECRET` is
+  empty
+- limits on work per request: at most 50 batches in `POST /batches/verify`
+  and `limit` up to 100 in the paged lists (both were there already)
+
+Merged from main on 2026-12-12 (a03710c, 20d3684):
 
 - `GET /categories` with codes, English and Arabic labels and `otherField`;
   the category fields take codes only (422 otherwise)
-- farm record `location_name`, `latitude`, `longitude` next to the
-  governorate code in `location`; `latitude` and `longitude` in profiles
+- `latitude` and `longitude` in farm records and in `PATCH /me/profile`
+- a postal address in every seeded profile; `seed-db.js` also fills it in for
+  profiles saved without one
+- BUSINESS_DETAILS.md reviewed by the database and API owner (2026-12-13)
 
 Merged from main on 2026-12-09:
 
