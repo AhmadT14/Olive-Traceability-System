@@ -113,7 +113,8 @@ export function profileSchema(roles, messages) {
   return fieldsSchema(fields, messages).superRefine((values, ctx) => {
     for (const f of others) {
       if (
-        [values[f.otherOf]].flat().includes("other") &&
+        // Checked values are text: several choices are "jordan,other" here.
+        String(values[f.otherOf]).split(",").includes("other") &&
         !String(values[f.name] ?? "").trim()
       )
         ctx.addIssue({
