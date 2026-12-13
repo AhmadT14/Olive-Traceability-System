@@ -66,16 +66,17 @@ Who owns what:
   hand after each wipe.
 - **Needed by:** the demo, if the data is wiped again before it.
 
-### Medium: review BUSINESS_DETAILS.md (chain owner)
+### Medium: review BUSINESS_DETAILS.md (both owners)
 
 - **Now:** [BUSINESS_DETAILS.md](BUSINESS_DETAILS.md) lists every profile
   field (shared and per role) with its label and what to write in it, in
-  English and Arabic, written by the frontend. The database and API owner has
-  reviewed it. The item is gone from `backend/BACKEND_PLAN.md`, but no answer
-  from the chain owner has reached the frontend yet.
-- **Ask:** the chain owner reads it too, because signup and participant
-  registration fill these fields, and corrects the descriptions where they
-  differ from what the backend expects.
+  English and Arabic, written by the frontend. `backend/BACKEND_PLAN.md` said
+  the database side was reviewed and sent, and the item is gone from it now,
+  but no review from either owner has reached the frontend.
+- **Ask:** both owners read it, the database and API owner and the chain owner
+  (signup and participant registration fill these fields), and send their
+  corrections where a description differs from what the backend expects, or
+  say that it is right as it is.
 - **Frontend:** once agreed, shows each description as the hint under its
   field in Settings, signup and the admin's register.
 - **Needed by:** the demo (clear forms for new participants).
@@ -142,7 +143,6 @@ Merged from main on 2026-12-12 (a03710c, 20d3684):
 - `latitude` and `longitude` in farm records and in `PATCH /me/profile`
 - a postal address in every seeded profile; `seed-db.js` also fills it in for
   profiles saved without one
-- BUSINESS_DETAILS.md reviewed by the database and API owner (2026-12-13)
 
 Merged from main on 2026-12-09:
 
