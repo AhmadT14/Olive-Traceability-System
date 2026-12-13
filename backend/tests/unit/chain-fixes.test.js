@@ -101,6 +101,70 @@ test("buildRoleProfile leaves stored details alone when none are sent", () => {
   assert.equal("details" in updates, false);
 });
 
+test("buildRoleProfile drops a stored other text the new category no longer needs", () => {
+  const retailer = {
+    businessName: "Green Table",
+    retailLicenseDetails: "RL-12",
+  };
+  const stored = {
+    ...retailer,
+    businessType: "other",
+    businessTypeOther: "Market stall",
+    farmName: "Al-Salam Farm",
+  };
+
+  const grocery = buildRoleProfile(
+    MILL,
+    "RETAILER",
+    { name: "Green Table", details: { ...retailer, businessType: "grocery" } },
+    stored,
+  );
+  assert.deepEqual(grocery.updates.details, {
+    ...retailer,
+    businessType: "grocery",
+    farmName: "Al-Salam Farm",
+  });
+
+  const renamed = buildRoleProfile(
+    MILL,
+    "RETAILER",
+    {
+      name: "Green Table",
+      details: {
+        ...retailer,
+        businessType: "other",
+        businessTypeOther: "Farmers market",
+      },
+    },
+    stored,
+  );
+  assert.equal(renamed.updates.details.businessTypeOther, "Farmers market");
+});
+
+test("buildRoleProfile drops stored other markets when Other is no longer picked", () => {
+  const exporter = {
+    companyName: "Olive Export Co",
+    exportLicenseDetails: "EX-1",
+  };
+  const { updates } = buildRoleProfile(
+    MILL,
+    "EXPORTER",
+    {
+      name: "Olive Export Co",
+      details: { ...exporter, destinationMarkets: ["jordan"] },
+    },
+    {
+      ...exporter,
+      destinationMarkets: ["jordan", "other"],
+      destinationMarketsOther: "Turkey",
+    },
+  );
+  assert.deepEqual(updates.details, {
+    ...exporter,
+    destinationMarkets: ["jordan"],
+  });
+});
+
 test("buildRoleProfile rejects invalid details with 422", () => {
   assert.throws(
     () =>

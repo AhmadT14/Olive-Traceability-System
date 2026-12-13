@@ -1,5 +1,8 @@
 import { unprocessable } from "../errors.js";
-import { profileDetailsSchemas } from "../validation/participant.schemas.js";
+import {
+  PROFILE_OTHER_FIELDS,
+  profileDetailsSchemas,
+} from "../validation/participant.schemas.js";
 
 const SHARED_FIELDS = [
   "contactPhone",
@@ -26,7 +29,13 @@ export function buildRoleProfile(address, role, profile, storedDetails) {
         result.error.flatten(),
       );
     }
-    updates.details = { ...(storedDetails ?? {}), ...result.data };
+    const merged = { ...(storedDetails ?? {}), ...result.data };
+    for (const [field, otherField] of Object.entries(PROFILE_OTHER_FIELDS)) {
+      if (field in result.data && !(otherField in result.data)) {
+        delete merged[otherField];
+      }
+    }
+    updates.details = merged;
   }
 
   return {
