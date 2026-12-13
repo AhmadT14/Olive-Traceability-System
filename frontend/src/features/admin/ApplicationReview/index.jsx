@@ -10,6 +10,7 @@ import {
   rejectApplication,
 } from "../../../api";
 import { roleLabel } from "../../../auth/roles";
+import { categoryText } from "../../../forms/categories";
 import { PROFILE_DETAILS } from "../../../forms/profileFields";
 import { useLoad } from "../../../hooks/useLoad";
 import { useTxFlow } from "../../../wallet/useTxFlow";
@@ -36,13 +37,22 @@ const save = (payload, txHash) => approveApplication(payload.id, txHash);
 
 function Applicant({ application: a }) {
   const p = a.profile;
-  const labels = Object.fromEntries(
-    (PROFILE_DETAILS[a.role] || []).map((f) => [f.name, f.label]),
+  const saved = p.details || {};
+  const fields = Object.fromEntries(
+    (PROFILE_DETAILS[a.role] || []).map((f) => [f.name, f]),
   );
-  const details = Object.entries(p.details || {}).map(([key, value]) => ({
-    label: labels[key] || key,
-    value: String(value),
-  }));
+  // Category codes as their label; the "other" text shows in its category.
+  const details = Object.entries(saved)
+    .filter(([key]) => !(fields[key] && fields[key].otherOf))
+    .map(([key, value]) => {
+      const f = fields[key] || {};
+      return {
+        label: f.label || key,
+        value: f.category
+          ? categoryText(f.category, value, saved[f.other])
+          : String(value),
+      };
+    });
   return (
     <Card title={t("applications.review.applicant")}>
       <KvList
