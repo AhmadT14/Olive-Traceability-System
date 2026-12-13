@@ -22,7 +22,7 @@ import Facility from "../Facility";
 import IntegrityCard from "../IntegrityCard";
 import Journey from "../Journey";
 import WideJourney from "../WideJourney";
-import { normalizeBatchId } from "../../../utils/batchId";
+import { isBatchId, normalizeBatchId } from "../../../utils/batchId";
 
 const NARROW = {
   width: "100%",
@@ -104,15 +104,12 @@ function Problem({ title, text, onRetry }) {
 function TraceView({ batchId }) {
   const { t } = useTranslation();
   const texts = useTexts();
-  const chain = useLoad(["batch", batchId, "chain"], () =>
-    getBatchChain(batchId),
-  );
-  const history = useLoad(["batch", batchId, "history"], () =>
-    getBatchHistory(batchId),
-  );
-  const verify = useLoad(["batch", batchId, "verify"], () =>
-    verifyBatch(batchId),
-  );
+  // Text that cannot be a batch ID is answered here, without asking the server.
+  const valid = isBatchId(batchId);
+  const keyOf = (part) => (valid ? ["batch", batchId, part] : null);
+  const chain = useLoad(keyOf("chain"), () => getBatchChain(batchId));
+  const history = useLoad(keyOf("history"), () => getBatchHistory(batchId));
+  const verify = useLoad(keyOf("verify"), () => verifyBatch(batchId));
 
   const integrity = new Map(
     ((verify.data && verify.data.events) || []).map((e) => [
@@ -120,7 +117,7 @@ function TraceView({ batchId }) {
       e.integrity.status,
     ]),
   );
-  const notFound = chain.error && chain.error.status === 404;
+  const notFound = !valid || (chain.error && chain.error.status === 404);
   const batch = chain.data;
   const wide = useMediaQuery((theme) => theme.breakpoints.up("md"), {
     noSsr: true,

@@ -23,7 +23,7 @@ import Table from "../../../components/Table";
 import { Loading, ErrorMessage } from "../../../components/State";
 import { FormGrid, SelectInput, TextInput } from "../../../components/form";
 import { formatDay } from "../../../utils/format";
-import { normalizeBatchId } from "../../../utils/batchId";
+import { isBatchId, normalizeBatchId } from "../../../utils/batchId";
 const EMPTY = { query: "", stage: "", harvestFrom: "", harvestTo: "" };
 
 const COLUMNS = [
@@ -107,7 +107,10 @@ function IntegrityChips({ batches, map, value, onChange }) {
 // by the result.
 export default function BatchSearch({ title, extraColumns = [], integrity }) {
   const [filters, setFilters] = useState(EMPTY);
-  const query = useDebounced(filters.query.trim());
+  const typed = useDebounced(filters.query.trim());
+  // A whole batch code is searched in the form batches use.
+  const isCode = isBatchId(normalizeBatchId(typed));
+  const query = isCode ? normalizeBatchId(typed) : typed;
   const sent = { ...filters, query };
   // YYYY-MM-DD strings compare in date order.
   const badRange =
@@ -208,14 +211,14 @@ export default function BatchSearch({ title, extraColumns = [], integrity }) {
         {load.loading && !found && <Loading text={t("batch.find.loading")} />}
         <ErrorMessage error={load.error} onRetry={load.reload} />
         <ErrorMessage error={checks.error} onRetry={checks.reload} />
-        {found && found.length === 0 && query && (
+        {found && found.length === 0 && query && isCode && (
           <Notice
             tone="neutral"
             action={
               <Button
                 variant="secondary"
                 size="small"
-                to={`/batches/${encodeURIComponent(normalizeBatchId(query))}`}
+                to={`/batches/${encodeURIComponent(query)}`}
               >
                 {t("batch.find.openExact")}
               </Button>

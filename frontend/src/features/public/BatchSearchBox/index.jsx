@@ -5,14 +5,14 @@ import { useNavigate } from "react-router-dom";
 import { USE_MOCKS } from "../../../api";
 import Button from "../../../components/Button";
 import { FONT_MONO } from "../../../theme/fonts";
-import { normalizeBatchId } from "../../../utils/batchId";
+import { isBatchId, normalizeBatchId } from "../../../utils/batchId";
 
 // No Zod schema here: this box is on the first page a phone loads, and Zod
 // would be most of its code. The messages are locale keys.
 const checkCode = (value) => {
-  const code = value.trim();
+  const code = normalizeBatchId(value);
   if (!code) return "search.empty";
-  return code.length <= 64 || "search.tooLong";
+  return isBatchId(code) || "search.format";
 };
 
 const DEMOS = ["DEMO-1", "DEMO-2", "DEMO-3", "B1"];

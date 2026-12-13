@@ -32,7 +32,7 @@ const en = {
     submit: "Trace this batch",
     submitShort: "Trace",
     empty: "Enter the batch code from the label.",
-    tooLong: "A batch code has at most 64 characters.",
+    format: "This is not a batch code. A code looks like NAB-2026-7K3Q.",
   },
   captcha: {
     title: "Check that you are a person",
