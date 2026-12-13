@@ -110,7 +110,7 @@ flowchart LR
 - **Smart contracts:** `ParticipantRegistry` holds the roles. `BatchCustody` holds each batch's stage, holder and destination, and emits events with the record hashes.
 - **Backend:** prepares transactions, checks mined ones, verifies records and serves the API. The chain decides who holds a batch and its stage.
 - **PostgreSQL:** record details, licence certificates, profiles and transporter jobs.
-- **Redis:** login nonces, sign-outs and the sign-in rate limit.
+- **Redis:** login nonces, sign-outs, the rate limits and the CAPTCHA counts.
 - **Frontend:** a dashboard for each role and the public trace page in English and Arabic.
 
 ## Technologies
@@ -141,6 +141,7 @@ flowchart LR
 - [x] Rebuilding batches and transporter jobs from the chain
 - [x] Chain, database, Redis and reconciler health checks, and a metrics endpoint with request metrics
 - [x] Dashboards for each role, the public trace page in English and Arabic, and printable QR labels
+- [x] Rate limits, and a CAPTCHA on public batch lookups that signed-in participants skip
 - [x] Local demo with Docker, unit tests and an end-to-end test
 
 ## Limitations
@@ -285,7 +286,7 @@ Exposed ports:
 | Backend        | `localhost:3000`        |
 | Anvil JSON-RPC | `http://127.0.0.1:8545` |
 
-Redis runs inside the Docker network only (`redis://redis:6379`, no published port). The backend keeps login nonces, sign-outs and the sign-in rate limit there, so they survive a backend restart and are shared by every backend instance.
+Redis runs inside the Docker network only (`redis://redis:6379`, no published port). The backend keeps login nonces, sign-outs, the rate limits and the CAPTCHA counts there, so they survive a backend restart and are shared by every backend instance.
 
 Check that Anvil is up:
 
@@ -305,20 +306,23 @@ Keep the other Docker settings in the root `.env` file (copied from
 `backend/.env` instead, starting from the same template, and set the contract
 addresses there.
 
-| Setting                                     | Meaning                                                                                  |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `DATABASE_URL`, `RPC_URL`, `CHAIN_ID`       | Required. The database and the chain.                                                    |
-| `REGISTRY_ADDRESS`, `BATCH_CUSTODY_ADDRESS` | Required. Written automatically in Docker.                                               |
-| `JWT_SECRET`                                | Required, at least 32 characters.                                                        |
-| `DEPLOY_BLOCK`                              | First block to read events from. Default `0`.                                            |
-| `LOG_BLOCK_RANGE`                           | Blocks per event query. Default `10000`; lower it for public RPCs that limit the range.  |
-| `PORT`                                      | API port. Default `3000`.                                                                |
-| `AUTH_DOMAIN`, `AUTH_URI`                   | Frontend address shown in the sign-in message.                                           |
-| `CORS_ORIGIN`                               | Comma-separated origins allowed to call the API. Empty adds no CORS headers.             |
-| `TRUST_PROXY`                               | Number of trusted proxies in front of the backend. Default `0`; Docker Compose sets `1`. |
-| `REDIS_URL`                                 | Optional. Without it, nonces, sign-outs and the rate limit stay in the backend's memory. |
-| `RECONCILE_INTERVAL_MS`                     | How often the reconciler runs. Default `30000`; `0` turns it off.                        |
-| `PENDING_SAVE_MAX_AGE_HOURS`                | Age after which a saved draft counts as expired. Default `24`.                           |
+| Setting                                     | Meaning                                                                                                           |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`, `RPC_URL`, `CHAIN_ID`       | Required. The database and the chain.                                                                             |
+| `REGISTRY_ADDRESS`, `BATCH_CUSTODY_ADDRESS` | Required. Written automatically in Docker.                                                                        |
+| `JWT_SECRET`                                | Required, at least 32 characters.                                                                                 |
+| `DEPLOY_BLOCK`                              | First block to read events from. Default `0`.                                                                     |
+| `LOG_BLOCK_RANGE`                           | Blocks per event query. Default `10000`; lower it for public RPCs that limit the range.                           |
+| `PORT`                                      | API port. Default `3000`.                                                                                         |
+| `AUTH_DOMAIN`, `AUTH_URI`                   | Frontend address shown in the sign-in message.                                                                    |
+| `CORS_ORIGIN`                               | Comma-separated origins allowed to call the API. Empty adds no CORS headers.                                      |
+| `TRUST_PROXY`                               | Number of trusted proxies in front of the backend. Default `0`; Docker Compose sets `1`.                          |
+| `REDIS_URL`                                 | Optional. Without it, nonces, sign-outs and the rate limits stay in the backend's memory, and the CAPTCHA is off. |
+| `API_RATE_LIMIT`                            | Requests a minute per IP on every route but `/health` and `/metrics`. Default `300`; `0` turns it off.            |
+| `HCAPTCHA_SECRET`                           | hCaptcha secret key for the public batch lookups. Empty turns the CAPTCHA off.                                    |
+| `CAPTCHA_FREE_LOOKUPS`                      | Different batches an IP may look up a minute before the CAPTCHA. Default `3`.                                     |
+| `RECONCILE_INTERVAL_MS`                     | How often the reconciler runs. Default `30000`; `0` turns it off.                                                 |
+| `PENDING_SAVE_MAX_AGE_HOURS`                | Age after which a saved draft counts as expired. Default `24`.                                                    |
 
 Write `KEY=value` with no spaces around `=`, no quotes and no trailing
 backslashes. Never commit either `.env` file.
