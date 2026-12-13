@@ -8,6 +8,7 @@ import { closeDb } from "./db/db.js";
 import { shutdownOnSignals } from "./shutdown.js";
 import { useRedisNonces } from "./auth/nonces.js";
 import { useRedisRevocations } from "./auth/revocations.js";
+import { useRedisAnswerCache } from "./chain/answerCache.js";
 
 const SHUTDOWN_TIMEOUT_MS = 8_000;
 
@@ -23,6 +24,7 @@ if (config.REDIS_URL) {
   }
   useRedisNonces(redis);
   useRedisRevocations(redis);
+  useRedisAnswerCache(redis);
 }
 
 const app = createApp({ redis });

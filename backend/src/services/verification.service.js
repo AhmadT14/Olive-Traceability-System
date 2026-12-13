@@ -10,6 +10,7 @@ import * as batchEventRepository from "../db/repositories/batchEvent.repository.
 import { parseBatchId, parseBody } from "../validation/parse.js";
 import { verifyBatchesSchema } from "../validation/batch.schemas.js";
 import { batchExists } from "../chain/enums.js";
+import { cachedAnswer } from "../chain/answerCache.js";
 import { createAttachmentChecker } from "./attachmentCheck.service.js";
 
 const VERIFIABLE_EVENT_TYPES = {
@@ -125,9 +126,13 @@ async function verifyEvent(batchId, event) {
 }
 
 // Checks every saved record and attachment of a batch and gives an overall integrity status.
-export async function verifyBatch(rawBatchId) {
+export async function verifyBatch(rawBatchId, { cached = false } = {}) {
   const batchId = parseBatchId(rawBatchId);
+  if (!cached) return checkBatch(batchId);
+  return cachedAnswer(`verify:${batchId}`, () => checkBatch(batchId));
+}
 
+async function checkBatch(batchId) {
   let batch;
   try {
     batch = await getBatch(batchId);
@@ -190,7 +195,7 @@ export async function verifyBatch(rawBatchId) {
 const PARALLEL_CHECKS = 4;
 
 // Returns the integrity status of several batches, a few at a time.
-export async function verifyBatches(body) {
+export async function verifyBatches(body, { cached = false } = {}) {
   const { batchIds } = parseBody(verifyBatchesSchema, body);
   const results = new Array(batchIds.length);
   let next = 0;
@@ -201,7 +206,7 @@ export async function verifyBatches(body) {
       next += 1;
       const batchId = batchIds[index];
       try {
-        const { integrityStatus } = await verifyBatch(batchId);
+        const { integrityStatus } = await verifyBatch(batchId, { cached });
         results[index] = { batchId, integrityStatus };
       } catch (err) {
         if (!(err instanceof AppError) || err.status !== 404) throw err;

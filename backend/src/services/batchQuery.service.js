@@ -8,6 +8,7 @@ import * as batchEventRepository from "../db/repositories/batchEvent.repository.
 import * as participantRepository from "../db/repositories/participant.repository.js";
 import { parseBatchId } from "../validation/parse.js";
 import { batchExists } from "../chain/enums.js";
+import { cachedAnswer } from "../chain/answerCache.js";
 
 // Returns a batch's current on-chain state.
 export async function getChainBatch(rawBatchId) {
@@ -27,9 +28,13 @@ export async function getChainBatch(rawBatchId) {
 }
 
 // Returns a batch's chain events joined with their saved details and participant names.
-export async function getBatchHistoryView(rawBatchId) {
+export async function getBatchHistoryView(rawBatchId, { cached = false } = {}) {
   const batchId = parseBatchId(rawBatchId);
+  if (!cached) return buildHistory(batchId);
+  return cachedAnswer(`history:${batchId}`, () => buildHistory(batchId));
+}
 
+async function buildHistory(batchId) {
   let chainEvents;
   let detailsRows;
   try {

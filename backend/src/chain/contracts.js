@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { Contract } from "ethers";
+import { Contract, FetchRequest } from "ethers";
 import { config } from "../config.js";
 import { TimedJsonRpcProvider } from "./timedProvider.js";
 
@@ -9,10 +9,12 @@ const loadAbi = (name) =>
     readFileSync(new URL(`./abis/${name}.json`, import.meta.url), "utf8"),
   );
 
-export const provider = new TimedJsonRpcProvider(
-  config.RPC_URL,
-  config.CHAIN_ID,
-);
+const RPC_TIMEOUT_MS = 10_000;
+
+const rpcRequest = new FetchRequest(config.RPC_URL);
+rpcRequest.timeout = RPC_TIMEOUT_MS;
+
+export const provider = new TimedJsonRpcProvider(rpcRequest, config.CHAIN_ID);
 
 export const registry = new Contract(
   config.REGISTRY_ADDRESS,
