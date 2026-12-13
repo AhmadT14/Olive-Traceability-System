@@ -21,6 +21,12 @@ const schema = z.object({
   REDIS_URL: z.string().url().optional(),
   RECONCILE_INTERVAL_MS: z.coerce.number().int().min(0).default(30_000),
   PENDING_SAVE_MAX_AGE_HOURS: z.coerce.number().positive().default(24),
+  API_RATE_LIMIT: z.coerce.number().int().min(0).default(300),
+  HCAPTCHA_SECRET: z
+    .string()
+    .optional()
+    .transform((value) => value?.trim() || undefined),
+  CAPTCHA_FREE_LOOKUPS: z.coerce.number().int().min(1).default(3),
 });
 
 export const config = schema.parse(process.env);

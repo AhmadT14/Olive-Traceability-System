@@ -15,7 +15,10 @@ import { categorySchema, otherFields, otherRule } from "./categories.js";
 
 const requiredBatchFields = {
   harvest_date: dateSchema,
-  location: categorySchema("location"),
+  location: z
+    .string()
+    .max(255)
+    .refine((value) => value.trim().length > 0, "must not be empty"),
   olive_type: categorySchema("olive_type"),
 };
 
@@ -27,12 +30,6 @@ const FARM_OTHER = [
 ];
 
 const farmPlaceFields = {
-  location_name: z
-    .string()
-    .trim()
-    .min(1, "must not be empty")
-    .max(255)
-    .optional(),
   latitude: latitudeSchema.optional(),
   longitude: longitudeSchema.optional(),
   ...otherFields(...FARM_OTHER),

@@ -126,6 +126,7 @@ const receiptStages = Object.entries(receiptSchemas);
 const laterReceipts = receiptStages.filter(([stage]) => stage !== "Mill");
 
 const READ = [400, 404, 500];
+const LOOKUP = [400, 404, 429, 500, 503];
 const SIGNED_IN = [401, 503];
 const PREPARE = [400, 401, 403, 404, 409, 422, 500, 503];
 const SAVE = [400, 401, 403, 404, 409, 422, 500, 503];
@@ -217,7 +218,7 @@ export const routes = [
     summary: "Current batch state from the custody contract",
     params: batchId,
     response: chainBatchResponseSchema,
-    errors: READ,
+    errors: LOOKUP,
   },
   {
     method: "get",
@@ -226,7 +227,7 @@ export const routes = [
     summary: "On-chain events with their stored record details",
     params: batchId,
     response: historyResponseSchema,
-    errors: READ,
+    errors: LOOKUP,
   },
   {
     method: "get",
@@ -235,7 +236,7 @@ export const routes = [
     summary: "Recompute every record hash and compare it with the chain",
     params: batchId,
     response: verificationResponseSchema,
-    errors: READ,
+    errors: LOOKUP,
   },
   {
     method: "post",
@@ -245,7 +246,7 @@ export const routes = [
       "Integrity result of several batches at once (up to 50), not_found for an unknown batch",
     body: verifyBatchesSchema,
     response: verifyBatchesResponseSchema,
-    errors: READ,
+    errors: LOOKUP,
   },
   {
     method: "get",
@@ -629,7 +630,7 @@ export const routes = [
     summary: "Public profile of a participant",
     params: address,
     response: publicProfileResponseSchema,
-    errors: READ,
+    errors: LOOKUP,
   },
   {
     method: "get",

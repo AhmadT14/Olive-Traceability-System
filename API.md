@@ -26,6 +26,13 @@ CORS is off by default, which is all a same-origin setup needs (the Vite dev pro
 
 Proxies: the sign-in rate limit counts requests per client IP. Behind a reverse proxy (such as the nginx of the Docker frontend) every request comes from the proxy's IP, so set `TRUST_PROXY` to the number of proxies in front of the API (`1` for one nginx) and have the proxy send `X-Forwarded-For`; the limit then counts the client address the nearest proxy reports. The default, `0`, ignores `X-Forwarded-For`, which is right when clients reach the API directly. The Docker setup sets `TRUST_PROXY=1` and publishes the API port only on `127.0.0.1`, so other machines reach it through nginx. Only trust a proxy that clients cannot bypass: a client that reaches the API directly can then send its own `X-Forwarded-For`.
 
+### Rate limits and CAPTCHA
+
+- **General limit:** every route except `/health` and `/metrics` allows `API_RATE_LIMIT` requests a minute per client IP (default 300, `0` turns it off), counted in Redis. Over it the answer is `429` `TOO_MANY_REQUESTS` with a `Retry-After` header in seconds (exposed to CORS clients). If Redis fails the request goes through.
+- **Public lookups:** `GET /batches/:id/chain`, `GET /batches/:id/history`, `GET /batches/:id/verify`, `POST /batches/verify` and `GET /participants/:address/profile`. Each IP may look up `CAPTCHA_FREE_LOOKUPS` different batches a minute (default 3) without a CAPTCHA. The same batch counts once however many of its routes are read, and every id in a `POST /batches/verify` list counts. The next new batch is answered at once, before any chain or database work, with `429` `CAPTCHA_REQUIRED`; a profile lookup is refused the same way while that IP owes a CAPTCHA.
+- **Token:** send the solved hCaptcha token in the `X-Captcha-Token` header (up to 4096 characters) with the refused request again. The backend checks it once with hCaptcha's `siteverify`; a valid token lets that IP look up batches freely for the next minute, an invalid one is `429` `CAPTCHA_REQUIRED` again, and an hCaptcha outage is `503` `CAPTCHA_UNAVAILABLE`.
+- **Setup:** the secret key is `HCAPTCHA_SECRET` on the server only; the site key goes to the frontend as `VITE_HCAPTCHA_SITE_KEY`. hCaptcha's test pair works on localhost: site key `10000000-ffff-ffff-ffff-000000000001`, secret `0x0000000000000000000000000000000000000000`, token `10000000-aaaa-bbbb-cccc-000000000001`. The CAPTCHA is off when `HCAPTCHA_SECRET` is empty or Redis is not configured. If Redis fails during a check the lookup goes through.
+
 ### Error codes
 
 Every error carries `code`, a stable name for what went wrong. A client should branch on `code`, not on the `error` text: the text may be reworded or carry values (a role, a file hash, a revert reason), the code does not change. Several messages can share one code when they mean the same thing to the user (for example every `... event was not submitted by caller` is `TX_NOT_FROM_CALLER`). Every `500` is `INTERNAL_ERROR`; its `error` text names the failing step for the logs only. The OpenAPI `Error` schema lists the codes as an enum.
@@ -37,7 +44,9 @@ Every error carries `code`, a stable name for what went wrong. A client should b
 | `BODY_TOO_LARGE` | 413 | The body is over the size limit. |
 | `UNSUPPORTED_ENCODING` | 415 | The body has an unsupported content encoding. |
 | `NOT_FOUND` | 404 | No route matches the path. |
-| `TOO_MANY_REQUESTS` | 429 | The sign-in rate limit is reached. |
+| `TOO_MANY_REQUESTS` | 429 | The sign-in rate limit or the general rate limit is reached; the general one sends `Retry-After` (seconds). |
+| `CAPTCHA_REQUIRED` | 429 | A public lookup needs a solved CAPTCHA (see [Rate limits and CAPTCHA](#rate-limits-and-captcha)). |
+| `CAPTCHA_UNAVAILABLE` | 503 | The CAPTCHA token could not be checked with hCaptcha; try again. |
 | `INTERNAL_ERROR` | 500 | A chain, database or server failure. |
 | `CHAIN_UNAVAILABLE` | 503 | Login or `/auth/me` cannot read the chain. |
 | `SESSION_STORE_UNAVAILABLE` | 503 | Redis cannot be reached. |
@@ -170,7 +179,6 @@ Build the dropdowns from it and show the label in the page's language; the recor
 
 | Field | Where | Codes | Other text |
 | --- | --- | --- | --- |
-| `location` | farm record | `jenin`, `tubas`, `tulkarm`, `nablus`, `qalqilya`, `salfit`, `ramallah_al_bireh`, `jericho`, `jerusalem`, `bethlehem`, `hebron`, `north_gaza`, `gaza`, `deir_al_balah`, `khan_yunis`, `rafah` (the governorate) | |
 | `olive_type` | farm record | `nabali`, `nabali_mohassan`, `souri`, `k18`, `rumi`, `other` | `olive_type_other` |
 | `cultivation_method` | farm record | `traditional_rain_fed`, `organic`, `intensive`, `other` | `cultivation_method_other` |
 | `irrigation_method` | farm record | `rain_fed`, `drip`, `supplementary`, `other` | `irrigation_method_other` |
@@ -193,7 +201,7 @@ The other text fields and `packaging_type` are saved with the record and returne
 
 In a profile, sending a category with `PATCH /me/profile` drops its stored other text unless the text is sent again, so changing `businessType` from `other` to `grocery` needs no extra step.
 
-The farm record's exact place goes in `location_name`, `latitude` and `longitude` next to the governorate (see the farm fields under the record routes). A participant profile's own `location` stays free text, since importers and retailers can be outside Palestine; its map point goes in the profile's `latitude` and `longitude`. Records saved before the categories keep their old text, and `/verify` still checks them against their original hash; searches and statistics then see both the old text and the new codes.
+The farm record's `location` is free text, like a profile's, with its map point in `latitude` and `longitude` (see the farm fields under the record routes). A participant profile's own `location` is free text too, since importers and retailers can be outside Palestine; its map point goes in the profile's `latitude` and `longitude`. Records saved before the categories keep their old text, and `/verify` still checks them against their original hash; searches and statistics then see both the old text and the new codes.
 
 ### Profile details keys
 
@@ -291,7 +299,7 @@ If the save call never arrives (for example the browser closed after the transac
 
 Every record field listed below is required, except `notes`, `farm_notes`, `attachments` and the three delay fields. A required text field must not be empty or only spaces; a missing or blank field is a `422`, on the prepare route and on the save route alike. Quantity fields (`quantity`, `quantity_received`, `quantity_shipped`, `quantity_released`, `quantity_picked_up`, `quantity_delivered`, `output_quantity`) accept a number or a numeric string greater than 0 with at most two decimals (`""`, `0`, negatives, non-numbers and values such as `12.505` are a `422`), and are written with two decimals before hashing, so `12.5`, `"12.5"` and `"12.50"` produce the same hash and every saved digit is covered by it. `expected_duration` is a whole number above 0. The field names are snake_case because they are part of the canonical hash input.
 
-- Farm: `harvest_date`, `location`, `olive_type`, `quantity`, `cultivation_method`, `irrigation_method`, `fertilizer_details`, `pesticide_details`, `harvesting_method`, `quality_details`, `farm_notes`. Optional with them: `location_name` (the town or village, free text up to 255 characters, trimmed), `latitude` (-90 to 90) and `longitude` (-180 to 180), both JSON numbers in WGS84 with at most 6 decimals and sent together or not at all (`422` on the missing one). `location` stays the governorate code. The three are saved with the record and returned wherever the farm record's `details` are (`/history`, `/verify`, the job board's `outgoingDetails`). With `other` in `olive_type`, `cultivation_method`, `irrigation_method` or `harvesting_method`, send its `_other` text (see [Categories](#categories)). The place fields and the other texts are not part of the record hash yet: until the hashing adds them (only when set, like the delay fields), `/verify` does not cover them.
+- Farm: `harvest_date`, `location`, `olive_type`, `quantity`, `cultivation_method`, `irrigation_method`, `fertilizer_details`, `pesticide_details`, `harvesting_method`, `quality_details`, `farm_notes`. `location` is free text up to 255 characters that must not be empty or only spaces; it is saved exactly as sent. Optional with them: `latitude` (-90 to 90) and `longitude` (-180 to 180), both JSON numbers in WGS84 with at most 6 decimals and sent together or not at all (`422` on the missing one). They are saved with the record and returned wherever the farm record's `details` are (`/history`, `/verify`, the job board's `outgoingDetails`). With `other` in `olive_type`, `cultivation_method`, `irrigation_method` or `harvesting_method`, send its `_other` text (see [Categories](#categories)). The coordinates and the other texts are not part of the record hash yet: until the hashing adds them (only when set, like the delay fields), `/verify` does not cover them.
 - Mill outgoing: `pressing_date`, `extraction_method`, `output_quantity`, `oil_quality`, `packaging_details`, `qr_code_reference`, `notes`. Optional: `packaging_type`; and `extraction_method_other` or `packaging_type_other` when that field is `other`.
 - Storage outgoing: `quantity_released`, `storage_end_date`, `product_condition`, `packaging_condition`, `loading_details`, `notes`.
 - Transport pickup: `truck_details`, `quantity_picked_up`, `loading_details`, `transport_conditions`, `notes`, and `pickup_condition` plus `olive_condition` for olives, or `oil_condition` plus `packaging_condition` for oil.

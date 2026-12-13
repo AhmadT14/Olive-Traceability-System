@@ -11,9 +11,9 @@ const ERRORS = {
   413: "File over 5 MB",
   415: "Unsupported file type",
   422: "Body fails its field schema",
-  429: "Too many sign-in requests; try again in a minute",
+  429: "Too many requests (TOO_MANY_REQUESTS, with Retry-After), or a public lookup that needs a CAPTCHA (CAPTCHA_REQUIRED)",
   500: "Chain or database failure",
-  503: "Chain or session store unavailable",
+  503: "Chain, session store or CAPTCHA check unavailable",
 };
 
 // Converts a Zod schema to JSON Schema, showing dates as date-time strings.

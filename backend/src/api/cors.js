@@ -8,5 +8,8 @@ export function parseCorsOrigins(raw) {
 }
 
 export function allowOrigins(origins) {
-  return cors({ origin: origins, exposedHeaders: ["X-Request-Id"] });
+  return cors({
+    origin: origins,
+    exposedHeaders: ["X-Request-Id", "Retry-After"],
+  });
 }

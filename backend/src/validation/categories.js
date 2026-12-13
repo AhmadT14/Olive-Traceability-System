@@ -12,24 +12,6 @@ const CONDITION_LEVELS = [
 ];
 
 export const CATEGORIES = {
-  location: category([
-    option("jenin", "Jenin", "جنين"),
-    option("tubas", "Tubas", "طوباس"),
-    option("tulkarm", "Tulkarm", "طولكرم"),
-    option("nablus", "Nablus", "نابلس"),
-    option("qalqilya", "Qalqilya", "قلقيلية"),
-    option("salfit", "Salfit", "سلفيت"),
-    option("ramallah_al_bireh", "Ramallah and Al-Bireh", "رام الله والبيرة"),
-    option("jericho", "Jericho", "أريحا"),
-    option("jerusalem", "Jerusalem", "القدس"),
-    option("bethlehem", "Bethlehem", "بيت لحم"),
-    option("hebron", "Hebron", "الخليل"),
-    option("north_gaza", "North Gaza", "شمال غزة"),
-    option("gaza", "Gaza", "غزة"),
-    option("deir_al_balah", "Deir al-Balah", "دير البلح"),
-    option("khan_yunis", "Khan Yunis", "خان يونس"),
-    option("rafah", "Rafah", "رفح"),
-  ]),
   olive_type: category(
     [
       option("nabali", "Nabali", "نبالي"),

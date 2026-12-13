@@ -590,8 +590,14 @@
           "404": {
             "$ref": "#/components/responses/E404"
           },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
           "500": {
             "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
           }
         }
       }
@@ -747,8 +753,14 @@
           "404": {
             "$ref": "#/components/responses/E404"
           },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
           "500": {
             "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
           }
         }
       }
@@ -1121,8 +1133,14 @@
           "404": {
             "$ref": "#/components/responses/E404"
           },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
           "500": {
             "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
           }
         }
       }
@@ -1206,8 +1224,14 @@
           "404": {
             "$ref": "#/components/responses/E404"
           },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
           "500": {
             "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
           }
         }
       }
@@ -1329,24 +1353,7 @@
                   },
                   "location": {
                     "type": "string",
-                    "enum": [
-                      "jenin",
-                      "tubas",
-                      "tulkarm",
-                      "nablus",
-                      "qalqilya",
-                      "salfit",
-                      "ramallah_al_bireh",
-                      "jericho",
-                      "jerusalem",
-                      "bethlehem",
-                      "hebron",
-                      "north_gaza",
-                      "gaza",
-                      "deir_al_balah",
-                      "khan_yunis",
-                      "rafah"
-                    ]
+                    "maxLength": 255
                   },
                   "olive_type": {
                     "type": "string",
@@ -1404,11 +1411,6 @@
                   },
                   "farm_notes": {
                     "type": "string"
-                  },
-                  "location_name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 255
                   },
                   "latitude": {
                     "type": "number",
@@ -1606,24 +1608,7 @@
                   },
                   "location": {
                     "type": "string",
-                    "enum": [
-                      "jenin",
-                      "tubas",
-                      "tulkarm",
-                      "nablus",
-                      "qalqilya",
-                      "salfit",
-                      "ramallah_al_bireh",
-                      "jericho",
-                      "jerusalem",
-                      "bethlehem",
-                      "hebron",
-                      "north_gaza",
-                      "gaza",
-                      "deir_al_balah",
-                      "khan_yunis",
-                      "rafah"
-                    ]
+                    "maxLength": 255
                   },
                   "olive_type": {
                     "type": "string",
@@ -1681,11 +1666,6 @@
                   },
                   "farm_notes": {
                     "type": "string"
-                  },
-                  "location_name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 255
                   },
                   "latitude": {
                     "type": "number",
@@ -8274,8 +8254,14 @@
           "404": {
             "$ref": "#/components/responses/E404"
           },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
           "500": {
             "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
           }
         }
       }
@@ -10875,6 +10861,8 @@
               "UNSUPPORTED_ENCODING",
               "NOT_FOUND",
               "TOO_MANY_REQUESTS",
+              "CAPTCHA_REQUIRED",
+              "CAPTCHA_UNAVAILABLE",
               "INTERNAL_ERROR",
               "CHAIN_UNAVAILABLE",
               "SESSION_STORE_UNAVAILABLE",
@@ -11071,7 +11059,7 @@
         }
       },
       "E429": {
-        "description": "Too many sign-in requests; try again in a minute",
+        "description": "Too many requests (TOO_MANY_REQUESTS, with Retry-After), or a public lookup that needs a CAPTCHA (CAPTCHA_REQUIRED)",
         "content": {
           "application/json": {
             "schema": {
@@ -11091,7 +11079,7 @@
         }
       },
       "E503": {
-        "description": "Chain or session store unavailable",
+        "description": "Chain, session store or CAPTCHA check unavailable",
         "content": {
           "application/json": {
             "schema": {

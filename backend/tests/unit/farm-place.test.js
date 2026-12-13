@@ -18,7 +18,6 @@ const PREPARE = {
   ...FARM_RECORD,
 };
 const PLACE = {
-  location_name: "Burqin",
   latitude: 32.4597,
   longitude: 35.2722,
 };
@@ -33,21 +32,19 @@ for (const [name, schema, body] of [
   ["save", createBatchSchema, SAVE],
   ["prepare", farmPreparationSchema, PREPARE],
 ]) {
-  test(`farm ${name} keeps the place name and coordinates`, () => {
+  test(`farm ${name} keeps the place and its coordinates`, () => {
     const parsed = schema.parse({
       ...body,
       ...PLACE,
-      location_name: "  Burqin ",
+      location: "Burqin, Jenin",
     });
-    assert.equal(parsed.location, "jenin");
-    assert.equal(parsed.location_name, "Burqin");
+    assert.equal(parsed.location, "Burqin, Jenin");
     assert.equal(parsed.latitude, 32.4597);
     assert.equal(parsed.longitude, 35.2722);
   });
 
   test(`farm ${name} works without the place fields`, () => {
     const parsed = schema.parse(body);
-    assert.equal("location_name" in parsed, false);
     assert.equal("latitude" in parsed, false);
     assert.equal("longitude" in parsed, false);
   });
@@ -70,8 +67,8 @@ for (const [name, schema, body] of [
       ["longitude", 180.1],
       ["longitude", -181],
       ["longitude", 35.12345678],
-      ["location_name", "   "],
-      ["location_name", "x".repeat(256)],
+      ["location", "   "],
+      ["location", "x".repeat(256)],
     ]) {
       assert.deepEqual(
         errorPaths(schema, { ...body, ...PLACE, [field]: value }),
@@ -79,17 +76,6 @@ for (const [name, schema, body] of [
         `${field} ${value}`,
       );
     }
-  });
-
-  test(`farm ${name} still takes only a governorate in location`, () => {
-    assert.deepEqual(
-      errorPaths(schema, {
-        ...body,
-        ...PLACE,
-        location: "Burqin, Jenin (32.4597, 35.2722)",
-      }),
-      ["location"],
-    );
   });
 }
 

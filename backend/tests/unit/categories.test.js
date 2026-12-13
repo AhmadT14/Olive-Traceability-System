@@ -163,16 +163,27 @@ test("an other value needs its own text, and only an other value takes it", () =
   assert.equal(checked, 8);
 });
 
-test("the farm record takes a governorate and a known olive variety", () => {
+test("the farm location is free text, kept as sent", () => {
   const farm = { txHash: TX, batchId: "NAB-2026-7K3Q", ...FARM_RECORD };
-  assert.ok(
-    createBatchSchema.safeParse({ ...farm, location: "ramallah_al_bireh" })
-      .success,
-  );
-  assert.equal(
-    createBatchSchema.safeParse({ ...farm, location: "Jenin" }).success,
-    false,
-  );
+  for (const location of [
+    "Burqin, Jenin",
+    "برقين",
+    " Jenin ",
+    "x".repeat(255),
+  ]) {
+    assert.equal(
+      createBatchSchema.parse({ ...farm, location }).location,
+      location,
+    );
+  }
+  for (const location of ["", "   ", "x".repeat(256), 5]) {
+    assert.equal(
+      createBatchSchema.safeParse({ ...farm, location }).success,
+      false,
+      JSON.stringify(location),
+    );
+  }
+  assert.equal("location" in CATEGORIES, false);
 });
 
 test("destination markets are a list of distinct markets", () => {
@@ -248,7 +259,6 @@ test("the categories answer lists every category with labels", () => {
     "extraction_method",
     "harvesting_method",
     "irrigation_method",
-    "location",
     "oil_condition",
     "oil_quality",
     "olive_condition",

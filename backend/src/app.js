@@ -30,6 +30,7 @@ import { errorHandler, notFoundHandler } from "./api/errorHandler.js";
 import { allowOrigins } from "./api/cors.js";
 import { recordRequestMetrics } from "./api/requestMetrics.js";
 import { authRateLimit, requestId } from "./api/security.js";
+import { apiRateLimit, LOOKUP_ROUTES, lookupCaptcha } from "./api/limits.js";
 
 // Builds the Express app with its middleware, rate limits and routes.
 export function createApp({ redis = null } = {}) {
@@ -39,9 +40,20 @@ export function createApp({ redis = null } = {}) {
   app.use(recordRequestMetrics);
   if (config.CORS_ORIGIN.length > 0) app.use(allowOrigins(config.CORS_ORIGIN));
   app.use(helmet());
+  if (config.API_RATE_LIMIT > 0) {
+    app.use(apiRateLimit({ limit: config.API_RATE_LIMIT, client: redis }));
+  }
   app.use("/auth/nonce", authRateLimit({ name: "nonce", client: redis }));
   app.use("/auth/login", authRateLimit({ name: "login", client: redis }));
   app.use(express.json());
+  if (redis && config.HCAPTCHA_SECRET) {
+    const captcha = lookupCaptcha({
+      client: redis,
+      secret: config.HCAPTCHA_SECRET,
+      freeLookups: config.CAPTCHA_FREE_LOOKUPS,
+    });
+    for (const [method, path] of LOOKUP_ROUTES) app[method](path, captcha);
+  }
 
   app.use(healthRoutes);
   app.use(docsRoutes);
