@@ -35,6 +35,14 @@ const en = {
     tooLong: "A batch code has at most 64 characters.",
   },
   trace: {
+    captcha: {
+      title: "Check that you are a person",
+      intro:
+        "You looked up several batches in a short time. Confirm that you are not a robot to see this batch.",
+      loading: "Loading the check...",
+      failed: "The check did not work. Check your connection and try again.",
+      expired: "The check ran out of time. Try it again.",
+    },
     batch: "Batch",
     reached_one: "{{count}} of 6 stages",
     reached_other: "{{count}} of 6 stages",

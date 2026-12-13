@@ -69,6 +69,58 @@ Who owns what:
 - **Frontend:** nothing to change.
 - **Needed by:** the demo.
 
+### High: count public lookups and check the CAPTCHA (hCaptcha)
+
+- **Now:** /trace asks for an hCaptcha after more than 3 batch lookups within
+  a minute, but only in the browser (`features/consumer/Trace/traceLimit.js`).
+  A script that calls the API directly is not stopped: every lookup reads
+  the chain, the database and checks every record hash.
+- **Ask:**
+  - Count the public lookup requests per IP in Redis (`GET
+    /batches/:id/chain`, `/history`, `/verify`, `POST /batches/verify`,
+    `GET /participants/:address/profile`): more than 3 batch lookups within
+    60 seconds needs a CAPTCHA.
+  - Without a valid token, answer 429 with a new `code` (for example
+    `CAPTCHA_REQUIRED`) at once, before any chain or database work.
+  - Take the token in a request header (name your choice, for example
+    `X-Captcha-Token`) and check it once with hCaptcha's `siteverify`
+    (secret key on the server only); a valid token lets that IP through for
+    the next minute.
+  - The site key goes to the frontend as `VITE_HCAPTCHA_SITE_KEY`; the test
+    pair (site key `10000000-ffff-ffff-ffff-000000000001`, secret
+    `0x0000000000000000000000000000000000000000`) works on localhost.
+  - Document the header, the code and the limit in API.md.
+- **Frontend:** today it counts in the browser and shows the check. Then it
+  shows the check when the API answers `CAPTCHA_REQUIRED` and sends the token
+  in the header.
+- **Needed by:** the site going public.
+
+### High: limit floods before the backend (DDoS)
+
+- **Now:** nothing limits how many requests reach the backend; nginx passes
+  every one, and each public lookup is heavy (chain reads, database,
+  hashing).
+- **Ask (suggestions, the backend team picks):**
+  - **nginx:** `limit_req_zone` per IP on `/api/` (for example 10 requests a
+    second with a small burst), a stricter zone on the public lookup routes,
+    `limit_conn` per IP, and short `client_body_timeout` and
+    `client_header_timeout` so slow clients cannot hold connections.
+  - **Rate limits in the app for every route,** not only sign-in: the
+    existing Redis limiter on all public routes, with 429 and a
+    `Retry-After` header.
+  - **Cache the heavy answers:** `/verify` and `/history` of a batch change
+    only when a new event is saved, so keep them in Redis until then; a
+    flood on one batch then costs one computation.
+  - **Limits on work per request:** a maximum list size for `POST
+    /batches/verify`, timeouts on chain calls, and a cap on paged `limit`.
+  - **In front of the server when it goes public:** a service such as
+    Cloudflare (free plan) that absorbs floods before they reach nginx, and
+    only Cloudflare's addresses allowed to reach the server.
+  - **Watch it:** log 429s per IP and alert on spikes.
+- **Frontend:** nothing to change; it already shows 429 as "Too many
+  attempts in a short time".
+- **Needed by:** the site going public.
+
 ### Medium: review BUSINESS_DETAILS.md (both owners)
 
 - **Now:** [BUSINESS_DETAILS.md](BUSINESS_DETAILS.md) lists every profile
