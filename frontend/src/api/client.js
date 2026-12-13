@@ -1,4 +1,5 @@
 import axios from "axios";
+import { afterCaptcha, CAPTCHA_HEADER, needsCaptcha } from "./captcha";
 import { API_URL } from "./config";
 
 export const TOKEN_KEY = "olive_token";
@@ -59,15 +60,19 @@ export async function request(
   // Read here and not in an interceptor, which runs later: signing out clears
   // the token right after it asks for this request.
   const token = auth && getToken();
-  const res = await http.request({
-    url: path,
-    method,
-    data: file ? file.body : body,
-    headers: {
-      ...(file && { "Content-Type": file.type, ...file.headers }),
-      ...(token && { Authorization: `Bearer ${token}` }),
-    },
-  });
+  const send = (captcha) =>
+    http.request({
+      url: path,
+      method,
+      data: file ? file.body : body,
+      headers: {
+        ...(file && { "Content-Type": file.type, ...file.headers }),
+        ...(token && { Authorization: `Bearer ${token}` }),
+        ...(captcha && { [CAPTCHA_HEADER]: captcha }),
+      },
+    });
+  let res = await send();
+  if (needsCaptcha(res)) res = (await afterCaptcha(send)) || res;
   // An empty or non JSON body arrives as text.
   const data = res.data && typeof res.data === "object" ? res.data : null;
 

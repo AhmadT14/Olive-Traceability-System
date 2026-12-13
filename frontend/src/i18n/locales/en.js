@@ -34,15 +34,16 @@ const en = {
     empty: "Enter the batch code from the label.",
     tooLong: "A batch code has at most 64 characters.",
   },
+  captcha: {
+    title: "Check that you are a person",
+    intro:
+      "You looked up several batches in a short time. Confirm that you are not a robot to continue.",
+    loading: "Loading the check...",
+    failed: "The check did not work. Check your connection and try again.",
+    expired: "The check ran out of time. Try it again.",
+    cancel: "Cancel",
+  },
   trace: {
-    captcha: {
-      title: "Check that you are a person",
-      intro:
-        "You looked up several batches in a short time. Confirm that you are not a robot to see this batch.",
-      loading: "Loading the check...",
-      failed: "The check did not work. Check your connection and try again.",
-      expired: "The check ran out of time. Try it again.",
-    },
     batch: "Batch",
     reached_one: "{{count}} of 6 stages",
     reached_other: "{{count}} of 6 stages",
@@ -158,7 +159,7 @@ const en = {
   },
   fields: {
     harvest_date: "Harvest date",
-    location: "Governorate",
+    location: "Farm location",
     location_name: "Town or village",
     latitude: "Latitude",
     longitude: "Longitude",
@@ -416,6 +417,9 @@ const en = {
     signedOut: "You were signed out. Sign in again.",
     accountChanged: "The wallet account changed. Sign in again.",
     tooMany: "Too many attempts in a short time. Wait a minute and try again.",
+    captchaRequired: "Confirm that you are not a robot, then try again.",
+    captchaUnavailable:
+      "The robot check is not available right now. Try again in a moment.",
     invalidFields: "Some fields are not valid. Check the marked fields.",
     fieldNotAccepted: "This value is not accepted.",
     badRequest: "The request was not accepted. Check the values and try again.",

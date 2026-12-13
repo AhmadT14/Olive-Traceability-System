@@ -12,13 +12,10 @@ export async function reverseGeocodeMock(lat, lng) {
   const nearest = [...PLACES].sort(
     (a, b) => distance(a, lat, lng) - distance(b, lat, lng),
   )[0];
-  return { name: nearest.name, areas: nearest.name.split(", ") };
+  return { name: nearest.name };
 }
 
 export async function searchPlacesMock(text) {
   const word = String(text).trim().toLowerCase();
-  return PLACES.filter((p) => p.name.toLowerCase().includes(word)).map((p) => ({
-    ...p,
-    areas: p.name.split(", "),
-  }));
+  return PLACES.filter((p) => p.name.toLowerCase().includes(word));
 }

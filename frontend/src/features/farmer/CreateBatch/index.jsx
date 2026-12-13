@@ -10,7 +10,6 @@ import {
 import { useLoad } from "../../../hooks/useLoad";
 import { useTxFlow } from "../../../wallet/useTxFlow";
 import { RECORD_FIELDS } from "../../../forms/fields";
-import { governorateOf } from "../../../forms/LocationField/governorates";
 import { parseLocation } from "../../../forms/LocationField/location";
 import RecordForm from "../../../forms/RecordForm";
 import AddressChip from "../../../components/AddressChip";
@@ -37,16 +36,14 @@ function keptRecord(payload) {
   return record;
 }
 
-// Letters from the place name, else from the governorate code.
 const idFor = (values, suffix) =>
   makeBatchId({
-    location: `${values.location_name || ""} ${values.location || ""}`,
+    location: values.location,
     harvestDate: values.harvest_date,
     suffix,
   });
 
-// The farm record's place from the farm profile: the name, the map point and
-// the governorate they are in.
+// The farm record's place from the farm profile: the name and the map point.
 function farmPlace(profile) {
   if (!profile) return {};
   const saved = parseLocation(profile.location);
@@ -55,8 +52,7 @@ function farmPlace(profile) {
       ? { lat: profile.latitude, lng: profile.longitude }
       : saved.point;
   return {
-    location: governorateOf({ names: [saved.name], point }) || "",
-    location_name: saved.name,
+    location: saved.name,
     latitude: point ? String(point.lat) : "",
     longitude: point ? String(point.lng) : "",
   };

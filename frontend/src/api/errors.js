@@ -17,6 +17,8 @@ const BY_CODE = {
   UNSUPPORTED_ENCODING: "badRequest",
   NOT_FOUND: "notFound",
   TOO_MANY_REQUESTS: "tooMany",
+  CAPTCHA_REQUIRED: "captchaRequired",
+  CAPTCHA_UNAVAILABLE: "captchaUnavailable",
   INTERNAL_ERROR: "server",
   CHAIN_UNAVAILABLE: "chainUnavailable",
   SESSION_STORE_UNAVAILABLE: "server",

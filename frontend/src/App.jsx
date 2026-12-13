@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import AppProviders from "./app/AppProviders";
+import CaptchaDialog from "./components/CaptchaDialog";
 import { useCategories } from "./forms/categories";
 import { refreshAll } from "./lib/queryClient";
 import AppRoutes from "./routes/index.jsx";
@@ -17,7 +18,12 @@ function Pages() {
     i18n.on("languageChanged", reload);
     return () => i18n.off("languageChanged", reload);
   }, [i18n]);
-  return <AppRoutes />;
+  return (
+    <>
+      <AppRoutes />
+      <CaptchaDialog />
+    </>
+  );
 }
 
 export default function App() {

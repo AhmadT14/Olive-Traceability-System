@@ -36,17 +36,16 @@ async function nominatim(path, params) {
   return response.json();
 }
 
-// The place name at a point: { name, areas }, or null when there is none
-// (sea). `areas` are every name of the address, to find the governorate.
+// The place name at a point: { name }, or null when there is none (sea).
 export async function reverseGeocode(lat, lng) {
   if (USE_MOCKS) return reverseGeocodeMock(lat, lng);
   const data = await nominatim("/reverse", { lat, lon: lng, zoom: "14" });
   if (!data || data.error) return null;
   const name = placeName(data.address, data.name);
-  return name ? { name, areas: Object.values(data.address || {}) } : null;
+  return name ? { name } : null;
 }
 
-// Places that match a typed name: [{ name, areas, lat, lng }], best first.
+// Places that match a typed name: [{ name, lat, lng }], best first.
 export async function searchPlaces(text) {
   if (USE_MOCKS) return searchPlacesMock(text);
   const data = await nominatim("/search", {
@@ -56,7 +55,6 @@ export async function searchPlaces(text) {
   });
   return data.map((item) => ({
     name: placeName(item.address, item.name || item.display_name),
-    areas: Object.values(item.address || {}),
     lat: Number(item.lat),
     lng: Number(item.lon),
   }));

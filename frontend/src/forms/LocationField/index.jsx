@@ -6,7 +6,6 @@ import Button from "../../components/Button";
 import TextInput from "../../components/form/TextInput";
 import { reverseGeocode } from "../../api/geocode";
 import { t } from "../../i18n";
-import { governorateOf } from "./governorates";
 import { parseLocation, pointOf, roundPoint, showPoint } from "./location";
 
 // Leaflet loads only when the map opens.
@@ -16,8 +15,7 @@ const GEO_ERRORS = { 1: "denied", 2: "unavailable", 3: "timeout" };
 
 // A place name with "Use my location" and "Choose on the map". The name goes
 // in this field (still editable). `field.coords` names the two fields that
-// get the point, and `field.area` the governorate field (farm record), both
-// set from the chosen place. Without `coords` only the name is kept.
+// get the point of the chosen place. Without `coords` only the name is kept.
 export default function LocationField({
   field,
   control,
@@ -33,30 +31,21 @@ export default function LocationField({
   const [latName, lngName] = field.coords || [field.name, field.name];
   const lat = useController({ control, name: latName }).field;
   const lng = useController({ control, name: lngName }).field;
-  const area = useController({ control, name: field.area || field.name }).field;
   const point = field.coords ? pointOf(lat.value, lng.value) : null;
 
-  const apply = ({ name, point: next, areas = [] }) => {
+  const apply = ({ name, point: next }) => {
     onChange(name || "");
     if (field.coords) {
       const p = roundPoint(next);
       lat.onChange(String(p.lat));
       lng.onChange(String(p.lng));
     }
-    if (field.area) {
-      const code = governorateOf({ names: [name, ...areas], point: next });
-      if (code) area.onChange(code);
-    }
   };
 
   const fill = async (next) => {
     try {
       const place = await reverseGeocode(next.lat, next.lng);
-      apply({
-        name: place && place.name,
-        point: next,
-        areas: place && place.areas,
-      });
+      apply({ name: place && place.name, point: next });
       setStatus(place ? null : { error: true, text: t("location.noName") });
     } catch {
       apply({ name: input.value, point: next });
