@@ -69,10 +69,13 @@ function Summary({ batch }) {
   );
 }
 
-// Says so when the robot check was closed; anything else is one sentence.
+// Says so when the robot check was closed or a limit was reached; anything else
+// is one sentence.
 const problemText = (t, error) => {
   const { key, message } = readableError(error);
-  return key.startsWith("captcha") ? message : t("trace.error");
+  return key.startsWith("captcha") || key === "tooMany"
+    ? message
+    : t("trace.error");
 };
 
 function Problem({ title, text, onRetry }) {

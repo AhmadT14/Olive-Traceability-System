@@ -134,14 +134,16 @@ Who owns what:
 Not requests to the backend; kept here because they belong to the DDoS
 protection above.
 
-- **nginx (`frontend/nginx.conf`), not started:** `limit_req_zone` per IP on
-  `/api/`, a stricter zone on the public lookups, `limit_conn` per IP, and
-  short `client_body_timeout` and `client_header_timeout`. `X-Forwarded-For`
-  stays, so the backend's own limits still count the real client.
+- **Done: nginx (`frontend/nginx.conf`)**, per IP: 10 requests a second on
+  `/api/` (burst 60), 5 a second on the public lookups (burst 30), 40 open
+  requests at once, and slow clients are closed after 10 seconds. Over a limit
+  the answer is 429 `TOO_MANY_REQUESTS`, like the backend's own.
 - **Before going public, whole team:** a service such as Cloudflare in front
   of the server, with only its addresses allowed through, and an alert on
   spikes of 429 (the backend's `http_requests_total` metric already counts
-  answers by status).
+  answers by status). Behind such a service nginx has to read the visitor's
+  address from its header (`set_real_ip_from`, `real_ip_header`), or everyone
+  counts as one address.
 
 ## Done
 
