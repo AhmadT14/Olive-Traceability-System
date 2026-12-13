@@ -1,8 +1,8 @@
 # Requests from the frontend
 
 What the frontend still needs from the backend, sorted by priority.
-Last updated: 2026-12-13, checked against the backend code on main (d88c2c3)
-and tried on a rebuilt backend.
+Last updated: 2026-12-13, checked against the backend code on main (639b3fe)
+and tried on a rebuilt backend with an empty database.
 
 Priority:
 
@@ -49,6 +49,23 @@ Who owns what:
 
 ## Smart contract and chain
 
+### Medium: MetaMask transactions hang after `docker compose down -v`
+
+- **Now:** a wipe starts every Anvil account at nonce 0 again, but MetaMask
+  remembers its last number. The next transaction goes out with a nonce the
+  chain has not reached (seen 2026-12-13: sent 83, the chain was at 25), so it
+  waits in Anvil's queue and the page stays on "Mining". MetaMask's "Delete
+  activity and nonce data" did not help. It happens to everyone who signs with
+  the seeded accounts after a wipe.
+- **Ask:** after a fresh deploy (not when the deploy is skipped), raise the
+  nonce of the dev accounts with `anvil_setNonce`, for example at the end of
+  `scripts/seed.sh`. MetaMask then takes the chain's number, because it is the
+  higher one. The number has to grow with every wipe, such as the minutes since
+  1970 (`$(date +%s) / 60`); a fixed one only works once.
+- **Frontend:** nothing to change. Until then a local script does the same by
+  hand after each wipe.
+- **Needed by:** the demo, if the data is wiped again before it.
+
 ### Medium: review BUSINESS_DETAILS.md (chain owner)
 
 - **Now:** [BUSINESS_DETAILS.md](BUSINESS_DETAILS.md) lists every profile
@@ -65,13 +82,18 @@ Who owns what:
 
 ## On the frontend side
 
-Not requests to the backend; kept here because they belong to the DDoS
-protection above.
+Mostly our own work; kept here because it belongs with the rate limits and the
+CAPTCHA.
 
 - **Done: nginx (`frontend/nginx.conf`)**, per IP: 10 requests a second on
   `/api/` (burst 60), 5 a second on the public lookups (burst 30), 40 open
   requests at once, and slow clients are closed after 10 seconds. Over a limit
   the answer is 429 `TOO_MANY_REQUESTS`, like the backend's own.
+- **Before going public: real hCaptcha keys, not started.** The site key is read
+  when the site is built (`VITE_HCAPTCHA_SITE_KEY`), so `frontend/Dockerfile`
+  needs it as a build argument (ours) and `docker-compose.yml` has to pass it
+  (the backend team's file). The secret goes only to the backend as
+  `HCAPTCHA_SECRET`. Without this the site uses hCaptcha's public test key.
 - **Before going public, whole team:** a service such as Cloudflare in front
   of the server, with only its addresses allowed through, and an alert on
   spikes of 429 (the backend's `http_requests_total` metric already counts
@@ -96,8 +118,9 @@ the same day:
 - `latitude` and `longitude` in signup and the admin's registration, kept on
   approval (faee6d1); both forms send them, and the admin sees the point in the
   review
-- seed-demo.js sends category codes (fc177d5, c083528); read, not run yet on an
-  empty database
+- seed-demo.js sends category codes (fc177d5, c083528); run on an empty
+  database: all 27 demo batches in about 5 minutes, and a second run skips what
+  is there. `docker compose down -v` is safe for the demo data again
 
 Merged from main on 2026-12-13 (5de5a3a):
 
