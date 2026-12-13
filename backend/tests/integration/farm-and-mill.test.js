@@ -283,6 +283,136 @@ describe("mill intake", () => {
     expect(status).toBe(409);
     expect(body.error).toBe("caller is not the confirmed receipt custodian");
   });
+
+  it("the generic receipt route refuses the mill's receipt", async () => {
+    chain.setBatch(BATCH, {
+      status: "Created",
+      stage: "Mill",
+      custodian: MILL,
+    });
+    const { status, body } = await request(
+      "POST",
+      `/batches/${BATCH}/receipt`,
+      { ...as(MILL), body: { txHash: mineIntake(), ...intake } },
+    );
+    expect(status).toBe(409);
+    expect(body.code).toBe("RECEIPT_NOT_DEFINED_FOR_STAGE");
+    expect(await rows(batchEvents)).toHaveLength(1);
+  });
+});
+
+const pickup = {
+  truck_details: "Truck 7",
+  quantity_picked_up: "100.00",
+  loading_details: "loaded",
+  transport_conditions: "cool",
+  pickup_condition: "good",
+  olive_condition: "fresh",
+};
+const delivery = {
+  quantity_delivered: "99.50",
+  unloading_details: "unloaded",
+  transport_conditions: "cool",
+  olive_condition: "fresh",
+};
+const storageReceipt = {
+  quantity_received: "19.90",
+  storage_start_date: "2026-10-08",
+  expected_duration: 90,
+  conditions: "cool",
+  product_condition: "good",
+};
+
+describe("saving a record twice", () => {
+  const saveTwice = async (path, caller, body) => {
+    const first = await request("POST", path, { ...as(caller), body });
+    expect(first.status).toBe(201);
+    return request("POST", path, { ...as(caller), body });
+  };
+
+  async function claimed() {
+    expect((await saveFarm(mineCreate())).status).toBe(201);
+    chain.setBatch(BATCH, {
+      status: "Created",
+      stage: "Farm",
+      custodian: TRANSPORTER,
+    });
+    return chain.mine(BATCH, "BatchClaimed", {
+      transporter: TRANSPORTER,
+      intakeDataHash: computeRecordHash("transporter_olive", pickup),
+    });
+  }
+
+  it("a second claim save is RECORD_ALREADY_RECORDED", async () => {
+    const txHash = await claimed();
+    const again = await saveTwice(
+      `/batches/${BATCH}/transporter-claim`,
+      TRANSPORTER,
+      { txHash, ...pickup },
+    );
+    expect(again.status).toBe(409);
+    expect(again.body.code).toBe("RECORD_ALREADY_RECORDED");
+  });
+
+  it("a second handover save is RECORD_ALREADY_RECORDED", async () => {
+    const claimTx = await claimed();
+    expect(
+      (
+        await request("POST", `/batches/${BATCH}/transporter-claim`, {
+          ...as(TRANSPORTER),
+          body: { txHash: claimTx, ...pickup },
+        })
+      ).status,
+    ).toBe(201);
+    chain.setBatch(BATCH, {
+      status: "PendingHandover",
+      stage: "Farm",
+      custodian: TRANSPORTER,
+      pendingTarget: MILL,
+    });
+    const txHash = chain.mine(BATCH, "HandoverInitiated", {
+      currentCustodian: TRANSPORTER,
+      targetAddress: MILL,
+      outgoingDataHash: computeRecordHash(
+        "transporter_olive_outgoing",
+        delivery,
+      ),
+    });
+    const again = await saveTwice(
+      `/batches/${BATCH}/transporter-handover`,
+      TRANSPORTER,
+      { txHash, ...delivery },
+    );
+    expect(again.status).toBe(409);
+    expect(again.body.code).toBe("RECORD_ALREADY_RECORDED");
+  });
+
+  it("a second receipt save is RECORD_ALREADY_RECORDED", async () => {
+    expect((await saveFarm(mineCreate())).status).toBe(201);
+    await db
+      .update(transporterJobs)
+      .set({
+        status: "handover_pending",
+        transporter: TRANSPORTER.toLowerCase(),
+        destinationParty: STORAGE.toLowerCase(),
+      })
+      .where(eq(transporterJobs.batchId, BATCH));
+    chain.setBatch(BATCH, {
+      status: "Created",
+      stage: "Storage",
+      custodian: STORAGE,
+    });
+    const txHash = chain.mine(BATCH, "ReceiptConfirmed", {
+      newCustodian: STORAGE,
+      intakeDataHash: computeRecordHash("storage", storageReceipt),
+    });
+    const again = await saveTwice(`/batches/${BATCH}/receipt`, STORAGE, {
+      txHash,
+      ...storageReceipt,
+    });
+    expect(again.status).toBe(409);
+    expect(again.body.code).toBe("RECORD_ALREADY_RECORDED");
+  });
 });
 
 describe("mill listing", () => {

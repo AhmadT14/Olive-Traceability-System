@@ -115,6 +115,13 @@ export async function writeClaim({
   productType,
 }) {
   try {
+    if (await batchEventRepository.existsByTxHash(txHash)) {
+      throw conflict(
+        "RECORD_ALREADY_RECORDED",
+        "record already recorded off-chain",
+      );
+    }
+
     const claim = decoded?.events.find(
       (event) =>
         event.name === "BatchClaimed" &&
@@ -255,6 +262,13 @@ export async function writeHandover({
   productType,
 }) {
   try {
+    if (await batchEventRepository.existsByTxHash(txHash)) {
+      throw conflict(
+        "RECORD_ALREADY_RECORDED",
+        "record already recorded off-chain",
+      );
+    }
+
     const handover = decoded?.events.find(
       (event) =>
         event.name === "HandoverInitiated" &&

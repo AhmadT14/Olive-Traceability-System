@@ -33,6 +33,12 @@ export async function recordReceipt(user, rawBatchId, body) {
     if (!batchExists(batch))
       throw notFound("BATCH_NOT_FOUND", "batch not found");
 
+    if (batch.stage === "Mill") {
+      throw conflict(
+        "RECEIPT_NOT_DEFINED_FOR_STAGE",
+        "the mill saves its receipt with POST /batches/:id/mill-intake",
+      );
+    }
     definition = receiptSchemas[batch.stage];
     if (!definition) {
       throw conflict(
@@ -110,6 +116,13 @@ export async function writeReceipt({
   detailsType,
 }) {
   try {
+    if (await batchEventRepository.existsByTxHash(txHash)) {
+      throw conflict(
+        "RECORD_ALREADY_RECORDED",
+        "event details already recorded",
+      );
+    }
+
     const receipt = decoded?.events.find(
       (event) =>
         event.name === "ReceiptConfirmed" &&

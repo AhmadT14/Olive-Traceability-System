@@ -46,6 +46,7 @@ const drafts = stubModule("db/repositories/pendingSave.repository.js", [
 const events = stubModule("db/repositories/batchEvent.repository.js", [
   "insert",
   "findByBatchId",
+  "existsByTxHash",
 ]);
 stubModule("db/repositories/attachment.repository.js", ["findInfo"]);
 const unitOfWork = stubModule("db/repositories/unitOfWork.js", [
@@ -111,6 +112,7 @@ beforeEach(() => {
   calls = [];
   encoded.length = 0;
   events.findByBatchId = async () => [];
+  events.existsByTxHash = async () => false;
   reader.getBatchHistory = async () => [];
   reader.hasRole = async (role, address) =>
     role === "TRANSPORTER" &&
