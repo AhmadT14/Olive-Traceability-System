@@ -1,4 +1,5 @@
 import { HDNodeWallet, JsonRpcProvider, parseEther } from "ethers";
+import { CATEGORIES } from "../src/validation/categories.js";
 
 const API_URL = process.env.API_URL ?? "http://localhost:3000";
 const RPC_URL = process.env.RPC_URL ?? "http://127.0.0.1:8545";
@@ -30,23 +31,31 @@ const wallet = (name) =>
 const address = (name) => wallet(name).address;
 
 async function api(method, path, { token, body, headers, raw } = {}) {
-  const response = await fetch(API_URL + path, {
-    method,
-    headers: {
-      ...(raw ? {} : { "Content-Type": "application/json" }),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...headers,
-    },
-    body: raw ?? (body ? JSON.stringify(body) : undefined),
-  });
-  const text = await response.text();
-  let json;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    json = text;
+  for (;;) {
+    const response = await fetch(API_URL + path, {
+      method,
+      headers: {
+        ...(raw ? {} : { "Content-Type": "application/json" }),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...headers,
+      },
+      body: raw ?? (body ? JSON.stringify(body) : undefined),
+    });
+    const text = await response.text();
+    let json;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      json = text;
+    }
+    if (response.status === 429 && json?.code === "TOO_MANY_REQUESTS") {
+      const seconds = Number(response.headers.get("retry-after")) || 60;
+      console.log(`rate limited on ${path}; waiting ${seconds} s.`);
+      await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+      continue;
+    }
+    return { status: response.status, body: json };
   }
-  return { status: response.status, body: json };
 }
 
 function expect(label, response, status) {
@@ -122,41 +131,16 @@ const ARABIC = {
   Salfit: "سلفيت",
   Ramallah: "رام الله",
   Qalqilya: "قلقيلية",
-  Nabali: "نبالي",
-  Souri: "سوري",
-  "Nabali Mohassan": "نبالي محسن",
-  K18: "K18",
-  Rumi: "رومي",
-  "traditional rain-fed": "تقليدية بعلية",
-  organic: "عضوية",
-  "rain-fed": "بعلي",
-  "drip irrigation": "ري بالتنقيط",
   "sheep manure compost": "سماد روث الأغنام",
   none: "لا يوجد",
-  "hand-picked with nets": "قطف يدوي مع شباك",
-  "hand-picked": "قطف يدوي",
   "grade A, low acidity": "درجة أولى، حموضة منخفضة",
   "premium, hand-sorted": "ممتاز، فرز يدوي",
-  Huwwara: "حوارة",
-  "Za'tara": "زعترة",
-  Qalandia: "قلنديا",
-  Container: "معبر الكونتينر",
   "crates loaded by hand": "تحميل الصناديق يدويًا",
   "shaded, ventilated": "مظلل وجيد التهوية",
-  good: "جيدة",
-  fresh: "طازج",
   "pallets strapped": "منصات مربوطة",
   "cool, dark": "بارد ومظلم",
-  clear: "صافٍ",
-  sealed: "مختوم",
   "forklift unloading": "تفريغ بالرافعة الشوكية",
   "crates unloaded at the press": "تفريغ الصناديق عند المعصرة",
-  A: "أولى",
-  Premium: "ممتازة",
-  "cool hall": "قاعة باردة",
-  "two-phase cold extraction": "استخلاص بارد على مرحلتين",
-  "cold press": "عصر على البارد",
-  "extra virgin": "بكر ممتاز",
   "stainless steel drums": "براميل من الفولاذ المقاوم للصدأ",
   "18 C, dark, nitrogen blanket": "18 درجة، مظلم، غطاء نيتروجين",
   pallets: "منصات",
@@ -165,7 +149,6 @@ const ARABIC = {
   "cleared customs in Amman": "تم التخليص الجمركي في عمّان",
   "drums intact": "البراميل سليمة",
   "refrigerated van": "شاحنة مبردة",
-  "bottled, 750 ml": "معبأ في زجاجات 750 مل",
   "on the shelf": "على الرف",
 };
 
@@ -177,7 +160,11 @@ const ARABIC_PATTERNS = [
   ],
 ];
 
-const KEEP_AS_TYPED = new Set(["batchId", "delay_reason", "qr_code_reference"]);
+const KEEP_AS_TYPED = new Set([
+  "batchId",
+  "qr_code_reference",
+  ...Object.keys(CATEGORIES),
+]);
 const arabicBatches = new Set();
 
 function inArabic(value) {
@@ -271,9 +258,9 @@ async function openJobIdOrReserved(batchId, action) {
   return job.id;
 }
 
-const OLIVE_TYPES = ["Nabali", "Souri", "Nabali Mohassan", "K18", "Rumi"];
+const OLIVE_TYPES = ["nabali", "souri", "nabali_mohassan", "k18", "rumi"];
 const FIELDS = ["Nablus", "Jenin", "Tulkarm", "Salfit", "Ramallah", "Qalqilya"];
-const DELAY_SPOTS = ["Huwwara", "Za'tara", "Qalandia", "Container"];
+const DELAY_SPOTS = ["huwwara", "zatara", "qalandia", "container"];
 const DELAY_REASONS = ["checkpoint", "road_closure"];
 const round = (value) => Math.round(value * 10) / 10;
 
@@ -287,11 +274,11 @@ function batchData(index) {
       location: FIELDS[index % FIELDS.length],
       olive_type: OLIVE_TYPES[index % OLIVE_TYPES.length],
       quantity: olives,
-      cultivation_method: index % 2 ? "traditional rain-fed" : "organic",
-      irrigation_method: index % 2 ? "rain-fed" : "drip irrigation",
+      cultivation_method: index % 2 ? "traditional_rain_fed" : "organic",
+      irrigation_method: index % 2 ? "rain_fed" : "drip",
       fertilizer_details: index % 3 ? "sheep manure compost" : "none",
       pesticide_details: "none",
-      harvesting_method: index % 2 ? "hand-picked with nets" : "hand-picked",
+      harvesting_method: index % 2 ? "hand_picked_nets" : "hand_picked",
       quality_details:
         index % 3 ? "grade A, low acidity" : "premium, hand-sorted",
     },
@@ -326,14 +313,14 @@ function stepsFor(batchId, index, options) {
     loading_details: "pallets strapped",
     transport_conditions: "cool, dark",
     oil_condition: "clear",
-    packaging_condition: "sealed",
+    packaging_condition: "sealed_intact",
   });
   const oilDelivery = (quantity, delay) => ({
     quantity_delivered: quantity,
     unloading_details: "forklift unloading",
     transport_conditions: "cool, dark",
     oil_condition: "clear",
-    packaging_condition: "sealed",
+    packaging_condition: "sealed_intact",
     ...(delay ? d.delay : {}),
   });
 
@@ -441,14 +428,14 @@ function stepsFor(batchId, index, options) {
     receipt("MILL", "mill-intake", {
       arrival_condition: "good",
       quantity_received: less(d.olives, 1.5),
-      olive_quality: index % 3 ? "A" : "Premium",
-      storage_condition: "cool hall",
+      olive_quality: index % 3 ? "grade_a" : "premium",
+      storage_condition: "cool_ventilated_hall",
     }),
     listing("MILL", "/batches/prepare-listing", "mill-outgoing", "STORAGE", {
       pressing_date: `2026-11-${d.day}`,
-      extraction_method: index % 2 ? "two-phase cold extraction" : "cold press",
+      extraction_method: index % 2 ? "two_phase" : "cold_press",
       output_quantity: oil,
-      oil_quality: "extra virgin",
+      oil_quality: "extra_virgin",
       packaging_details: "stainless steel drums",
       qr_code_reference: `QR-${batchId}`,
     }),
@@ -469,7 +456,7 @@ function stepsFor(batchId, index, options) {
         quantity_released: oil,
         storage_end_date: "2026-12-20",
         product_condition: "good",
-        packaging_condition: "sealed",
+        packaging_condition: "sealed_intact",
         loading_details: "pallets",
       },
     ),
@@ -489,7 +476,7 @@ function stepsFor(batchId, index, options) {
         quantity_shipped: less(oil, 0.1),
         shipment_details: `Container MSKU${1000 + index} via Allenby crossing`,
         product_condition: "good",
-        packaging_condition: "sealed",
+        packaging_condition: "sealed_intact",
       },
     ),
     ...leg("oil-to-importer", "IMPORTER", less(oil, 0.2)),
@@ -508,7 +495,7 @@ function stepsFor(batchId, index, options) {
         quantity_shipped: less(oil, 0.2),
         shipment_details: "refrigerated van",
         product_condition: "good",
-        packaging_condition: "bottled, 750 ml",
+        packaging_condition: "sealed_intact",
       },
     ),
     ...leg("oil-to-retailer", "RETAILER", less(oil, 0.3)),
@@ -600,7 +587,7 @@ async function tamperRecord(batchId, detailsType) {
   await withDatabase(async (client) => {
     const result = await client.query(
       `UPDATE batch_events
-         SET details = details || '{"oil_quality": "Virgin, acidity 1.2%"}'::jsonb
+         SET details = details || '{"oil_quality": "virgin"}'::jsonb
        WHERE batch_id = $1 AND details_type = $2`,
       [batchId, detailsType],
     );
@@ -621,7 +608,9 @@ async function dropDrafts(batchId) {
 }
 
 async function batchExists(batchId) {
-  return (await api("GET", `/batches/${batchId}/chain`)).status === 200;
+  const response = await call("ADMIN", "GET", `/batches/${batchId}/chain`);
+  if (response.status === 404) return false;
+  return expect(`look up ${batchId}`, response, 200) !== undefined;
 }
 
 async function seedBatch(demo, index) {
