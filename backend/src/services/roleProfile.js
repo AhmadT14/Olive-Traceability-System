@@ -9,6 +9,8 @@ const SHARED_FIELDS = [
   "email",
   "address",
   "location",
+  "latitude",
+  "longitude",
   "availability",
   "licenseCertificate",
 ];

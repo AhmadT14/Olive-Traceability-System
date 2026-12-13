@@ -67,7 +67,7 @@ export const profileDetailsSchemas = {
     .superRefine(otherRule("businessType")),
 };
 
-export const profileSchema = z.object({
+const profileFields = z.object({
   name: z.string().trim().min(1).max(255),
   contactPhone: filled(64),
   email: z.string().email().max(255),
@@ -78,6 +78,13 @@ export const profileSchema = z.object({
   licenseCertificate: attachmentSchema.optional(),
 });
 
+export const profileSchema = profileFields
+  .extend({
+    latitude: latitudeSchema.optional(),
+    longitude: longitudeSchema.optional(),
+  })
+  .superRefine(coordinatesTogether);
+
 const availabilityValues = ["available", "unavailable"];
 
 export const updateAvailabilitySchema = z.object({
@@ -86,7 +93,7 @@ export const updateAvailabilitySchema = z.object({
 
 // A participant edits their own profile field by field. Availability has its
 // own endpoint, so it is not accepted here.
-export const updateProfileSchema = profileSchema
+export const updateProfileSchema = profileFields
   .omit({ availability: true })
   .partial()
   .extend({

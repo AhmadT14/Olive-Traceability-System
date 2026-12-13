@@ -5,7 +5,10 @@ import { Interface, id } from "ethers";
 import { eventArgsToObject } from "../../src/chain/eventArgs.js";
 import { AppError } from "../../src/errors.js";
 import { buildRoleProfile } from "../../src/services/roleProfile.js";
-import { PROFILE_DETAILS } from "../support/profiles.js";
+import { PROFILE_DETAILS, profileFor } from "../support/profiles.js";
+import { submitApplicationSchema } from "../../src/validation/signup.schemas.js";
+import { confirmRoleChangeSchema } from "../../src/validation/admin.schemas.js";
+import { updateProfileSchema } from "../../src/validation/participant.schemas.js";
 
 const custody = new Interface(
   JSON.parse(
@@ -163,6 +166,66 @@ test("buildRoleProfile drops stored other markets when Other is no longer picked
     ...exporter,
     destinationMarkets: ["jordan"],
   });
+});
+
+test("signup and registration take a map point, both coordinates or none", () => {
+  const application = (profile) =>
+    submitApplicationSchema.safeParse({
+      role: "MILL",
+      profile,
+      licenseCertificate: { name: "licence.pdf", sha256: "a".repeat(64) },
+    });
+  const registration = (profile) =>
+    confirmRoleChangeSchema.safeParse({
+      address: MILL,
+      role: "MILL",
+      action: "register",
+      txHash: `0x${"b".repeat(64)}`,
+      profile,
+    });
+  const base = profileFor("MILL");
+  const placed = { ...base, latitude: 32.4617, longitude: 35.2959 };
+
+  for (const parse of [application, registration]) {
+    assert.equal(parse(base).success, true);
+    const withPoint = parse(placed);
+    assert.equal(withPoint.success, true);
+    assert.equal(withPoint.data.profile.latitude, 32.4617);
+    assert.equal(withPoint.data.profile.longitude, 35.2959);
+    assert.equal(parse({ ...base, latitude: 32.4617 }).success, false);
+    assert.equal(parse({ ...base, longitude: 35.2959 }).success, false);
+    assert.equal(
+      parse({ ...base, latitude: 91, longitude: 35 }).success,
+      false,
+    );
+    assert.equal(
+      parse({ ...base, latitude: null, longitude: null }).success,
+      false,
+    );
+  }
+});
+
+test("profile editing still clears the map point with null", () => {
+  assert.equal(
+    updateProfileSchema.safeParse({ latitude: null, longitude: null }).success,
+    true,
+  );
+});
+
+test("buildRoleProfile saves a sent map point and keeps the stored one otherwise", () => {
+  const placed = buildRoleProfile(MILL, "MILL", {
+    name: "Al-Salam Olive Mill",
+    latitude: 32.4617,
+    longitude: 35.2959,
+  });
+  assert.equal(placed.updates.latitude, 32.4617);
+  assert.equal(placed.updates.longitude, 35.2959);
+
+  const unplaced = buildRoleProfile(MILL, "MILL", {
+    name: "Al-Salam Olive Mill",
+  });
+  assert.equal("latitude" in unplaced.updates, false);
+  assert.equal("longitude" in unplaced.updates, false);
 });
 
 test("buildRoleProfile rejects invalid details with 422", () => {
