@@ -14,6 +14,11 @@ import { rememberParticipants } from "./participants";
 
 const enc = encodeURIComponent;
 
+// The lookup routes are public. The token goes along when there is one: a
+// signed-in participant gets no CAPTCHA and an answer that is never from the
+// backend's 30 second cache, so a step just saved shows at once (API.md).
+const LOOKUP = { auth: true };
+
 // Batch search, newest first: { batches: [{ batchId, farmer: { address,
 // name }, oliveType, harvestDate, quantity, stage, status, recordedAt }] }.
 // Filters, all optional: query (part of the batch id, olive type or farm
@@ -27,20 +32,20 @@ export async function searchBatches(filters = {}) {
 
 export async function getBatchChain(batchId) {
   if (USE_MOCKS) return chainMock(batchId);
-  return request(`/batches/${enc(batchId)}/chain`);
+  return request(`/batches/${enc(batchId)}/chain`, LOOKUP);
 }
 
 export async function getBatchHistory(batchId) {
   const history = USE_MOCKS
     ? await historyMock(batchId)
-    : await request(`/batches/${enc(batchId)}/history`);
+    : await request(`/batches/${enc(batchId)}/history`, LOOKUP);
   rememberParticipants(history.participants);
   return history;
 }
 
 export async function verifyBatch(batchId) {
   if (USE_MOCKS) return verifyMock(batchId);
-  return request(`/batches/${enc(batchId)}/verify`);
+  return request(`/batches/${enc(batchId)}/verify`, LOOKUP);
 }
 
 // The overall integrity of several batches: [{ batchId, integrityStatus }].
@@ -50,6 +55,7 @@ export async function verifyBatches(batchIds) {
   const results = [];
   for (let i = 0; i < batchIds.length; i += 50) {
     const answer = await request("/batches/verify", {
+      ...LOOKUP,
       method: "POST",
       body: { batchIds: batchIds.slice(i, i + 50) },
     });

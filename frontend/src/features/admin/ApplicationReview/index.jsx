@@ -1,5 +1,9 @@
 import { t } from "../../../i18n";
-import { placeOnly } from "../../../forms/LocationField/location";
+import {
+  placeOnly,
+  pointOf,
+  showPoint,
+} from "../../../forms/LocationField/location";
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import {
@@ -38,6 +42,7 @@ const save = (payload, txHash) => approveApplication(payload.id, txHash);
 function Applicant({ application: a }) {
   const p = a.profile;
   const saved = p.details || {};
+  const point = pointOf(p.latitude, p.longitude);
   const fields = Object.fromEntries(
     (PROFILE_DETAILS[a.role] || []).map((f) => [f.name, f]),
   );
@@ -79,6 +84,10 @@ function Applicant({ application: a }) {
           {
             label: t("applications.review.location"),
             value: placeOnly(p.location) || t("applications.review.none"),
+          },
+          point && {
+            label: t("applications.review.point"),
+            value: <bdi>{showPoint(point)}</bdi>,
           },
           {
             label: t("applications.review.contactPhone"),

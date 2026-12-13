@@ -1,6 +1,6 @@
 import { t } from "../i18n";
 import { categoryOptions } from "./categories";
-import { parseLocation } from "./LocationField/location";
+import { parseLocation, pointOf } from "./LocationField/location";
 import { fieldsSchema, schemaErrors } from "./schema";
 
 // Profile fields and their checks, shared by Settings, the signup form and
@@ -170,9 +170,10 @@ export function profileValues(profile) {
 }
 
 // What the API takes, from a form's values.
-// `point`: also send latitude and longitude (only PATCH /me/profile takes
-// them), as numbers, or both null to clear them.
-export function buildProfile(values, roles, { point = false } = {}) {
+// The map point goes as two numbers, or not at all. `clearPoint`: send both as
+// null when there is no point, to remove a stored one (only PATCH /me/profile
+// takes null).
+export function buildProfile(values, roles, { clearPoint = false } = {}) {
   const picked = (f) =>
     !f.otherOf || [values[f.otherOf]].flat().includes("other");
   const valueOf = (f) =>
@@ -182,10 +183,10 @@ export function buildProfile(values, roles, { point = false } = {}) {
   const pick = (fields) =>
     Object.fromEntries(fields.filter(picked).map((f) => [f.name, valueOf(f)]));
   const profile = { ...pick(PROFILE_BASE), details: pick(detailFields(roles)) };
-  if (point) {
-    const set = values.latitude !== "" && values.longitude !== "";
-    profile.latitude = set ? Number(values.latitude) : null;
-    profile.longitude = set ? Number(values.longitude) : null;
+  const point = pointOf(values.latitude, values.longitude);
+  if (point || clearPoint) {
+    profile.latitude = point ? point.lat : null;
+    profile.longitude = point ? point.lng : null;
   }
   return profile;
 }

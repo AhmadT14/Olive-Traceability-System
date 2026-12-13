@@ -211,7 +211,7 @@ function ProfileForm({ me, onSaved }) {
   async function save(data) {
     const body = changedFields(
       me.profile,
-      buildProfile(data, roles, { point: true }),
+      buildProfile(data, roles, { clearPoint: true }),
     );
     if (!Object.keys(body).length) {
       setResult({ message: t("settings.profile.nothing") });
@@ -234,7 +234,6 @@ function ProfileForm({ me, onSaved }) {
           control={control}
           roles={roles}
           disabled={isSubmitting}
-          point
           hints={{
             name: t("settings.profile.nameHint"),
             location: t("settings.profile.locationHint"),

@@ -178,6 +178,8 @@ export function profileMock(address) {
     address: key,
     name: profile.name ?? null,
     location: profile.location ?? null,
+    latitude: profile.latitude ?? null,
+    longitude: profile.longitude ?? null,
     roles: mockRoles(key),
   };
 }

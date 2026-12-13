@@ -1,12 +1,13 @@
 # Requests from the frontend
 
 What the frontend still needs from the backend, sorted by priority.
-Last updated: 2026-12-13, checked against the backend code on main (e9f2e8e).
+Last updated: 2026-12-13, checked against the backend code on main (d88c2c3)
+and tried on a rebuilt backend.
 
 Priority:
 
-- **High**: needed for the demo or before the site goes public. No frontend
-  phase is blocked right now.
+- **High**: needed for the demo or before the site goes public. Nothing is
+  open here right now.
 - **Medium**: needed for a planned feature; the frontend works around it until then.
 - **Low**: a fix or a nice-to-have; nothing breaks without it.
 
@@ -25,84 +26,16 @@ Who owns what:
 
 ## Database and API
 
-### High: hash the farm place, the "other" texts and the packaging type
+### Low: remove a stored map point while registering
 
-- **Now:** these record fields are saved and shown but are not in
-  `backend/src/hashing/fields.js`, so `/verify` does not cover them. A change
-  to them in the database would still show as Verified on /trace:
-  - farm: `latitude`, `longitude`, `olive_type_other`,
-    `cultivation_method_other`, `irrigation_method_other`,
-    `harvesting_method_other`
-  - mill listing: `packaging_type`, `packaging_type_other`,
-    `extraction_method_other`
-  - transport delivery: `delay_reason_other`, `delay_location_other`
-- **Ask:** add them to the hashing, only when set, so records without them
-  keep their hash. The two delay texts need a group of their own: added to
-  the existing delay group, they would change the hash of every saved delayed
-  delivery.
-- **Watch out:** records saved with these fields before the change will fail
-  `/verify` after it, so it should land before the final demo data is made.
-- **Frontend:** nothing to change; it sends the same values to prepare and
-  save already.
-- **Needed by:** the demo (the consumer page says every shown value is
-  checked).
-
-### High: seed-demo.js still sends free text
-
-- **Now:** the category fields take codes only (a03710c), but
-  `backend/scripts/seed-demo.js` still sends the old text, for example
-  `olive_type` "Nabali", `cultivation_method` "traditional rain-fed",
-  `olive_quality` "A", `extraction_method` "two-phase cold extraction",
-  `oil_quality` "extra virgin", `packaging_condition` "sealed" and
-  `delay_location` "Huwwara". The Arabic batches translate these values too.
-  After the next `docker compose down -v` the demo seed gets 422 and the demo
-  batches are gone.
-- **Ask:** send codes from `/categories`, in the Arabic batches as well.
-  `location` can stay as it is: it is free text again since 5de5a3a.
-- **Frontend:** nothing to change.
-- **Needed by:** the demo. Until then nobody should run
-  `docker compose down -v`.
-
-### High: no CAPTCHA for signed-in users
-
-- **Now:** the CAPTCHA check on `/batches/:id/chain`, `/history`,
-  `/verify`, `POST /batches/verify` and `/participants/:address/profile`
-  counts everyone, signed in or not. The app uses the same routes after
-  sign-in: the admin's Batches page checks every batch in one `POST
-/batches/verify`, and facility names come from the profile route. Once
-  `HCAPTCHA_SECRET` is set, the admin gets the check about once a minute, and
-  a transporter or facility gets it while working.
-- **Ask:** skip the CAPTCHA (not the general rate limit) when the request
-  has a valid Bearer token.
-- **Frontend:** shows the check on any page today, so nothing is blocked. It
-  will send the token on these routes once the backend skips the check for it.
-- **Needed by:** the day `HCAPTCHA_SECRET` is set.
-
-### High: cache the heavy public answers and time out chain calls (DDoS)
-
-- **Now:** each public lookup is computed again every time (chain reads,
-  database, hashing), and calls to the chain have no time limit of their own
-  outside the startup and health checks.
-- **Ask:**
-  - **Cache:** `/verify` and `/history` of a batch change only when a new
-    event or record is saved, so keep them in Redis until then; a flood on one
-    batch then costs one computation.
-  - **Timeouts** on chain calls, so slow ones cannot pile up.
-- **Frontend:** nothing to change; it already shows 429 as "Too many
-  attempts in a short time". The nginx part is ours, see
-  [On the frontend side](#on-the-frontend-side).
-- **Needed by:** the site going public.
-
-### Low: map point in signup and the admin's registration
-
-- **Now:** only `PATCH /me/profile` takes `latitude` and
-  `longitude`. The signup application and the admin's `profile` in
-  register drop them, so a new participant picks the place on the map but
-  only its name is kept; the point has to be set again in Settings.
-- **Ask:** accept the same `latitude` and `longitude` in the application
-  and register profiles, and keep them when the role is approved.
-- **Frontend:** sends only the name there for now; then it sends the point
-  like Settings.
+- **Now:** `confirm-role-change` takes the map point but no `null`, and keeps
+  the stored point when none is sent. An admin who registers a known wallet
+  for a second role, changes its location and removes the point saves the new
+  place name next to the old point.
+- **Ask:** accept `null` for both coordinates there, like `PATCH /me/profile`.
+- **Frontend:** the form starts from the stored point; it will send `null`
+  once the route takes it. Until then the owner can remove the point in
+  Settings.
 - **Needed by:** nothing blocked.
 
 ### Low (optional): more statistics
@@ -121,7 +54,8 @@ Who owns what:
 - **Now:** [BUSINESS_DETAILS.md](BUSINESS_DETAILS.md) lists every profile
   field (shared and per role) with its label and what to write in it, in
   English and Arabic, written by the frontend. The database and API owner has
-  reviewed it (noted in `backend/BACKEND_PLAN.md`); the chain owner has not.
+  reviewed it. The item is gone from `backend/BACKEND_PLAN.md`, but no answer
+  from the chain owner has reached the frontend yet.
 - **Ask:** the chain owner reads it too, because signup and participant
   registration fill these fields, and corrects the descriptions where they
   differ from what the backend expects.
@@ -148,6 +82,22 @@ protection above.
 ## Done
 
 Closed and already used by the frontend.
+
+Merged from main on 2026-12-13 (bcd8b19 to c083528), tried on the real backend
+the same day:
+
+- the farm's map point, every "other" text and `packaging_type` are part of the
+  record hash when set (0c25a1f), so every value on /trace is checked. Records
+  saved with these fields before the change show a mismatch
+- no CAPTCHA for signed-in participants (595f63b); the frontend sends the token
+  on the lookup routes
+- `/verify` and `/history` are cached for 30 seconds for visitors, never for
+  signed-in participants; chain calls time out after 10 seconds (72b7e35)
+- `latitude` and `longitude` in signup and the admin's registration, kept on
+  approval (faee6d1); both forms send them, and the admin sees the point in the
+  review
+- seed-demo.js sends category codes (fc177d5, c083528); read, not run yet on an
+  empty database
 
 Merged from main on 2026-12-13 (5de5a3a):
 

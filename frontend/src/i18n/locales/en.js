@@ -1418,6 +1418,7 @@ const en = {
       status: "Status",
       name: "Name",
       location: "Location",
+      point: "Map point",
       contactPhone: "Phone",
       email: "Email",
       postal: "Postal address",

@@ -1383,6 +1383,7 @@ const ar = {
       status: "الحالة",
       name: "الاسم",
       location: "الموقع",
+      point: "النقطة على الخريطة",
       contactPhone: "الهاتف",
       email: "البريد الإلكتروني",
       postal: "العنوان البريدي",

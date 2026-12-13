@@ -7,15 +7,16 @@ const cache = new Map();
 async function loadProfile(address) {
   if (USE_MOCKS) return profileMock(address);
   try {
-    return await request(`/participants/${address}/profile`);
+    // Public; the token only spares signed-in participants the CAPTCHA.
+    return await request(`/participants/${address}/profile`, { auth: true });
   } catch (err) {
     if (err.status === 404) return null;
     throw err;
   }
 }
 
-// Public profile: { address, name, location, roles }, or null when the backend
-// has no profile for the wallet. Cached per address; failed calls are retried.
+// Public profile: { address, name, location, latitude, longitude, roles }, or
+// null when the backend has no profile for the wallet. Cached per address; failed calls are retried.
 export async function getParticipantProfile(address) {
   const key = String(address).toLowerCase();
   if (!cache.has(key)) {

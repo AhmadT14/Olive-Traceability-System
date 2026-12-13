@@ -52,7 +52,13 @@ function RegisterForm({ flow, firstWallet, onDone }) {
   const source = JSON.stringify(
     kept
       ? kept.profile
-      : { name: known && known.name, location: known && known.location },
+      : (known && {
+          name: known.name,
+          location: known.location,
+          latitude: known.latitude,
+          longitude: known.longitude,
+        }) ||
+          null,
   );
   const values = useMemo(() => profileValues(JSON.parse(source)), [source]);
   const schema = useMemo(() => profileSchema(role ? [role] : []), [role]);
