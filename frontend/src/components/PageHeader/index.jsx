@@ -1,4 +1,5 @@
 import { Box, Link as MuiLink, Typography } from "@mui/material";
+import i18n from "../../i18n";
 import { Link } from "react-router-dom";
 
 // Top of a page: an optional back link ({ to, label }), a small line above
@@ -19,7 +20,7 @@ export default function PageHeader({ title, eyebrow, intro, back, actions }) {
             fontWeight: 600,
           }}
         >
-          <span aria-hidden>← </span>
+          <span aria-hidden>{i18n.dir() === "rtl" ? "→" : "←"} </span>
           {back.label}
         </MuiLink>
       )}

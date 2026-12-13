@@ -1,4 +1,4 @@
-import { t } from "../../../i18n";
+import i18n, { t } from "../../../i18n";
 import { Box, Paper, Typography } from "@mui/material";
 import { getMyProfile, getTransporterJobs } from "../../../api";
 import { useLoad } from "../../../hooks/useLoad";
@@ -89,7 +89,7 @@ function JobCard({ job, unavailable }) {
             color: "text.secondary",
           }}
         >
-          →
+          {i18n.dir() === "rtl" ? "←" : "→"}
         </Box>
         <Stop
           label={t("transporter.job.to")}
