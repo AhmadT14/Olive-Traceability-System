@@ -123,6 +123,97 @@ test("a delivery without delay fields hashes as it did before they existed", () 
   );
 });
 
+test("the delay other texts are a second group after the delay fields", () => {
+  const delayed = {
+    ...delivery,
+    delay_minutes: 30,
+    delay_reason: "other",
+    delay_location: "huwwara",
+  };
+  assert.deepEqual(
+    canonicalValues("transporter_olive_outgoing", delayed).slice(5),
+    ["30", "other", "huwwara"],
+  );
+  assert.deepEqual(
+    canonicalValues("transporter_olive_outgoing", {
+      ...delayed,
+      delay_reason_other: "flat tyre",
+    }).slice(5),
+    ["30", "other", "huwwara", "flat tyre", ""],
+  );
+  assert.deepEqual(
+    canonicalValues("transporter_oil_outgoing", {
+      delay_location_other: "Beit Iba",
+    }).slice(HASH_FIELDS.transporter_oil_outgoing.length),
+    ["", "Beit Iba"],
+  );
+});
+
+test("farm coordinates and other texts are hashed only when set", () => {
+  const plain = canonicalValues("farm", farmRow);
+  assert.equal(plain.length, HASH_FIELDS.farm.length);
+  assert.equal(
+    computeRecordHash("farm", { ...farmRow, olive_type_other: " " }),
+    computeRecordHash("farm", farmRow),
+  );
+
+  const placed = canonicalValues("farm", {
+    ...farmRow,
+    latitude: 32.221,
+    longitude: 35.254,
+  });
+  assert.deepEqual(placed.slice(HASH_FIELDS.farm.length), [
+    "32.221",
+    "35.254",
+    "",
+    "",
+    "",
+    "",
+  ]);
+  assert.notEqual(
+    computeRecordHash("farm", {
+      ...farmRow,
+      latitude: 32.221,
+      longitude: 35.254,
+    }),
+    computeRecordHash("farm", {
+      ...farmRow,
+      latitude: 32.222,
+      longitude: 35.254,
+    }),
+  );
+  assert.notEqual(
+    computeRecordHash("farm", {
+      ...farmRow,
+      harvesting_method_other: "ladders",
+    }),
+    computeRecordHash("farm", farmRow),
+  );
+});
+
+test("the mill listing hashes the packaging type and other texts only when set", () => {
+  const listing = {
+    pressing_date: "2026-11-02",
+    extraction_method: "other",
+    output_quantity: "200",
+    oil_quality: "extra_virgin",
+    packaging_details: "drums",
+    qr_code_reference: "QR-1",
+  };
+  assert.equal(
+    canonicalValues("mill_oil", listing).length,
+    HASH_FIELDS.mill_oil.length,
+  );
+  assert.deepEqual(
+    canonicalValues("mill_oil", {
+      ...listing,
+      packaging_type: "tin_16l",
+      extraction_method_other: "decanter",
+    }).slice(HASH_FIELDS.mill_oil.length),
+    ["tin_16l", "", "decanter"],
+  );
+});
+
 test("delay fields are hashed after the delivery fields when any is set", () => {
   assert.deepEqual(
     canonicalValues("transporter_oil_outgoing", {

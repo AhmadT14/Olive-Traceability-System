@@ -136,8 +136,22 @@ export const HASH_FIELDS = {
 };
 
 const DELAY_FIELDS = ["delay_minutes", "delay_reason", "delay_location"];
+const DELAY_OTHER_FIELDS = ["delay_reason_other", "delay_location_other"];
 
 export const OPTIONAL_HASH_FIELDS = {
-  transporter_olive_outgoing: DELAY_FIELDS,
-  transporter_oil_outgoing: DELAY_FIELDS,
+  farm: [
+    [
+      "latitude",
+      "longitude",
+      "olive_type_other",
+      "cultivation_method_other",
+      "irrigation_method_other",
+      "harvesting_method_other",
+    ],
+  ],
+  mill_oil: [
+    ["packaging_type", "packaging_type_other", "extraction_method_other"],
+  ],
+  transporter_olive_outgoing: [DELAY_FIELDS, DELAY_OTHER_FIELDS],
+  transporter_oil_outgoing: [DELAY_FIELDS, DELAY_OTHER_FIELDS],
 };

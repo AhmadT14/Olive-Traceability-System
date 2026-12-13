@@ -51,10 +51,10 @@ export function canonicalValues(stageKey, record) {
     throw new Error(`hashing: no field list defined for stage "${stageKey}"`);
   }
   const values = fields.map((field) => normalizeValue(field, record[field]));
-  const optional = (OPTIONAL_HASH_FIELDS[stageKey] ?? []).map((field) =>
-    normalizeValue(field, record[field]),
-  );
-  if (optional.some((value) => value !== "")) values.push(...optional);
+  for (const group of OPTIONAL_HASH_FIELDS[stageKey] ?? []) {
+    const optional = group.map((field) => normalizeValue(field, record[field]));
+    if (optional.some((value) => value !== "")) values.push(...optional);
+  }
   const attachments = canonicalAttachments(record.attachments);
   return attachments.length === 0 ? values : [...values, attachments];
 }
