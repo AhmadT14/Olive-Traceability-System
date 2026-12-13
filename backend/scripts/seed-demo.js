@@ -67,6 +67,20 @@ function expect(label, response, status) {
   return response.body;
 }
 
+const ALREADY_SAVED = new Set([
+  "BATCH_ALREADY_RECORDED",
+  "RECORD_ALREADY_RECORDED",
+  "RESERVATION_ALREADY_RECORDED",
+]);
+
+function expectSaved(label, response, status) {
+  if (response.status === 409 && ALREADY_SAVED.has(response.body?.code)) {
+    console.log(`${label}: already saved by the backend.`);
+    return response.body;
+  }
+  return expect(label, response, status);
+}
+
 async function waitForBackend() {
   for (let attempt = 1; attempt <= 120; attempt += 1) {
     const health = await api("GET", "/health").catch(() => null);
@@ -201,7 +215,7 @@ async function record(label, name, preparePath, rawBody, savePath) {
     targetAddress: _target,
     ...details
   } = body;
-  expect(
+  expectSaved(
     `${label} (save)`,
     await call(name, "POST", savePath, {
       txHash,
@@ -232,7 +246,7 @@ async function reservation(batchId, action, name = "TRANSPORTER") {
     name,
     `/transporter-jobs/${jobId}/prepare-${action}`,
   );
-  expect(
+  expectSaved(
     `${batchId} ${action} (save)`,
     await call(
       name,
