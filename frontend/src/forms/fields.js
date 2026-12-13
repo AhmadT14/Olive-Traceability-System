@@ -43,15 +43,13 @@ const category = (name, other) => [
   ...(other ? [field(other, "text", { otherOf: name, max: 255 })] : []),
 ];
 
-// The farm's exact place (API.md farm fields): the governorate in
-// `location`, the town or village in `location_name`, and the map point in
-// `latitude` and `longitude`, filled by the map and not shown as inputs.
+// The farm's place (API.md farm fields): free text in `location`, and the map
+// point in `latitude` and `longitude`, filled by the map and not shown as
+// inputs.
 const FARM_PLACE = [
-  ...category("location"),
-  field("location_name", "place", {
+  field("location", "location", {
     max: 255,
     coords: ["latitude", "longitude"],
-    area: "location",
   }),
   field("latitude", "coordinate", { hidden: true }),
   field("longitude", "coordinate", { hidden: true }),
@@ -199,7 +197,6 @@ const OPTIONAL = new Set([
   "delay_minutes",
   "delay_reason",
   "delay_location",
-  "location_name",
   "latitude",
   "longitude",
   "packaging_type",

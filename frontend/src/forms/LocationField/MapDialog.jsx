@@ -41,12 +41,11 @@ function Follow({ point }) {
 }
 
 // The map in a dialog. Click a point or search a place; onDone gets
-// { name, point, areas }. Inside a portal, so it has no <form>: Enter in the search box
-// would otherwise submit the record form around it.
+// { name, point }. Inside a portal, so it has no <form>: Enter in the search
+// box would otherwise submit the record form around it.
 export default function MapDialog({ start, onClose, onDone }) {
   const [point, setPoint] = useState(start.point);
   const [name, setName] = useState(start.name);
-  const [areas, setAreas] = useState([]);
   const [shown, setShown] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -60,7 +59,6 @@ export default function MapDialog({ start, onClose, onDone }) {
     setProblem("");
     if (known) {
       setName(known.name);
-      setAreas(known.areas || []);
       return;
     }
     setBusy(true);
@@ -68,12 +66,10 @@ export default function MapDialog({ start, onClose, onDone }) {
       const place = await reverseGeocode(next.lat, next.lng);
       if (ask !== latest.current) return;
       setName(place ? place.name : "");
-      setAreas(place ? place.areas : []);
       if (!place) setProblem(t("location.noName"));
     } catch {
       if (ask !== latest.current) return;
       setName("");
-      setAreas([]);
       setProblem(t("location.noNameService"));
     } finally {
       if (ask === latest.current) setBusy(false);
@@ -201,7 +197,7 @@ export default function MapDialog({ start, onClose, onDone }) {
         </Button>
         <Button
           disabled={!point || busy}
-          onClick={() => onDone({ name, point, areas })}
+          onClick={() => onDone({ name, point })}
         >
           {t("location.usePlace")}
         </Button>

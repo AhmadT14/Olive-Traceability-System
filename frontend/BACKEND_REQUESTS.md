@@ -4,6 +4,7 @@ What the frontend still needs from the backend, sorted by priority.
 Last updated: 2026-12-13.
 
 Priority:
+
 - **High**: blocks a frontend phase. Nothing is blocked right now.
 - **Medium**: needed for a planned feature; the frontend works around it until then.
 - **Low**: a fix or a nice-to-have; nothing breaks without it.
@@ -15,6 +16,7 @@ See also [BUSINESS_DETAILS.md](BUSINESS_DETAILS.md): every profile field with
 what to write in it, in English and Arabic.
 
 Who owns what:
+
 - **Database and API:** records, batch and job lists, profiles, statistics.
 - **Smart contract and chain:** the contract and events, plus everything
   about the wallet, MetaMask, JWT, login and signup (participant
@@ -22,30 +24,10 @@ Who owns what:
 
 ## Database and API
 
-### High: farm `location` back to free text, no list
-
-- **Now (a03710c, 20d3684):** the farm record's `location` must be a
-  governorate code from `/categories`, and the town goes in a separate
-  `location_name`. The frontend has to show a governorate dropdown for it.
-- **Ask (decided by the user, 2026-12-12):** `location` in the farm record
-  is free text again (trimmed, 1 to 255 characters), like the profile's
-  `location`: the backend saves exactly what is sent and does not check it
-  against a list or change it. Take `location` out of `/categories` and
-  drop `location_name`. Keep `latitude` and `longitude` as they are (two
-  numbers, together or not at all).
-- **Frontend:** then the farm form has one place field (typed, or picked on
-  the map or from the device) sent in `location`, and the point in
-  `latitude` and `longitude`. Until then it keeps the governorate dropdown,
-  because the backend refuses anything else.
-- **Needed by:** the demo; it also removes the wrong governorate guess near
-  borders.
-
 ### High: hash the farm place and the "other" texts
 
-- **Now (20d3684):** `latitude`, `longitude` (and `location_name` while it
-  exists), every
-  `*_other` text and `packaging_type` are saved with the record but are not
-  part of the record hash, so `/verify` does not cover them. A change in the
+- **Now (5de5a3a):** `latitude`, `longitude`, every `*_other` text and
+  `packaging_type` are saved with the record but are not part of the record hash, so `/verify` does not cover them. A change in the
   database to the farm's place or to an "other" olive variety would still
   show as Verified on /trace.
 - **Ask:** add them to the hashing, only when set (like the delay fields),
@@ -69,50 +51,37 @@ Who owns what:
 - **Frontend:** nothing to change.
 - **Needed by:** the demo.
 
-### High: count public lookups and check the CAPTCHA (hCaptcha)
+### High: no CAPTCHA for signed-in users
 
-- **Now:** /trace asks for an hCaptcha after more than 3 batch lookups within
-  a minute, but only in the browser (`features/consumer/Trace/traceLimit.js`).
-  A script that calls the API directly is not stopped: every lookup reads
-  the chain, the database and checks every record hash.
-- **Ask:**
-  - Count the public lookup requests per IP in Redis (`GET
-    /batches/:id/chain`, `/history`, `/verify`, `POST /batches/verify`,
-    `GET /participants/:address/profile`): more than 3 batch lookups within
-    60 seconds needs a CAPTCHA.
-  - Without a valid token, answer 429 with a new `code` (for example
-    `CAPTCHA_REQUIRED`) at once, before any chain or database work.
-  - Take the token in a request header (name your choice, for example
-    `X-Captcha-Token`) and check it once with hCaptcha's `siteverify`
-    (secret key on the server only); a valid token lets that IP through for
-    the next minute.
-  - The site key goes to the frontend as `VITE_HCAPTCHA_SITE_KEY`; the test
-    pair (site key `10000000-ffff-ffff-ffff-000000000001`, secret
-    `0x0000000000000000000000000000000000000000`) works on localhost.
-  - Document the header, the code and the limit in API.md.
-- **Frontend:** today it counts in the browser and shows the check. Then it
-  shows the check when the API answers `CAPTCHA_REQUIRED` and sends the token
-  in the header.
-- **Needed by:** the site going public.
+- **Now (5de5a3a):** the CAPTCHA check on `/batches/:id/chain`, `/history`,
+  `/verify`, `POST /batches/verify` and `/participants/:address/profile`
+  counts everyone, signed in or not. The app uses the same routes after
+  sign-in: the admin's Batches page checks every batch in one `POST
+/batches/verify`, and facility names come from the profile route. Once
+  `HCAPTCHA_SECRET` is set, the admin gets the check about once a minute, and
+  a transporter or facility gets it while working.
+- **Ask:** skip the CAPTCHA (not the general rate limit) when the request
+  has a valid Bearer token.
+- **Frontend:** shows the check on any page today, so nothing is blocked. It
+  will send the token on these routes once the backend skips the check for it.
+- **Needed by:** the day `HCAPTCHA_SECRET` is set.
 
 ### High: limit floods before the backend (DDoS)
 
-- **Now:** nothing limits how many requests reach the backend; nginx passes
-  every one, and each public lookup is heavy (chain reads, database,
-  hashing).
+- **Done (5de5a3a):** a general limit of 300 requests a minute per IP on
+  every route, with 429 and `Retry-After`, and the CAPTCHA on public lookups.
+- **Now:** nginx still passes every request to the backend, and each public
+  lookup is heavy (chain reads, database, hashing).
 - **Ask (suggestions, the backend team picks):**
   - **nginx:** `limit_req_zone` per IP on `/api/` (for example 10 requests a
     second with a small burst), a stricter zone on the public lookup routes,
     `limit_conn` per IP, and short `client_body_timeout` and
     `client_header_timeout` so slow clients cannot hold connections.
-  - **Rate limits in the app for every route,** not only sign-in: the
-    existing Redis limiter on all public routes, with 429 and a
-    `Retry-After` header.
   - **Cache the heavy answers:** `/verify` and `/history` of a batch change
     only when a new event is saved, so keep them in Redis until then; a
     flood on one batch then costs one computation.
   - **Limits on work per request:** a maximum list size for `POST
-    /batches/verify`, timeouts on chain calls, and a cap on paged `limit`.
+/batches/verify`, timeouts on chain calls, and a cap on paged `limit`.
   - **In front of the server when it goes public:** a service such as
     Cloudflare (free plan) that absorbs floods before they reach nginx, and
     only Cloudflare's addresses allowed to reach the server.
@@ -232,7 +201,7 @@ Database and API:
   - completed jobs: `GET /transporter-jobs?mine=true&status=completed`
   - `quantity` and `olive_type` in `GET /me/batches/created`
   - `GET /me/batches/received` (shape `{ batchId, txHash, receivedAt,
-    quantityReceived }`, not the proposed `receivedBlock`)
+quantityReceived }`, not the proposed `receivedBlock`)
   - `GET /admin/stats/batches`
   - `outgoingDetails` for farm, exporter and importer listings
   - CORS (`CORS_ORIGIN`)

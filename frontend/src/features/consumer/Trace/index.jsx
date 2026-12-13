@@ -1,8 +1,12 @@
-import { lazy, Suspense } from "react";
 import { Box, Typography, useMediaQuery } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
-import { getBatchChain, getBatchHistory, verifyBatch } from "../../../api";
+import {
+  getBatchChain,
+  getBatchHistory,
+  readableError,
+  verifyBatch,
+} from "../../../api";
 import Button from "../../../components/Button";
 import Card from "../../../components/Card";
 import QuantityWarnings from "../../../components/QuantityWarnings";
@@ -19,10 +23,6 @@ import IntegrityCard from "../IntegrityCard";
 import Journey from "../Journey";
 import WideJourney from "../WideJourney";
 import { normalizeBatchId } from "../../../utils/batchId";
-import { useTraceGate } from "./traceLimit";
-
-// hCaptcha loads only when the check is shown.
-const CaptchaCheck = lazy(() => import("./CaptchaCheck"));
 
 const NARROW = {
   width: "100%",
@@ -68,6 +68,12 @@ function Summary({ batch }) {
     </section>
   );
 }
+
+// Says so when the robot check was closed; anything else is one sentence.
+const problemText = (t, error) => {
+  const { key, message } = readableError(error);
+  return key.startsWith("captcha") ? message : t("trace.error");
+};
 
 function Problem({ title, text, onRetry }) {
   const { t } = useTranslation();
@@ -142,7 +148,10 @@ function TraceView({ batchId }) {
         <Loading text={t("trace.loadingStep")} />
       )}
       {history.error && !history.data && (
-        <Problem text={t("trace.error")} onRetry={history.reload} />
+        <Problem
+          text={problemText(t, history.error)}
+          onRetry={history.reload}
+        />
       )}
     </>
   );
@@ -178,7 +187,7 @@ function TraceView({ batchId }) {
           />
         )}
         {chain.error && !notFound && (
-          <Problem text={t("trace.error")} onRetry={chain.reload} />
+          <Problem text={problemText(t, chain.error)} onRetry={chain.reload} />
         )}
 
         {batch && wide && (
@@ -232,21 +241,7 @@ function TraceView({ batchId }) {
   );
 }
 
-// Public page a QR code opens. No wallet and no login. After more than 3
-// lookups within a minute it asks for a CAPTCHA before it loads the batch.
+// Public page a QR code opens. No wallet and no login.
 export default function Trace() {
-  const { t } = useTranslation();
-  const batchId = normalizeBatchId(useParams().batchId);
-  const gate = useTraceGate(batchId);
-  if (!gate.needed) return <TraceView batchId={batchId} />;
-  return (
-    <>
-      <PublicHeader />
-      <Box component="main" sx={{ ...NARROW, pt: 3.5, pb: 6 }}>
-        <Suspense fallback={<Loading text={t("trace.captcha.loading")} />}>
-          <CaptchaCheck onPass={gate.pass} />
-        </Suspense>
-      </Box>
-    </>
-  );
+  return <TraceView batchId={normalizeBatchId(useParams().batchId)} />;
 }

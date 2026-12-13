@@ -64,7 +64,7 @@ export default function FormField({
     sx: field.wide ? { gridColumn: "1 / -1" } : undefined,
     ...rest,
   };
-  if (field.type === "location" || field.type === "place") {
+  if (field.type === "location") {
     return <LocationField {...common} field={field} control={control} />;
   }
   if (field.type === "category" || field.type === "choices") {

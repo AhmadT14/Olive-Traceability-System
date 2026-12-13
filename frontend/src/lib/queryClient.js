@@ -2,9 +2,11 @@ import { QueryClient } from "@tanstack/react-query";
 import { onParticipantChange } from "../api";
 
 // A 4xx answer stays the same on a second try; a lost connection or a server
-// error gets one more.
+// error gets one more. Without hCaptcha a second try would only show the
+// robot check again.
 function retry(count, error) {
   const status = error && error.status;
+  if (error && error.code === "CAPTCHA_UNAVAILABLE") return false;
   return count < 1 && !(status >= 400 && status < 500);
 }
 
