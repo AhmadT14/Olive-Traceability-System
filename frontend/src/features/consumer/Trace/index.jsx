@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Box, Typography, useMediaQuery } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
@@ -18,6 +19,10 @@ import IntegrityCard from "../IntegrityCard";
 import Journey from "../Journey";
 import WideJourney from "../WideJourney";
 import { normalizeBatchId } from "../../../utils/batchId";
+import { useTraceGate } from "./traceLimit";
+
+// hCaptcha loads only when the check is shown.
+const CaptchaCheck = lazy(() => import("./CaptchaCheck"));
 
 const NARROW = {
   width: "100%",
@@ -85,13 +90,11 @@ function Problem({ title, text, onRetry }) {
   );
 }
 
-// Public page a QR code opens. No wallet and no login. Phones and tablets get
-// one column with the stages under each other; from 900px the stages are in a
-// row.
-export default function Trace() {
+// The batch itself. Phones and tablets get one column with the stages under
+// each other; from 900px the stages are in a row.
+function TraceView({ batchId }) {
   const { t } = useTranslation();
   const texts = useTexts();
-  const batchId = normalizeBatchId(useParams().batchId);
   const chain = useLoad(["batch", batchId, "chain"], () =>
     getBatchChain(batchId),
   );
@@ -224,6 +227,25 @@ export default function Trace() {
             {another}
           </Box>
         )}
+      </Box>
+    </>
+  );
+}
+
+// Public page a QR code opens. No wallet and no login. After more than 3
+// lookups within a minute it asks for a CAPTCHA before it loads the batch.
+export default function Trace() {
+  const { t } = useTranslation();
+  const batchId = normalizeBatchId(useParams().batchId);
+  const gate = useTraceGate(batchId);
+  if (!gate.needed) return <TraceView batchId={batchId} />;
+  return (
+    <>
+      <PublicHeader />
+      <Box component="main" sx={{ ...NARROW, pt: 3.5, pb: 6 }}>
+        <Suspense fallback={<Loading text={t("trace.captcha.loading")} />}>
+          <CaptchaCheck onPass={gate.pass} />
+        </Suspense>
       </Box>
     </>
   );
