@@ -31,6 +31,7 @@ import { allowOrigins } from "./api/cors.js";
 import { recordRequestMetrics } from "./api/requestMetrics.js";
 import { authRateLimit, requestId } from "./api/security.js";
 import { apiRateLimit, LOOKUP_ROUTES, lookupCaptcha } from "./api/limits.js";
+import { hasParticipantSession } from "./auth/middleware.js";
 
 // Builds the Express app with its middleware, rate limits and routes.
 export function createApp({ redis = null } = {}) {
@@ -51,6 +52,7 @@ export function createApp({ redis = null } = {}) {
       client: redis,
       secret: config.HCAPTCHA_SECRET,
       freeLookups: config.CAPTCHA_FREE_LOOKUPS,
+      skip: hasParticipantSession,
     });
     for (const [method, path] of LOOKUP_ROUTES) app[method](path, captcha);
   }

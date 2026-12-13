@@ -135,6 +135,31 @@ test("the fourth batch is refused with CAPTCHA_REQUIRED before the route runs", 
   assert.equal((await get("/batches/NAB-2026-AAAA/history")).status, 200);
 });
 
+test("a request the skip check accepts needs no CAPTCHA and is not counted", async () => {
+  const { client } = await withCaptcha({
+    skip: async (req) => req.get("authorization") === "Bearer member",
+  });
+  const member = { authorization: "Bearer member" };
+  for (const id of ["NAB-2026-AAAA", "NAB-2026-BBBB", "NAB-2026-CCCC"]) {
+    assert.equal((await get(`/batches/${id}/chain`, member)).status, 200);
+  }
+  assert.equal((await get("/batches/NAB-2026-DDDD/chain", member)).status, 200);
+  assert.equal(client.sets.size, 0);
+
+  for (const id of ["NAB-2026-EEEE", "NAB-2026-FFFF", "NAB-2026-GGGG"]) {
+    assert.equal((await get(`/batches/${id}/chain`)).status, 200);
+  }
+  assert.equal(
+    (
+      await get("/batches/NAB-2026-HHHH/chain", {
+        authorization: "Bearer stranger",
+      })
+    ).status,
+    429,
+  );
+  assert.equal(reached, 7);
+});
+
 test("a list verify counts each batch in it", async () => {
   await withCaptcha();
   assert.equal(

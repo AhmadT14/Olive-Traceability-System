@@ -11,7 +11,8 @@ const reader = stubReader();
 const participants = stubModule("services/participant.service.js", [
   "readRoles",
 ]);
-const { requireAuth } = await import("../../src/auth/middleware.js");
+const { hasParticipantSession, requireAuth } =
+  await import("../../src/auth/middleware.js");
 const { logout, refreshSession, signOutWallet } =
   await import("../../src/services/auth.service.js");
 
@@ -158,6 +159,47 @@ test("an admin sign-out ends every current session of the wallet only", async ()
     (await callAuth(tokenFor(OTHER, { now: past + 10 }))).status,
     200,
   );
+});
+
+test("a refreshed token carries the admin flag only for a registry admin", async () => {
+  const admin = await refreshSession({
+    address: ADMIN,
+    authTime: Math.floor(Date.now() / 1000),
+    sessionId: "admin-session",
+  });
+  const member = await refreshSession({
+    address: USER,
+    authTime: Math.floor(Date.now() / 1000),
+    sessionId: "member-session",
+  });
+  assert.equal(jwt.decode(admin.token).admin, true);
+  assert.equal(jwt.decode(member.token).admin, undefined);
+});
+
+test("a participant session is a live token with a role or the admin flag", async () => {
+  const headers = (token) => ({
+    headers: { authorization: `Bearer ${token}` },
+  });
+  const sign = (claims) => signToken(claims, config.JWT_SECRET);
+
+  assert.equal(await hasParticipantSession(headers(tokenFor(USER))), true);
+  assert.equal(
+    await hasParticipantSession(
+      headers(sign({ address: ADMIN, roles: [], admin: true })),
+    ),
+    true,
+  );
+  assert.equal(
+    await hasParticipantSession(headers(sign({ address: OTHER, roles: [] }))),
+    false,
+  );
+  assert.equal(await hasParticipantSession({ headers: {} }), false);
+  assert.equal(await hasParticipantSession(headers("not-a-token")), false);
+
+  const token = tokenFor(USER);
+  const { user } = await callAuth(token);
+  await logout(user);
+  assert.equal(await hasParticipantSession(headers(token)), false);
 });
 
 test("only a registry admin can sign a wallet out", async () => {

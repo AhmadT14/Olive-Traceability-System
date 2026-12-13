@@ -112,7 +112,8 @@ async function readChainAccess(address) {
 
 // Signs a token and returns the session the API reports.
 function issueSession(address, { roles, isAdmin }, authTime, sessionId) {
-  const token = signToken({ address, roles }, config.JWT_SECRET, {
+  const claims = { address, roles, ...(isAdmin && { admin: true }) };
+  const token = signToken(claims, config.JWT_SECRET, {
     authTime,
     sessionId,
   });

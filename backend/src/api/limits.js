@@ -78,6 +78,7 @@ export function lookupCaptcha({
   freeLookups = 3,
   windowMs = MINUTE_MS,
   verify = verifyHcaptcha,
+  skip = async () => false,
 }) {
   const seconds = Math.ceil(windowMs / 1000);
 
@@ -99,6 +100,7 @@ export function lookupCaptcha({
     const seenKey = `captcha:seen:${ip}`;
     const requiredKey = `captcha:required:${ip}`;
 
+    if (await skip(req)) return null;
     if (await client.exists(passKey)) return null;
 
     const ids = batchIdsOf(req);
