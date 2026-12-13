@@ -89,7 +89,7 @@ export default function AppShell() {
         >
           {t("app.menu")}
         </Button>
-        <Brand to={ROLE_HOME[role]} size={15} />
+        <Brand to={ROLE_HOME[role]} height={44} />
         <ThemeToggle />
       </Box>
       <Drawer

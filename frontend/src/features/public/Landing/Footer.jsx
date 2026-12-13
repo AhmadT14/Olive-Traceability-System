@@ -41,7 +41,7 @@ export default function Footer() {
         }}
       >
         <div>
-          <Brand to={null} size={16} />
+          <Brand to={null} />
           <Box sx={{ mt: 1 }}>{t("about.footer.project")}</Box>
           <Box sx={{ mt: 1, fontSize: 13 }}>
             <MuiLink href={PHOTO} {...outside}>

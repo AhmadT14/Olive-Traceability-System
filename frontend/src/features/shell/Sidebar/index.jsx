@@ -112,7 +112,7 @@ export default function Sidebar() {
           pb: 1.5,
         }}
       >
-        <Brand to={ROLE_HOME[role]} size={16} />
+        <Brand to={ROLE_HOME[role]} />
         {/* On narrow screens it is in the bar at the top of the page. */}
         <Box sx={{ display: { xs: "none", md: "block" } }}>
           <ThemeToggle />

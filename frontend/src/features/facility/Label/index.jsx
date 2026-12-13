@@ -30,7 +30,7 @@ function OneLabel({ batchId }) {
         breakInside: "avoid",
       }}
     >
-      <Brand to={null} size={16} ink />
+      <Brand to={null} height={64} ink />
       <QRCodeSVG
         value={url}
         size={220}
