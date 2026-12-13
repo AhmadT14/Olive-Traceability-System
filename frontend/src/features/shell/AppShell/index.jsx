@@ -67,10 +67,15 @@ export default function AppShell() {
       <Box
         component="header"
         sx={{
-          display: { xs: "flex", md: "none" },
+          // Equal sides, so the logo is in the middle whatever the widths of the
+          // two buttons.
+          display: { xs: "grid", md: "none" },
+          gridTemplateColumns:
+            "minmax(max-content, 1fr) auto minmax(max-content, 1fr)",
           alignItems: "center",
-          justifyContent: "space-between",
           gap: 1,
+          "& > :first-of-type": { justifySelf: "start" },
+          "& > :last-child": { justifySelf: "end" },
           position: "sticky",
           top: 0,
           zIndex: "appBar",
