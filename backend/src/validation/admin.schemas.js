@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { profileSchema } from "./participant.schemas.js";
+import { registrationProfileSchema } from "./participant.schemas.js";
 import {
   attachmentSchema,
   txHashSchema,
@@ -26,7 +26,7 @@ export const confirmRoleChangeSchema = z.discriminatedUnion("action", [
   z.object({
     ...roleChangeIdentity,
     action: z.literal("register"),
-    profile: profileSchema,
+    profile: registrationProfileSchema,
   }),
   z.object({
     ...roleChangeIdentity,

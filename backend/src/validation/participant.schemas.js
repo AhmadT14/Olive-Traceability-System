@@ -85,6 +85,13 @@ export const profileSchema = profileFields
   })
   .superRefine(coordinatesTogether);
 
+export const registrationProfileSchema = profileFields
+  .extend({
+    latitude: latitudeSchema.nullable().optional(),
+    longitude: longitudeSchema.nullable().optional(),
+  })
+  .superRefine(coordinatesTogether);
+
 const availabilityValues = ["available", "unavailable"];
 
 export const updateAvailabilitySchema = z.object({

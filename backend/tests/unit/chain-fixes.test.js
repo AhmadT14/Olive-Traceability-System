@@ -198,11 +198,19 @@ test("signup and registration take a map point, both coordinates or none", () =>
       parse({ ...base, latitude: 91, longitude: 35 }).success,
       false,
     );
-    assert.equal(
-      parse({ ...base, latitude: null, longitude: null }).success,
-      false,
-    );
   }
+  assert.equal(
+    application({ ...base, latitude: null, longitude: null }).success,
+    false,
+  );
+  const cleared = registration({ ...base, latitude: null, longitude: null });
+  assert.equal(cleared.success, true);
+  assert.equal(cleared.data.profile.latitude, null);
+  assert.equal(registration({ ...base, latitude: null }).success, false);
+  assert.equal(
+    registration({ ...base, latitude: null, longitude: 35.2959 }).success,
+    false,
+  );
 });
 
 test("profile editing still clears the map point with null", () => {
@@ -226,6 +234,14 @@ test("buildRoleProfile saves a sent map point and keeps the stored one otherwise
   });
   assert.equal("latitude" in unplaced.updates, false);
   assert.equal("longitude" in unplaced.updates, false);
+
+  const removed = buildRoleProfile(MILL, "MILL", {
+    name: "Al-Salam Olive Mill",
+    latitude: null,
+    longitude: null,
+  });
+  assert.equal(removed.updates.latitude, null);
+  assert.equal(removed.updates.longitude, null);
 });
 
 test("buildRoleProfile rejects invalid details with 422", () => {

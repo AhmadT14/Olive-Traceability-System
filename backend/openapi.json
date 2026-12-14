@@ -9907,14 +9907,28 @@
                             ]
                           },
                           "latitude": {
-                            "type": "number",
-                            "minimum": -90,
-                            "maximum": 90
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": -90,
+                                "maximum": 90
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "longitude": {
-                            "type": "number",
-                            "minimum": -180,
-                            "maximum": 180
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": -180,
+                                "maximum": 180
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [

@@ -83,7 +83,10 @@ services:
       retries: 15
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        VITE_HCAPTCHA_SITE_KEY: ${VITE_HCAPTCHA_SITE_KEY:-10000000-ffff-ffff-ffff-000000000001}
     ports:
       - "5173:80"
     depends_on:

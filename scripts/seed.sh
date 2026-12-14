@@ -38,4 +38,16 @@ register EXPORTER "$EXPORTER_ADDR"
 register IMPORTER "$IMPORTER_ADDR"
 register RETAILER "$RETAILER_ADDR"
 
+ADMIN_ADDR=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+FRESH_NONCE_LIMIT=1000000
+target=$(( $(date +%s) / 60 ))
+for addr in "$ADMIN_ADDR" "$FARMER_ADDR" "$MILL_ADDR" "$TRANSPORTER_ADDR" \
+  "$STORAGE_ADDR" "$EXPORTER_ADDR" "$IMPORTER_ADDR" "$RETAILER_ADDR"; do
+  nonce="$(cast nonce "$addr" --rpc-url "$RPC")"
+  if [ "$nonce" -lt "$FRESH_NONCE_LIMIT" ]; then
+    cast rpc anvil_setNonce "$addr" "$(printf '0x%x' "$target")" --rpc-url "$RPC" > /dev/null
+    echo "Raised the nonce of $addr from $nonce to $target."
+  fi
+done
+
 echo "Seed done."
