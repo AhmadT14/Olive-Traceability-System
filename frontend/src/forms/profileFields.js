@@ -171,8 +171,8 @@ export function profileValues(profile) {
 
 // What the API takes, from a form's values.
 // The map point goes as two numbers, or not at all. `clearPoint`: send both as
-// null when there is no point, to remove a stored one (only PATCH /me/profile
-// takes null).
+// null when there is no point, to remove a stored one (Settings and the admin's
+// registration; an application takes no null).
 export function buildProfile(values, roles, { clearPoint = false } = {}) {
   const picked = (f) =>
     !f.otherOf || [values[f.otherOf]].flat().includes("other");

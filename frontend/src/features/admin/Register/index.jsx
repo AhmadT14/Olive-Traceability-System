@@ -84,8 +84,11 @@ function RegisterForm({ flow, firstWallet, onDone }) {
     // One payload for prepare and confirm.
     // The licence certificate is optional here; when given, it goes to
     // prepare and, the same, in the confirm profile (API.md).
+    // A stored map point is kept unless null is sent, so null goes only when the
+    // form showed one and the admin removed it.
+    const hadPoint = Boolean(known) && typeof known.latitude === "number";
     const profile = {
-      ...buildProfile(data, [role]),
+      ...buildProfile(data, [role], { clearPoint: hadPoint }),
       ...(licence && { licenseCertificate: licence }),
     };
     onDone(profile.name);

@@ -8,6 +8,10 @@ COPY . .
 ENV VITE_API_URL=/api
 ENV VITE_CHAIN_ID=31337
 ENV VITE_USE_MOCKS=false
+# The public hCaptcha site key, passed by docker-compose.yml. Without it the app
+# uses hCaptcha's test key.
+ARG VITE_HCAPTCHA_SITE_KEY=
+ENV VITE_HCAPTCHA_SITE_KEY=$VITE_HCAPTCHA_SITE_KEY
 RUN npm run build
 
 FROM nginx:1.27-alpine

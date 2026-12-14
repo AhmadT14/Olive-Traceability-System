@@ -1,7 +1,7 @@
 # Requests from the frontend
 
 What the frontend still needs from the backend, sorted by priority.
-Last updated: 2026-12-13, checked against the backend code on main (639b3fe)
+Last updated: 2026-12-14, checked against the backend code on main (9499344)
 and tried on a rebuilt backend with an empty database.
 
 Priority:
@@ -26,18 +26,6 @@ Who owns what:
 
 ## Database and API
 
-### Low: remove a stored map point while registering
-
-- **Now:** `confirm-role-change` takes the map point but no `null`, and keeps
-  the stored point when none is sent. An admin who registers a known wallet
-  for a second role, changes its location and removes the point saves the new
-  place name next to the old point.
-- **Ask:** accept `null` for both coordinates there, like `PATCH /me/profile`.
-- **Frontend:** the form starts from the stored point; it will send `null`
-  once the route takes it. Until then the owner can remove the point in
-  Settings.
-- **Needed by:** nothing blocked.
-
 ### Low (optional): more statistics
 
 - **Now:** the frontend computes the charts on the client from
@@ -49,30 +37,14 @@ Who owns what:
 
 ## Smart contract and chain
 
-### Medium: MetaMask transactions hang after `docker compose down -v`
-
-- **Now:** a wipe starts every Anvil account at nonce 0 again, but MetaMask
-  remembers its last number. The next transaction goes out with a nonce the
-  chain has not reached (seen 2026-12-13: sent 83, the chain was at 25), so it
-  waits in Anvil's queue and the page stays on "Mining". MetaMask's "Delete
-  activity and nonce data" did not help. It happens to everyone who signs with
-  the seeded accounts after a wipe.
-- **Ask:** after a fresh deploy (not when the deploy is skipped), raise the
-  nonce of the dev accounts with `anvil_setNonce`, for example at the end of
-  `scripts/seed.sh`. MetaMask then takes the chain's number, because it is the
-  higher one. The number has to grow with every wipe, such as the minutes since
-  1970 (`$(date +%s) / 60`); a fixed one only works once.
-- **Frontend:** nothing to change. Until then a local script does the same by
-  hand after each wipe.
-- **Needed by:** the demo, if the data is wiped again before it.
-
 ### Medium: review BUSINESS_DETAILS.md (both owners)
 
 - **Now:** [BUSINESS_DETAILS.md](BUSINESS_DETAILS.md) lists every profile
   field (shared and per role) with its label and what to write in it, in
-  English and Arabic, written by the frontend. `backend/BACKEND_PLAN.md` said
-  the database side was reviewed and sent, and the item is gone from it now,
-  but no review from either owner has reached the frontend.
+  English and Arabic, written by the frontend. The database
+  owner's review was sent on 2026-12-14 (noted in the history of
+  `backend/BACKEND_PLAN.md`) but has not reached the frontend yet; there is
+  nothing from the chain owner.
 - **Ask:** both owners read it, the database and API owner and the chain owner
   (signup and participant registration fill these fields), and send their
   corrections where a description differs from what the backend expects, or
@@ -90,11 +62,10 @@ CAPTCHA.
   `/api/` (burst 60), 5 a second on the public lookups (burst 30), 40 open
   requests at once, and slow clients are closed after 10 seconds. Over a limit
   the answer is 429 `TOO_MANY_REQUESTS`, like the backend's own.
-- **Before going public: real hCaptcha keys, not started.** The site key is read
-  when the site is built (`VITE_HCAPTCHA_SITE_KEY`), so `frontend/Dockerfile`
-  needs it as a build argument (ours) and `docker-compose.yml` has to pass it
-  (the backend team's file). The secret goes only to the backend as
-  `HCAPTCHA_SECRET`. Without this the site uses hCaptcha's public test key.
+- **Before going public: real hCaptcha keys.** The wiring is done: set
+  `VITE_HCAPTCHA_SITE_KEY` (read when the frontend image is built) and
+  `HCAPTCHA_SECRET` (backend only) in `.env`. What is missing is the keys of
+  the real domain; until then the site uses hCaptcha's public test key.
 - **Before going public, whole team:** a service such as Cloudflare in front
   of the server, with only its addresses allowed through, and an alert on
   spikes of 429 (the backend's `http_requests_total` metric already counts
@@ -105,6 +76,17 @@ CAPTCHA.
 ## Done
 
 Closed and already used by the frontend.
+
+Merged from main on 2026-12-14 (9499344), tried on the real backend the same
+day:
+
+- MetaMask no longer hangs after `docker compose down -v`: `scripts/seed.sh`
+  raises the nonce of the admin and the seven role accounts above anything
+  MetaMask remembers
+- `null` for both coordinates in `confirm-role-change` removes a stored map
+  point; the admin's register form sends it when the point is removed there
+- `docker-compose.yml` passes `VITE_HCAPTCHA_SITE_KEY` to the frontend build,
+  and `frontend/Dockerfile` takes it
 
 Merged from main on 2026-12-13 (bcd8b19 to c083528), tried on the real backend
 the same day:
