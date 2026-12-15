@@ -25,12 +25,22 @@ Every role. / لكل الأدوار.
 | `email` | Email | البريد الإلكتروني | An address the team reads. Not public. | عنوان يقرؤه الفريق. لا يظهر للعامة. |
 | `address` | Postal address | العنوان البريدي | Street, building and town, for letters and visits. Not public. | الشارع والمبنى والبلدة، للمراسلات والزيارات. لا يظهر للعامة. |
 
+- [ ] `name`: Name / الاسم
+- [ ] `location`: Location / الموقع
+- [ ] `latitude`, `longitude`: Map point / النقطة على الخريطة
+- [ ] `contactPhone`: Phone / الهاتف
+- [ ] `email`: Email / البريد الإلكتروني
+- [ ] `address`: Postal address / العنوان البريدي
+
 ## Farmer / المزارع
 
 | API key | Label in the app (English) | الاسم في الموقع (عربي) | What to write | ماذا يُكتب |
 | --- | --- | --- | --- | --- |
 | `farmName` | Farm name | اسم المزرعة | The name of the farm or the olive grove. Up to 255 characters. | اسم المزرعة أو كرم الزيتون. حتى 255 حرفًا. |
 | `certificationDetails` | Quality certifications | شهادات الجودة | Certificates the farm holds, for example organic or GlobalG.A.P., with the issuer and the end date. If there are none, write "None". | الشهادات التي تحملها المزرعة، مثل الزراعة العضوية أو GlobalG.A.P.، مع الجهة المانحة وتاريخ الانتهاء. إن لم توجد، اكتب "لا يوجد". |
+
+- [x] `farmName`: Farm name / اسم المزرعة
+- [ ] `certificationDetails`: Quality certifications / شهادات الجودة
 
 ## Transporter / الناقل
 
@@ -40,6 +50,10 @@ Every role. / لكل الأدوار.
 | `vehicleDetails` | Vehicles | المركبات | The trucks used for olives and oil: type, plate number, capacity and whether they are cooled or covered. | الشاحنات المستخدمة لنقل الزيتون والزيت: النوع ورقم اللوحة والحمولة، وهل هي مبرّدة أو مغطّاة. |
 | `licenseDetails` | Transport license | رخصة النقل | The licence number, the authority that issued it and its end date. | رقم الرخصة والجهة التي أصدرتها وتاريخ انتهائها. |
 
+- [x] `companyName`: Company name / اسم الشركة
+- [ ] `vehicleDetails`: Vehicles / المركبات
+- [ ] `licenseDetails`: Transport license / رخصة النقل
+
 ## Olive mill / المعصرة
 
 | API key | Label in the app (English) | الاسم في الموقع (عربي) | What to write | ماذا يُكتب |
@@ -47,6 +61,10 @@ Every role. / لكل الأدوار.
 | `facilityName` | Facility name | اسم المنشأة | The name of the mill. Up to 255 characters. | اسم المعصرة. حتى 255 حرفًا. |
 | `processingCapacity` | Processing capacity | القدرة الإنتاجية | How many olives the mill can press, as a number greater than 0. | كمية الزيتون التي تستطيع المعصرة عصرها، رقم أكبر من 0. |
 | `certificationDetails` | Quality certifications | شهادات الجودة | For example ISO 22000 or HACCP, with the issuer and the end date. If there are none, write "None". | مثل ISO 22000 أو HACCP، مع الجهة المانحة وتاريخ الانتهاء. إن لم توجد، اكتب "لا يوجد". |
+
+- [x] `facilityName`: Facility name / اسم المنشأة
+- [ ] `processingCapacity`: Processing capacity / القدرة الإنتاجية
+- [ ] `certificationDetails`: Quality certifications / شهادات الجودة
 
 ## Storage / التخزين
 
@@ -57,6 +75,11 @@ Every role. / لكل الأدوار.
 | `storageConditions` | Storage conditions | ظروف التخزين | How the oil is kept: tanks (steel or other), temperature, light and air. | كيف يُحفظ الزيت: الخزانات (ستانلس أو غيرها)، والحرارة، والضوء، والتهوية. |
 | `certificationDetails` | Quality certifications | شهادات الجودة | For example ISO 22000 or HACCP, with the issuer and the end date. If there are none, write "None". | مثل ISO 22000 أو HACCP، مع الجهة المانحة وتاريخ الانتهاء. إن لم توجد، اكتب "لا يوجد". |
 
+- [x] `facilityName`: Facility name / اسم المنشأة
+- [ ] `storageCapacity`: Storage capacity / سعة التخزين
+- [ ] `storageConditions`: Storage conditions / ظروف التخزين
+- [ ] `certificationDetails`: Quality certifications / شهادات الجودة
+
 ## Exporter / المصدّر
 
 | API key | Label in the app (English) | الاسم في الموقع (عربي) | What to write | ماذا يُكتب |
@@ -66,6 +89,11 @@ Every role. / لكل الأدوار.
 | `destinationMarkets` | Destination markets | أسواق الوجهة | The markets the company exports to, one or more from the list (Jordan, Gulf states, Europe, North America, Other). | الأسواق التي تصدّر إليها الشركة، واحد أو أكثر من القائمة (الأردن، دول الخليج، أوروبا، أمريكا الشمالية، أخرى). |
 | `destinationMarketsOther` | Other markets | أسواق أخرى | (only with "Other") The other countries or regions, for example "Turkey, Malaysia". Up to 255 characters. | (فقط مع "أخرى") الدول أو المناطق الأخرى، مثل "تركيا، ماليزيا". حتى 255 حرفًا. |
 
+- [x] `companyName`: Company name / اسم الشركة
+- [ ] `exportLicenseDetails`: Export license / رخصة التصدير
+- [ ] `destinationMarkets`: Destination markets / أسواق الوجهة
+- [ ] `destinationMarketsOther`: Other markets / أسواق أخرى
+
 ## Importer / المستورد
 
 | API key | Label in the app (English) | الاسم في الموقع (عربي) | What to write | ماذا يُكتب |
@@ -73,6 +101,10 @@ Every role. / لكل الأدوار.
 | `businessName` | Business name | اسم المنشأة التجارية | The import company. Up to 255 characters. | شركة الاستيراد. حتى 255 حرفًا. |
 | `importLicenseDetails` | Import license | رخصة الاستيراد | The licence number, the authority and the country that issued it, and its end date. | رقم الرخصة والجهة والدولة التي أصدرتها وتاريخ انتهائها. |
 | `distributionDetails` | Distribution | التوزيع | Where the oil goes after import: the cities or countries and the kind of shops it is sold to. | أين يذهب الزيت بعد الاستيراد: المدن أو الدول ونوع المحلات التي يُباع لها. |
+
+- [x] `businessName`: Business name / اسم المنشأة التجارية
+- [ ] `importLicenseDetails`: Import license / رخصة الاستيراد
+- [ ] `distributionDetails`: Distribution / التوزيع
 
 ## Retailer / البائع
 
@@ -82,3 +114,8 @@ Every role. / لكل الأدوار.
 | `retailLicenseDetails` | Retail license | رخصة البيع | The licence number, the authority that issued it and its end date. | رقم الرخصة والجهة التي أصدرتها وتاريخ انتهائها. |
 | `businessType` | Business type | نوع النشاط | One from the list (Supermarket, Grocery, Specialty store, Online shop, Wholesaler, Other). | واحد من القائمة (سوبرماركت، بقالة، متجر متخصص، متجر إلكتروني، تاجر جملة، أخرى). |
 | `businessTypeOther` | Other business type | نوع نشاط آخر | (only with "Other") What the business is, for example "Farmers market stall". Up to 255 characters. | (فقط مع "أخرى") ما هو النشاط، مثل "بسطة في سوق المزارعين". حتى 255 حرفًا. |
+
+- [x] `businessName`: Business name / اسم المنشأة التجارية
+- [ ] `retailLicenseDetails`: Retail license / رخصة البيع
+- [ ] `businessType`: Business type / نوع النشاط
+- [ ] `businessTypeOther`: Other business type / نوع نشاط آخر
