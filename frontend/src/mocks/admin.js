@@ -94,7 +94,9 @@ function delayedDeliveries() {
 }
 
 const reasonOf = (d) =>
-  String(d.values.delay_reason || "").trim().toLowerCase() || "unspecified";
+  String(d.values.delay_reason || "")
+    .trim()
+    .toLowerCase() || "unspecified";
 
 function groupBy(list, keyOf) {
   const groups = new Map();
@@ -141,7 +143,8 @@ export async function delaysMock(filters = {}) {
   const { reason, minMinutes, transporter } = filters;
   await wait();
   requireAdmin();
-  const min = minMinutes === undefined || minMinutes === "" ? 0 : Number(minMinutes);
+  const min =
+    minMinutes === undefined || minMinutes === "" ? 0 : Number(minMinutes);
   if (!Number.isInteger(min) || min < 0) {
     throw new ApiError(400, "invalid delay filter");
   }
@@ -151,7 +154,8 @@ export async function delaysMock(filters = {}) {
     .filter((d) => d.minutes >= min)
     .filter(
       (d) =>
-        !transporter || d.transporter.toLowerCase() === transporter.toLowerCase(),
+        !transporter ||
+        d.transporter.toLowerCase() === transporter.toLowerCase(),
     )
     .sort((a, b) => String(b.recordedAt).localeCompare(a.recordedAt))
     .map((d) => ({
@@ -161,6 +165,9 @@ export async function delaysMock(filters = {}) {
       delayMinutes: d.minutes,
       delayReason: d.values.delay_reason ?? null,
       delayLocation: d.values.delay_location ?? null,
+      delayPlace: d.values.delay_place ?? null,
+      delayLatitude: d.values.delay_latitude ?? null,
+      delayLongitude: d.values.delay_longitude ?? null,
       recordedAt: d.recordedAt,
     }));
   return { delays: pageOf(delays, filters) };
@@ -175,7 +182,9 @@ export async function roleChangesMock(params = {}) {
     throw new ApiError(400, "invalid address");
   }
   const changes = mockRoleChanges()
-    .filter((c) => !address || c.address.toLowerCase() === address.toLowerCase())
+    .filter(
+      (c) => !address || c.address.toLowerCase() === address.toLowerCase(),
+    )
     .reverse();
   return { changes: pageOf(changes, params) };
 }

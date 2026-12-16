@@ -106,7 +106,10 @@ function delaysOf(events) {
       target: e.args.targetAddress,
       minutes: Number(e.details.values.delay_minutes),
       reason: e.details.values.delay_reason,
-      where: placeLabel(e.details.values.delay_location),
+      where: placeLabel(
+        e.details.values.delay_location,
+        e.details.values.delay_place,
+      ),
     }));
 }
 

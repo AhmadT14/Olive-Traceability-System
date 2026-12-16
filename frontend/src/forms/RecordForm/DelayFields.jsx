@@ -1,13 +1,18 @@
 import { t } from "../../i18n";
 import { useState } from "react";
 import { Box, Checkbox, FormControlLabel } from "@mui/material";
-import { useFormContext } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 import { FormField, FormGrid } from "../../components/form";
+import { delayPart } from "../record";
 
-// The optional delay of a delivery: a checkbox opens its three fields, and
-// clearing it empties them, so nothing of them is sent.
+// The optional delay of a delivery: a checkbox opens its fields, and clearing
+// it empties them, so nothing of them is sent. The reason picks what else is
+// asked: the checkpoint for "checkpoint", the place (with the map) otherwise.
+// Fields that do not fit the reason are not sent (buildRecord).
 export default function DelayFields({ fields, disabled }) {
   const { control, getValues, setValue, clearErrors } = useFormContext();
+  const reason = useWatch({ control, name: "delay_reason" });
+  const shown = fields.filter((f) => delayPart(f.name, reason));
   const [open, setOpen] = useState(() =>
     fields.some((f) => Boolean(getValues(f.name))),
   );
@@ -41,7 +46,7 @@ export default function DelayFields({ fields, disabled }) {
       {open && (
         <Box sx={{ pb: 1.5 }}>
           <FormGrid min={200}>
-            {fields.map((field) => (
+            {shown.map((field) => (
               <FormField
                 key={field.name}
                 control={control}

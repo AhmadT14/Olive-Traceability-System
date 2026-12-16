@@ -8,9 +8,10 @@ export function reasonLabel(reason) {
   return categoryLabel("delay_reason", key);
 }
 
-// The delay place: a code from GET /categories, or text saved before them.
-export const placeLabel = (place) =>
-  place ? categoryLabel("delay_location", place) : "";
+// Where a delay happened: the checkpoint (a code from GET /categories, or
+// text saved before them), or for any other reason the place in words.
+export const placeLabel = (checkpoint, place) =>
+  checkpoint ? categoryLabel("delay_location", checkpoint) : place || "";
 
 // Chart data from the `byReason` list of GET /admin/stats/delays.
 export const reasonCounts = (byReason) =>

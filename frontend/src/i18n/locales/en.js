@@ -214,9 +214,12 @@ const en = {
     notes: "Notes",
     delay_minutes: "Delay",
     delay_reason: "Delay reason",
-    delay_location: "Delay location",
+    delay_location: "Checkpoint",
     delay_reason_other: "Other delay reason",
-    delay_location_other: "Other delay place",
+    delay_location_other: "Other checkpoint",
+    delay_place: "Where the delay happened",
+    delay_latitude: "Delay latitude",
+    delay_longitude: "Delay longitude",
   },
   units: {
     kg: "kg",
@@ -1667,7 +1670,8 @@ const en = {
     delayHint:
       "Leave the delay fields empty if the trip had no delay. With a delay, the reason and the place are needed too.",
     needDelayReason: "Choose the reason for the delay.",
-    needDelayLocation: "Choose where the delay happened.",
+    needDelayLocation: "Choose the checkpoint.",
+    needDelayPlace: "Write where the delay happened.",
     needOther: "Write what it is, because you chose Other.",
     certificationsHint:
       "For example organic or ISO 22000. If you have none, write None.",

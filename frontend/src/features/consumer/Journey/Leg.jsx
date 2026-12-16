@@ -24,13 +24,13 @@ function DelayPill({ records }) {
       values.delay_reason,
       values.delay_reason_other,
     );
-  const place =
-    values.delay_location &&
-    categoryText(
-      "delay_location",
-      values.delay_location,
-      values.delay_location_other,
-    );
+  const place = values.delay_location
+    ? categoryText(
+        "delay_location",
+        values.delay_location,
+        values.delay_location_other,
+      )
+    : values.delay_place;
   return (
     <Badge tone="warning">
       {t("trace.delayed", { minutes })}

@@ -224,9 +224,12 @@ const ar = {
     notes: "ملاحظات",
     delay_minutes: "مدة التأخير",
     delay_reason: "سبب التأخير",
-    delay_location: "مكان التأخير",
+    delay_location: "الحاجز",
     delay_reason_other: "سبب تأخير آخر",
-    delay_location_other: "مكان تأخير آخر",
+    delay_location_other: "حاجز آخر",
+    delay_place: "مكان التأخير",
+    delay_latitude: "خط عرض مكان التأخير",
+    delay_longitude: "خط طول مكان التأخير",
   },
   quantities: {
     title: "فروقات في الكميات",
@@ -1624,7 +1627,8 @@ const ar = {
     delayHint:
       "اترك حقول التأخير فارغة إذا لم تتأخر الرحلة. عند وجود تأخير، يلزم ذكر السبب والمكان أيضًا.",
     needDelayReason: "اختر سبب التأخير.",
-    needDelayLocation: "اختر مكان التأخير.",
+    needDelayLocation: "اختر الحاجز.",
+    needDelayPlace: "اكتب أين حدث التأخير.",
     needOther: "اكتب ما هو، لأنك اخترت أخرى.",
     certificationsHint:
       "مثل: زراعة عضوية أو ISO 22000. إن لم تكن لديك شهادات، فاكتب: لا يوجد.",

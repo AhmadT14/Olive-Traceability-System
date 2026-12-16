@@ -5,18 +5,32 @@ function clean(value) {
   return typeof value === "string" ? value.trim() : value;
 }
 
+const CHECKPOINT_FIELDS = ["delay_location", "delay_location_other"];
+const PLACE_FIELDS = ["delay_place", "delay_latitude", "delay_longitude"];
+
+// API.md delivery records: the checkpoint goes only with the reason
+// "checkpoint", the place fields only with another reason.
+export function delayPart(name, reason) {
+  if (CHECKPOINT_FIELDS.includes(name)) return reason === "checkpoint";
+  if (PLACE_FIELDS.includes(name))
+    return Boolean(reason) && reason !== "checkpoint";
+  return true;
+}
+
 // Builds the record sent to both prepare and save. Empty values are dropped
 // and number fields are sent as numbers. `values.attachments` (from
 // AttachmentsField) is added as [{ name, sha256 }] when it has files; an
 // empty list is left out, so the record hashes as before attachments.
 // An "other" text goes only with "other" picked (API.md "Categories"), and the
-// map point as two numbers.
+// map point as two numbers. A delay sends its checkpoint or its place, never
+// both (delayPart).
 export function buildRecord(fields, values) {
   const record = {};
   for (const field of fields) {
     const value = clean(values[field.name]);
     if (value === "" || value === undefined || value === null) continue;
     if (field.otherOf && values[field.otherOf] !== "other") continue;
+    if (!delayPart(field.name, values.delay_reason)) continue;
     const number = isNumeric(field.type) || field.type === "coordinate";
     record[field.name] = number ? Number(value) : value;
   }
@@ -48,7 +62,10 @@ export function recordSchema(fields) {
         ctx.addIssue({ code: "custom", path: [name], message });
     };
     need("delay_reason", t("record.needDelayReason"));
-    need("delay_location", t("record.needDelayLocation"));
+    if (values.delay_reason === "checkpoint")
+      need("delay_location", t("record.needDelayLocation"));
+    else if (values.delay_reason && !String(values.delay_place ?? "").trim())
+      need("delay_place", t("record.needDelayPlace"));
   });
 }
 
