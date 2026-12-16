@@ -37,6 +37,7 @@ contract BatchCustody is ERC165 {
     mapping(string => address) public destinations;
     mapping(string => address) public reservedBy;
     mapping(string => uint256) public reservedUntil;
+    mapping(string => mapping(address => bool)) private _blockedTransporters;
 
     uint256 public constant RESERVATION_TTL = 48 hours;
 
@@ -115,10 +116,12 @@ contract BatchCustody is ERC165 {
         );
         if (_reservationExpired(batchId)) {
             address previous = reservedBy[batchId];
+            _blockedTransporters[batchId][previous] = true;
             batches[batchId].status = Status.Listed;
             emit ReservationReleased(batchId, previous, msg.sender);
         }
         require(batches[batchId].status == Status.Listed, "BatchCustody: batch not listed for pickup");
+        require(!_blockedTransporters[batchId][msg.sender], "BatchCustody: transporter already gave up this batch");
         uint256 deadline = block.timestamp + RESERVATION_TTL;
         batches[batchId].status = Status.Reserved;
         reservedBy[batchId] = msg.sender;
@@ -134,6 +137,7 @@ contract BatchCustody is ERC165 {
             msg.sender == transporter || msg.sender == batches[batchId].custodian || _reservationExpired(batchId),
             "BatchCustody: caller cannot release this reservation"
         );
+        _blockedTransporters[batchId][transporter] = true;
         batches[batchId].status = Status.Listed;
         reservedBy[batchId] = address(0);
         reservedUntil[batchId] = 0;
@@ -155,6 +159,11 @@ contract BatchCustody is ERC165 {
         reservedUntil[batchId] = 0;
 
         emit BatchClaimed(batchId, msg.sender, intakeDataHash);
+    }
+
+    function isReservationBlocked(string memory batchId, address transporter) external view returns (bool) {
+        return _blockedTransporters[batchId][transporter]
+            || (_reservationExpired(batchId) && reservedBy[batchId] == transporter);
     }
 
     function _reservationExpired(string memory batchId) internal view returns (bool) {

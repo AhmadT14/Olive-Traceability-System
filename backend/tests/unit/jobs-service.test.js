@@ -74,6 +74,7 @@ beforeEach(() => {
     chainReads.push(batchId);
     return CHAIN[batchId];
   };
+  reader.isReservationBlocked = async () => false;
   jobsRepo.listAvailable = async () => {
     repoCalls.push(["listAvailable"]);
     return JOBS;
@@ -224,13 +225,13 @@ test("getJobView returns one job in the board shape, whatever its chain state", 
           reservedAt: new Date("2026-11-10T08:00:00Z"),
         }
       : null;
-  const view = await getJobView(2);
+  const view = await getJobView(2, CALLER);
   assert.equal(view.id, 2);
   assert.equal(view.status, "reserved");
   assert.equal(view.stage, "Farm");
   assert.ok(view.reservedAt instanceof Date);
   assert.ok(jobResponseSchema.safeParse(view).success);
-  assert.equal(await getJobView(99), null);
+  assert.equal(await getJobView(99, CALLER), null);
 });
 
 test("a reserved job shows its on-chain deadline, other jobs show null", async () => {
@@ -241,10 +242,26 @@ test("a reserved job shows its on-chain deadline, other jobs show null", async (
   });
   jobsRepo.findById = async (id) =>
     id === 2 ? { ...JOBS[1], status: "reserved" } : { ...JOBS[0] };
-  assert.equal((await getJobView(2)).reservedUntil, deadline);
-  assert.equal((await getJobView(1)).reservedUntil, null);
+  assert.equal((await getJobView(2, CALLER)).reservedUntil, deadline);
+  assert.equal((await getJobView(1, CALLER)).reservedUntil, null);
   const { jobs } = await listJobs(user, {});
   assert.ok(jobs.every((job) => job.reservedUntil === null));
+});
+
+test("each job says whether the caller may no longer reserve it", async () => {
+  reader.isReservationBlocked = async (batchId, address) =>
+    batchId === "C" && address === CALLER;
+  const { jobs } = await listJobs(user, {});
+  assert.deepEqual(
+    jobs.map((j) => [j.id, j.reservationBlocked]),
+    [
+      [1, false],
+      [3, true],
+    ],
+  );
+  jobsRepo.findById = async () => JOBS[2];
+  assert.equal((await getJobView(3, CALLER)).reservationBlocked, true);
+  assert.equal((await getJobView(3, EXPORTER)).reservationBlocked, false);
 });
 
 test("parseJobId accepts positive integer ids only", () => {

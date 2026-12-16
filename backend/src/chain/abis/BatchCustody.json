@@ -160,6 +160,30 @@
   },
   {
     "type": "function",
+    "name": "isReservationBlocked",
+    "inputs": [
+      {
+        "name": "batchId",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "transporter",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "participantRegistry",
     "inputs": [],
     "outputs": [

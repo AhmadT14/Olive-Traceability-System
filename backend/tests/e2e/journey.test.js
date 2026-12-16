@@ -1,4 +1,5 @@
 import {
+  addTransporter,
   address,
   api,
   call,
@@ -378,7 +379,11 @@ async function reservationRules(batchId, jobId, pickup) {
     JSON.stringify(unreserved.body),
   );
 
-  const reserved = await reserve("TRANSPORTER", jobId);
+  const releasingAddress = await addTransporter("RELEASING_TRANSPORTER");
+  await addTransporter("SECOND_TRANSPORTER");
+  await addTransporter("THIRD_TRANSPORTER");
+
+  const reserved = await reserve("RELEASING_TRANSPORTER", jobId);
   check(
     "reserving returns the job as reserved with reservedAt",
     reserved.status === 200 &&
@@ -390,14 +395,14 @@ async function reservationRules(batchId, jobId, pickup) {
   check(
     "the reserved job leaves the open board and shows under mine=true",
     !(await openJobs()).some((j) => j.id === jobId) &&
-      (await ownJobs()).find((j) => j.id === jobId)?.status === "reserved",
+      (await ownJobs("RELEASING_TRANSPORTER")).find((j) => j.id === jobId)
+        ?.status === "reserved",
   );
   const chain = await api("GET", `/batches/${batchId}/chain`);
   check(
     "chain state is Reserved with the transporter as reservedBy",
     chain.body.status === "Reserved" &&
-      chain.body.reservedBy.toLowerCase() ===
-        address("TRANSPORTER").toLowerCase(),
+      chain.body.reservedBy.toLowerCase() === releasingAddress.toLowerCase(),
     JSON.stringify(chain.body),
   );
   check(
@@ -417,7 +422,7 @@ async function reservationRules(batchId, jobId, pickup) {
     JSON.stringify(again.body),
   );
 
-  const byTransporter = await release("TRANSPORTER", jobId);
+  const byTransporter = await release("RELEASING_TRANSPORTER", jobId);
   check(
     "the transporter can release its reservation",
     byTransporter.status === 200 &&
@@ -426,8 +431,27 @@ async function reservationRules(batchId, jobId, pickup) {
       (await openJobs()).some((j) => j.id === jobId),
     JSON.stringify(byTransporter.body),
   );
+  const blocked = await call(
+    "RELEASING_TRANSPORTER",
+    "POST",
+    `/transporter-jobs/${jobId}/prepare-reserve`,
+  );
+  check(
+    "a transporter who released the batch cannot reserve it again (409)",
+    blocked.status === 409 && blocked.body.code === "RESERVATION_BLOCKED",
+    JSON.stringify(blocked.body),
+  );
+  const boardJob = async (role) =>
+    (await call(role, "GET", "/transporter-jobs")).body.jobs.find(
+      (j) => j.id === jobId,
+    );
+  check(
+    "the job board marks the job as blocked for that transporter only",
+    (await boardJob("RELEASING_TRANSPORTER")).reservationBlocked === true &&
+      (await boardJob("TRANSPORTER")).reservationBlocked === false,
+  );
 
-  await reserve("TRANSPORTER", jobId);
+  await reserve("SECOND_TRANSPORTER", jobId);
   const byFarmer = await release("FARMER", jobId);
   check(
     "the facility that listed the batch can release it too",
@@ -435,7 +459,7 @@ async function reservationRules(batchId, jobId, pickup) {
     JSON.stringify(byFarmer.body),
   );
 
-  await reserve("TRANSPORTER", jobId);
+  await reserve("THIRD_TRANSPORTER", jobId);
   const byBatch = await releaseByBatch("FARMER", byFarmer.body.batchId);
   check(
     "the facility can release it by batch id",

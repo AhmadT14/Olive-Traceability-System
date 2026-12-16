@@ -267,6 +267,12 @@ batch IDs, numbers and dates stay in Latin characters. Their place is written in
 Arabic, so they get `OLV`, the prefix the app uses when the place has no Latin
 letters. Account 10 gets ETH from the admin for gas.
 
+A transporter whose reservation ended without a pickup cannot reserve that batch
+again, so the released reservations are made by two more transporters, also
+approved through their applications and funded by the admin: account 13 (Jordan
+Valley Haulage) and account 14 (Northern Hills Freight). Al-Amal Transport
+(account 3) makes every pickup.
+
 The seed also files registration applications, each with a PDF licence
 certificate: account 8 (pending, MILL), account 9 (rejected, STORAGE), and two
 in Arabic, account 11 (pending, STORAGE) and account 12 (rejected, TRANSPORTER).

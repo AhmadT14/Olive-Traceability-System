@@ -19,6 +19,8 @@ const ACCOUNT = {
   FARMER_AR: 10,
   APPLICANT_PENDING_AR: 11,
   APPLICANT_REJECTED_AR: 12,
+  TRANSPORTER_2: 13,
+  TRANSPORTER_3: 14,
 };
 
 const provider = new JsonRpcProvider(RPC_URL, undefined, { cacheTimeout: -1 });
@@ -239,17 +241,21 @@ async function openJobId(batchId) {
   return job.id;
 }
 
-async function reservation(batchId, action, name = "TRANSPORTER") {
-  const jobId = await openJobIdOrReserved(batchId, action);
+async function reservation(
+  batchId,
+  action,
+  { by = "TRANSPORTER", transporter = by } = {},
+) {
+  const jobId = await openJobIdOrReserved(batchId, action, transporter);
   const txHash = await sendPrepared(
     `${batchId} ${action}`,
-    name,
+    by,
     `/transporter-jobs/${jobId}/prepare-${action}`,
   );
   expectSaved(
     `${batchId} ${action} (save)`,
     await call(
-      name,
+      by,
       action === "reserve" ? "POST" : "DELETE",
       `/transporter-jobs/${jobId}/reserve`,
       { txHash },
@@ -258,11 +264,11 @@ async function reservation(batchId, action, name = "TRANSPORTER") {
   );
 }
 
-async function openJobIdOrReserved(batchId, action) {
+async function openJobIdOrReserved(batchId, action, transporter) {
   if (action === "reserve") return openJobId(batchId);
   const mine = expect(
     "list own jobs",
-    await call("TRANSPORTER", "GET", "/transporter-jobs?mine=true"),
+    await call(transporter, "GET", "/transporter-jobs?mine=true"),
     200,
   ).jobs;
   const job = mine.find(
@@ -425,15 +431,18 @@ function stepsFor(batchId, index, options) {
           [
             "released-by-transporter",
             async () => {
-              await reservation(batchId, "reserve");
-              await reservation(batchId, "release");
+              await reservation(batchId, "reserve", { by: "TRANSPORTER_2" });
+              await reservation(batchId, "release", { by: "TRANSPORTER_2" });
             },
           ],
           [
             "released-by-farmer",
             async () => {
-              await reservation(batchId, "reserve");
-              await reservation(batchId, "release", options.farmer ?? "FARMER");
+              await reservation(batchId, "reserve", { by: "TRANSPORTER_3" });
+              await reservation(batchId, "release", {
+                by: options.farmer ?? "FARMER",
+                transporter: "TRANSPORTER_3",
+              });
             },
           ],
         ]
@@ -701,6 +710,43 @@ const ARABIC_FARM = {
   },
 };
 
+const EXTRA_TRANSPORTERS = [
+  {
+    account: "TRANSPORTER_2",
+    role: "TRANSPORTER",
+    approve: true,
+    profile: {
+      name: "Jordan Valley Haulage",
+      location: "Jericho",
+      contactPhone: "+970 59 000 0013",
+      email: "transporter-2@example.test",
+      address: "Amman Street, Jericho",
+      details: {
+        companyName: "Jordan Valley Haulage",
+        vehicleDetails: "Covered truck, 5 t",
+        licenseDetails: "Licensed carrier",
+      },
+    },
+  },
+  {
+    account: "TRANSPORTER_3",
+    role: "TRANSPORTER",
+    approve: true,
+    profile: {
+      name: "Northern Hills Freight",
+      location: "Tulkarm",
+      contactPhone: "+970 59 000 0014",
+      email: "transporter-3@example.test",
+      address: "Nablus Road, Tulkarm",
+      details: {
+        companyName: "Northern Hills Freight",
+        vehicleDetails: "Refrigerated van, 3 t",
+        licenseDetails: "Licensed carrier",
+      },
+    },
+  },
+];
+
 APPLICATIONS.push(
   {
     account: "APPLICANT_PENDING_AR",
@@ -829,6 +875,10 @@ async function fundWallet(name) {
 await waitForBackend();
 await seedApplication(ARABIC_FARM);
 await fundWallet("FARMER_AR");
+for (const transporter of EXTRA_TRANSPORTERS) {
+  await seedApplication(transporter);
+  await fundWallet(transporter.account);
+}
 for (const [index, demo] of DEMO_BATCHES.entries())
   await seedBatch(demo, index);
 for (const application of APPLICATIONS) await seedApplication(application);

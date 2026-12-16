@@ -37,6 +37,7 @@ export function stubReader() {
       "decodeRegistryTx",
       "getBatchHistory",
       "getReservationTtl",
+      "isReservationBlocked",
       "getChainTimeMs",
       "getRoleChanges",
       "getEventsByActor",

@@ -3734,6 +3734,9 @@
                               }
                             ]
                           },
+                          "reservationBlocked": {
+                            "type": "boolean"
+                          },
                           "createdAt": {
                             "anyOf": [
                               {
@@ -3759,6 +3762,7 @@
                           "outgoingDetails",
                           "reservedAt",
                           "reservedUntil",
+                          "reservationBlocked",
                           "createdAt"
                         ],
                         "additionalProperties": false
@@ -4069,6 +4073,9 @@
                         }
                       ]
                     },
+                    "reservationBlocked": {
+                      "type": "boolean"
+                    },
                     "createdAt": {
                       "anyOf": [
                         {
@@ -4094,6 +4101,7 @@
                     "outgoingDetails",
                     "reservedAt",
                     "reservedUntil",
+                    "reservationBlocked",
                     "createdAt"
                   ],
                   "additionalProperties": false
@@ -4292,6 +4300,9 @@
                         }
                       ]
                     },
+                    "reservationBlocked": {
+                      "type": "boolean"
+                    },
                     "createdAt": {
                       "anyOf": [
                         {
@@ -4317,6 +4328,7 @@
                     "outgoingDetails",
                     "reservedAt",
                     "reservedUntil",
+                    "reservationBlocked",
                     "createdAt"
                   ],
                   "additionalProperties": false
@@ -4731,6 +4743,9 @@
                         }
                       ]
                     },
+                    "reservationBlocked": {
+                      "type": "boolean"
+                    },
                     "createdAt": {
                       "anyOf": [
                         {
@@ -4756,6 +4771,7 @@
                     "outgoingDetails",
                     "reservedAt",
                     "reservedUntil",
+                    "reservationBlocked",
                     "createdAt"
                   ],
                   "additionalProperties": false
@@ -10972,6 +10988,7 @@
               "BATCH_NOT_RESERVED_BY_CALLER",
               "BATCH_RESERVED_BY_OTHER",
               "BATCH_RESERVED_AGAIN",
+              "RESERVATION_BLOCKED",
               "BATCH_NOT_HANDOVER_READY",
               "NO_EVENTS",
               "DESTINATION_NOT_REGISTERED",

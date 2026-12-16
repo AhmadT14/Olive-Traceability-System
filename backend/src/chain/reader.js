@@ -41,6 +41,9 @@ export async function getChainTimeMs() {
 // Reads the contract's reservation time to live.
 export const getReservationTtl = () => batchCustody.RESERVATION_TTL();
 
+export const isReservationBlocked = (batchId, address) =>
+  batchCustody.isReservationBlocked(batchId, address);
+
 // Checks whether an address holds a named role in the registry.
 export function hasRole(roleName, address) {
   return registry.hasRole(ROLES[roleName], address);

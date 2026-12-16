@@ -69,11 +69,17 @@ export function checkCanPostForPickup({ batch, actor }) {
 }
 
 // Checks that a transporter can reserve a listed batch.
-export function checkCanReserveBatch({ batch, role }) {
+export function checkCanReserveBatch({ batch, role, blocked }) {
   if (role !== "TRANSPORTER")
     return deny("NOT_TRANSPORTER", "caller is not a transporter");
   if (!batch || batch.status !== "Listed") {
     return deny("BATCH_NOT_LISTED", "batch not listed for pickup");
+  }
+  if (blocked) {
+    return deny(
+      "RESERVATION_BLOCKED",
+      "transporter already gave up this batch",
+    );
   }
   return allow();
 }

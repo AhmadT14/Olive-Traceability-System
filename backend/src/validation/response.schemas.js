@@ -243,6 +243,7 @@ export const jobResponseSchema = z.object({
   outgoingDetails: z.union([z.null(), jsonObject]),
   reservedAt: nullableTimestamp,
   reservedUntil: nullableTimestamp,
+  reservationBlocked: z.boolean(),
   createdAt: nullableTimestamp,
 });
 
