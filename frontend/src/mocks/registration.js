@@ -2,12 +2,8 @@ import { ApiError } from "../api/client";
 import { pageOf } from "./paging";
 import { PARTICIPANT_ROLES } from "../auth/roles";
 import { detailKeys, profileFieldErrors } from "../forms/profileFields";
-import {
-  REGISTRY_CONTRACT,
-  changeText,
-  requireAdmin,
-} from "./admin";
-import { checkMockCertificate } from "./attachments";
+import { REGISTRY_CONTRACT, changeText, requireAdmin } from "./admin";
+import { checkMockCertificate, checkMockCertificateFiles } from "./attachments";
 import { mockCaller } from "./auth";
 import { maybeFailOnce, minedMockTx, prepareMockTx } from "./batches";
 import {
@@ -45,7 +41,12 @@ export async function myApplicationMock() {
 export async function submitApplicationMock(body) {
   await wait();
   const caller = mockCaller();
-  const { role, profile, licenseCertificate } = body || {};
+  const {
+    role,
+    profile,
+    licenseCertificate,
+    certificateFiles = [],
+  } = body || {};
   // Every field and every details key of the role is required (API.md).
   const fieldErrors = PARTICIPANT_ROLES.includes(role)
     ? profileFieldErrors(profile, role)
@@ -62,9 +63,13 @@ export async function submitApplicationMock(body) {
     throw new ApiError(409, "wallet already has this role");
   }
   checkMockCertificate(licenseCertificate);
+  checkMockCertificateFiles(certificateFiles);
   const list = mockApplications();
   if (list.some((a) => same(a.address, caller) && a.status === "pending")) {
-    throw new ApiError(409, "an application is already pending for this wallet");
+    throw new ApiError(
+      409,
+      "an application is already pending for this wallet",
+    );
   }
   const application = {
     id: list.length + 1,
@@ -73,6 +78,7 @@ export async function submitApplicationMock(body) {
     status: "pending",
     profile,
     licenseCertificate,
+    certificateFiles,
     rejectionReason: null,
     reviewedBy: null,
     createdAt: new Date().toISOString(),
@@ -153,7 +159,12 @@ export async function approveApplicationMock(id, { txHash }) {
     );
   }
   maybeFailOnce({ notes: application.profile.address }, txHash);
-  saveMockProfile(application.address, application.profile);
+  // An approval without files keeps any files already stored (API.md).
+  const files = application.certificateFiles || [];
+  saveMockProfile(application.address, {
+    ...application.profile,
+    ...(files.length > 0 && { certificateFiles: files }),
+  });
   return {
     application: update(application.id, {
       status: "approved",

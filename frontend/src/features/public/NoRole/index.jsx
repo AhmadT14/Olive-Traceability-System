@@ -7,6 +7,7 @@ import { useAuth } from "../../../auth/useAuth";
 import Button from "../../../components/Button";
 import Card from "../../../components/Card";
 import FileLink from "../../../components/FileLink";
+import FileLinks from "../../../components/FileLinks";
 import KvList from "../../../components/KvList";
 import { Loading, ErrorMessage } from "../../../components/State";
 import { useLoad } from "../../../hooks/useLoad";
@@ -27,6 +28,11 @@ function Facts({ application: a }) {
           label: t("application.licence"),
           value: <FileLink file={a.licenseCertificate} />,
         },
+        a.certificateFiles &&
+          a.certificateFiles.length > 0 && {
+            label: t("application.certificates"),
+            value: <FileLinks files={a.certificateFiles} />,
+          },
         a.reviewedAt && {
           label: t("application.reviewed"),
           value: day(a.reviewedAt),

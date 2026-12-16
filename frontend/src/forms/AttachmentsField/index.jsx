@@ -13,12 +13,17 @@ import FileRow from "../../components/FileRow";
 
 // Picks files, uploads each one (POST /attachments) and keeps the list as
 // [{ name, sha256, size }] through onChange. `onBusy(true)` while uploading,
-// so the form can wait before it signs.
+// so the form can wait before it signs. `types` are the accepted MIME types
+// and `texts` the i18n group of its texts (the record attachments by
+// default; the profile's quality certificates take PDFs only).
 export default function AttachmentsField({
   value = [],
   onChange,
   onBusy = () => {},
   disabled = false,
+  id = "attachments",
+  types = ATTACHMENT_TYPES,
+  texts = "attachments",
 }) {
   const [uploading, setUploading] = useState("");
   const [errors, setErrors] = useState([]);
@@ -30,22 +35,22 @@ export default function AttachmentsField({
     onBusy(true);
     for (const file of picked) {
       if (list.length >= MAX_ATTACHMENTS) {
-        problems.push(t("attachments.tooMany"));
+        problems.push(t(`${texts}.tooMany`));
         break;
       }
-      if (!ATTACHMENT_TYPES.includes(file.type)) {
-        problems.push(t("attachments.badType", { name: file.name }));
+      if (!types.includes(file.type)) {
+        problems.push(t(`${texts}.badType`, { name: file.name }));
         continue;
       }
       if (file.size > MAX_ATTACHMENT_BYTES) {
-        problems.push(t("attachments.tooBig", { name: file.name }));
+        problems.push(t(`${texts}.tooBig`, { name: file.name }));
         continue;
       }
       setUploading(file.name);
       try {
         const stored = await uploadAttachment(file);
         if (list.some((f) => f.sha256 === stored.sha256)) {
-          problems.push(t("attachments.twice", { name: file.name }));
+          problems.push(t(`${texts}.twice`, { name: file.name }));
           continue;
         }
         list = [
@@ -66,9 +71,13 @@ export default function AttachmentsField({
   // A locked form without files has nothing to show here.
   if (disabled && value.length === 0) return null;
   return (
-    <Box role="group" aria-label={t("attachments.label")} sx={{ gridColumn: "1 / -1" }}>
+    <Box
+      role="group"
+      aria-label={t(`${texts}.label`)}
+      sx={{ gridColumn: "1 / -1" }}
+    >
       <Typography sx={{ mb: 0.75, fontSize: 14, fontWeight: 600 }}>
-        {t("attachments.label")}
+        {t(`${texts}.label`)}
       </Typography>
       {value.map((f) => (
         <FileRow
@@ -84,16 +93,20 @@ export default function AttachmentsField({
       ))}
       {!disabled && value.length < MAX_ATTACHMENTS && (
         <FileDrop
-          id="attachments"
-          text={uploading ? t("attachments.uploading", { name: uploading }) : t("attachments.drop")}
-          button={t("attachments.add")}
-          accept={ATTACHMENT_TYPES.join(",")}
+          id={id}
+          text={
+            uploading
+              ? t(`${texts}.uploading`, { name: uploading })
+              : t(`${texts}.drop`)
+          }
+          button={t(`${texts}.add`)}
+          accept={types.join(",")}
           multiple
           disabled={locked}
           onFiles={add}
         />
       )}
-      <FormHelperText>{t("attachments.hint")}</FormHelperText>
+      <FormHelperText>{t(`${texts}.hint`)}</FormHelperText>
       {errors.map((e) => (
         <FormHelperText key={e} error role="alert">
           {e}

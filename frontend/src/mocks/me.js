@@ -4,7 +4,7 @@ import {
   detailKeys,
   validateDetails,
 } from "../forms/profileFields";
-import { checkMockCertificate } from "./attachments";
+import { checkMockCertificate, checkMockCertificateFiles } from "./attachments";
 import { mockCaller } from "./auth";
 import { mockRoles, saveMockProfile, storedProfile } from "./participants";
 
@@ -44,6 +44,7 @@ function profileView(address) {
       availability: profile.availability ?? null,
       details: profile.details ?? {},
       licenseCertificate: profile.licenseCertificate ?? null,
+      certificateFiles: profile.certificateFiles ?? [],
     },
   };
 }
@@ -66,7 +67,9 @@ export async function updateMyProfileMock(body) {
   if ("availability" in fields) {
     invalid("invalid payload", { availability: ["Unrecognized key"] });
   }
-  const blank = Object.keys(fields).filter((k) => !String(fields[k]).trim());
+  const blank = Object.keys(fields).filter(
+    (k) => k !== "certificateFiles" && !String(fields[k]).trim(),
+  );
   if (blank.length) {
     invalid(
       "invalid payload",
@@ -78,6 +81,9 @@ export async function updateMyProfileMock(body) {
   }
   if ("licenseCertificate" in fields) {
     checkMockCertificate(fields.licenseCertificate);
+  }
+  if ("certificateFiles" in fields) {
+    checkMockCertificateFiles(fields.certificateFiles);
   }
 
   const updates = { ...fields };

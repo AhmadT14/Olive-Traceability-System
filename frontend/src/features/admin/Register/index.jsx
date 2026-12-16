@@ -43,6 +43,7 @@ function RegisterForm({ flow, firstWallet, onDone }) {
   const [tried, setTried] = useState(false);
   const [licence, setLicence] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [filesBusy, setFilesBusy] = useState(false);
   const address = kept ? kept.address : wallet.trim();
   const role = kept ? kept.role : picked;
   const lookup = useWalletLookup(address);
@@ -87,9 +88,14 @@ function RegisterForm({ flow, firstWallet, onDone }) {
     // A stored map point is kept unless null is sent, so null goes only when the
     // form showed one and the admin removed it.
     const hadPoint = Boolean(known) && typeof known.latitude === "number";
+    const { certificateFiles, ...built } = buildProfile(data, [role], {
+      clearPoint: hadPoint,
+    });
     const profile = {
-      ...buildProfile(data, [role], { clearPoint: hadPoint }),
+      ...built,
       ...(licence && { licenseCertificate: licence }),
+      ...(certificateFiles &&
+        certificateFiles.length > 0 && { certificateFiles }),
     };
     onDone(profile.name);
     await flow.run({
@@ -171,6 +177,7 @@ function RegisterForm({ flow, firstWallet, onDone }) {
           disabled={locked}
           idPrefix="profile-"
           text={t("admin.register", { returnObjects: true })}
+          onBusy={setFilesBusy}
         />
         <Typography variant="body2" sx={{ mt: 2, color: "text.secondary" }}>
           {t("admin.register.contactHint")}
@@ -186,7 +193,7 @@ function RegisterForm({ flow, firstWallet, onDone }) {
         />
         {!kept && (
           <FormFooter note={t("admin.form.note")}>
-            <Button type="submit" disabled={locked || uploading}>
+            <Button type="submit" disabled={locked || uploading || filesBusy}>
               {locked ? t("admin.form.working") : t("admin.register.submit")}
             </Button>
           </FormFooter>

@@ -218,6 +218,7 @@ export function directoryMock() {
       location: p.location ?? null,
       availability: p.availability ?? null,
       licenseCertificate: p.licenseCertificate ?? null,
+      certificateFiles: p.certificateFiles ?? [],
       roles: mockRoles(address),
     };
   });
