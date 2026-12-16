@@ -13,9 +13,14 @@ The labels are the ones the site shows (`src/i18n/locales/en.js` and `ar.js`,
 Last updated: 2026-12-16. The role `details` have no name keys any more
 (`farmName`, `companyName`, `facilityName`, `businessName` were removed by
 the backend): `name` above is the only name, for every role.
+`certificationDetails` is optional and names the quality certificates; their
+PDFs go in `certificateFiles` (up to 10). The licence certificate stays a
+separate PDF, required when applying for a role.
 
 آخر تحديث: 2026-12-16. لم تعد في تفاصيل الأدوار حقول للاسم، فحقل الاسم
 في الحقول المشتركة هو الاسم الوحيد لكل الأدوار.
+شهادات الجودة اختيارية وفيها أسماء الشهادات، وملفاتها
+تُرفق تحتها حتى 10 ملفات. شهادة الترخيص ملف منفصل ومطلوب عند طلب الدور.
 
 ## Shared fields / الحقول المشتركة
 
@@ -41,9 +46,11 @@ Every role. / لكل الأدوار.
 
 | API key | Label in the app (English) | الاسم في الموقع (عربي) | What to write | ماذا يُكتب |
 | --- | --- | --- | --- | --- |
-| `certificationDetails` | Quality certifications | شهادات الجودة | Certificates the farm holds, for example organic or GlobalG.A.P., with the issuer and the end date. If there are none, write "None". | الشهادات التي تحملها المزرعة، مثل الزراعة العضوية أو GlobalG.A.P.، مع الجهة المانحة وتاريخ الانتهاء. إن لم توجد، اكتب "لا يوجد". |
+| `certificationDetails` | Quality certifications | شهادات الجودة | (optional) The names of the farm's quality certificates, for example "Organic, GlobalG.A.P.". Attach their PDFs in the next field. | (اختيارية) أسماء شهادات الجودة للمزرعة، مثل "عضوي، GlobalG.A.P.". أرفق ملفاتها في الحقل التالي. |
+| `certificateFiles` | Quality certificate files | ملفات شهادات الجودة | (optional) The PDF of each certificate named above, up to 10 files of 5 MB each. Anyone who reviews the profile opens them from here. | (اختيارية) ملف PDF لكل شهادة مذكورة أعلاه، حتى 10 ملفات بحجم 5 ميغابايت للملف. من يراجع الملف الشخصي يفتحها من هنا. |
 
 - [ ] `certificationDetails`: Quality certifications / شهادات الجودة
+- [ ] `certificateFiles`: Quality certificate files / ملفات شهادات الجودة
 
 ## Transporter / الناقل
 
@@ -60,10 +67,12 @@ Every role. / لكل الأدوار.
 | API key | Label in the app (English) | الاسم في الموقع (عربي) | What to write | ماذا يُكتب |
 | --- | --- | --- | --- | --- |
 | `processingCapacity` | Processing capacity | القدرة الإنتاجية | How many olives the mill can press, as a number greater than 0. | كمية الزيتون التي تستطيع المعصرة عصرها، رقم أكبر من 0. |
-| `certificationDetails` | Quality certifications | شهادات الجودة | For example ISO 22000 or HACCP, with the issuer and the end date. If there are none, write "None". | مثل ISO 22000 أو HACCP، مع الجهة المانحة وتاريخ الانتهاء. إن لم توجد، اكتب "لا يوجد". |
+| `certificationDetails` | Quality certifications | شهادات الجودة | (optional) The names of the mill's quality certificates, for example "ISO 22000, HACCP". Attach their PDFs in the next field. | (اختيارية) أسماء شهادات الجودة للمعصرة، مثل "ISO 22000، HACCP". أرفق ملفاتها في الحقل التالي. |
+| `certificateFiles` | Quality certificate files | ملفات شهادات الجودة | (optional) The PDF of each certificate named above, up to 10 files of 5 MB each. Anyone who reviews the profile opens them from here. | (اختيارية) ملف PDF لكل شهادة مذكورة أعلاه، حتى 10 ملفات بحجم 5 ميغابايت للملف. من يراجع الملف الشخصي يفتحها من هنا. |
 
 - [ ] `processingCapacity`: Processing capacity / القدرة الإنتاجية
 - [ ] `certificationDetails`: Quality certifications / شهادات الجودة
+- [ ] `certificateFiles`: Quality certificate files / ملفات شهادات الجودة
 
 ## Storage / التخزين
 
@@ -71,11 +80,13 @@ Every role. / لكل الأدوار.
 | --- | --- | --- | --- | --- |
 | `storageCapacity` | Storage capacity | سعة التخزين | How much oil the store can hold, as a number greater than 0. | كمية الزيت التي يتسع لها المخزن، رقم أكبر من 0. |
 | `storageConditions` | Storage conditions | ظروف التخزين | How the oil is kept: tanks (steel or other), temperature, light and air. | كيف يُحفظ الزيت: الخزانات (ستانلس أو غيرها)، والحرارة، والضوء، والتهوية. |
-| `certificationDetails` | Quality certifications | شهادات الجودة | For example ISO 22000 or HACCP, with the issuer and the end date. If there are none, write "None". | مثل ISO 22000 أو HACCP، مع الجهة المانحة وتاريخ الانتهاء. إن لم توجد، اكتب "لا يوجد". |
+| `certificationDetails` | Quality certifications | شهادات الجودة | (optional) The names of the store's quality certificates, for example "ISO 22000, HACCP". Attach their PDFs in the next field. | (اختيارية) أسماء شهادات الجودة للمخزن، مثل "ISO 22000، HACCP". أرفق ملفاتها في الحقل التالي. |
+| `certificateFiles` | Quality certificate files | ملفات شهادات الجودة | (optional) The PDF of each certificate named above, up to 10 files of 5 MB each. Anyone who reviews the profile opens them from here. | (اختيارية) ملف PDF لكل شهادة مذكورة أعلاه، حتى 10 ملفات بحجم 5 ميغابايت للملف. من يراجع الملف الشخصي يفتحها من هنا. |
 
 - [ ] `storageCapacity`: Storage capacity / سعة التخزين
 - [ ] `storageConditions`: Storage conditions / ظروف التخزين
 - [ ] `certificationDetails`: Quality certifications / شهادات الجودة
+- [ ] `certificateFiles`: Quality certificate files / ملفات شهادات الجودة
 
 ## Exporter / المصدّر
 

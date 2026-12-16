@@ -27,19 +27,21 @@ Who owns what:
 
 ## Database and API
 
-### Low: refuse a delay reason without minutes
+### Medium: licence detail keys required again
 
-- **Now:** a transport delivery with `delay_reason` (and `delay_place` or
-  `delay_location`) but no `delay_minutes`, or `0`, is accepted and saved.
-  It is never counted as a delay, because a delay counts only above 0
-  minutes, so the reason is lost from the statistics, `GET /admin/delays`
-  and /trace.
-- **Ask:** a `422` on prepare and save when `delay_reason`,
-  `delay_location` or `delay_place` is set and `delay_minutes` is missing or
-  not above 0.
-- **Frontend:** already asks for the minutes in that case (2026-12-16), so
-  this only guards other clients.
-- **Needed by:** no phase (added 2026-12-16).
+- **Now:** since b0971e9 (2026-12-16) the licence detail keys of the role
+  `details` are optional: `licenseDetails` (transporter),
+  `exportLicenseDetails` (exporter), `importLicenseDetails` (importer) and
+  `retailLicenseDetails` (retailer). The licence certificate PDF is still
+  required, so the text that describes it (number, authority, end date)
+  should be required with it.
+- **Ask:** make these four keys required again (non-empty, `422` when
+  missing or blank), like before b0971e9, and update API.md. Only
+  `certificationDetails` stays optional, with its files in
+  `certificateFiles`.
+- **Frontend:** keeps asking for them as required, so nothing changes on
+  our side when this is done.
+- **Needed by:** the demo (added 2026-12-16).
 
 ## Smart contract and chain
 
@@ -156,6 +158,12 @@ Smart contract and chain:
 
 Database and API:
 
+- quality certificate files on the profile: `certificateFiles` (up to 10
+  PDFs, optional) in signup, the admin's register, `PATCH /me/profile` and
+  the profile answers, and `certificationDetails` optional (b0971e9,
+  2026-12-16)
+- a delivery with a delay reason, checkpoint or place but no minutes above
+  0 is refused with a `422` (b0971e9)
 - statistics totals from the server: `GET /me/stats/created`,
   `/me/stats/received`, `/me/stats/jobs` and `/admin/stats/participants`
   (Basil's f935807, 2026-12-16); the Overview charts read them
