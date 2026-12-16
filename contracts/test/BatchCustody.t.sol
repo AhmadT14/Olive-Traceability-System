@@ -410,7 +410,7 @@ contract BatchCustodyTest is Test {
         assertEq(custody.reservedBy("BATCH-001"), address(0));
     }
 
-    function test_ReleaseBatch_ByListingCustodian() public {
+    function test_ReleaseBatch_RevertsIfCallerIsNotTheReserver() public {
         bytes32 h = keccak256("data");
         _walkToMill("BATCH-001", h);
         vm.prank(mill);
@@ -418,31 +418,14 @@ contract BatchCustodyTest is Test {
         vm.prank(transporter1);
         custody.reserveBatch("BATCH-001");
 
-        vm.expectEmit(true, true, true, true);
-        emit BatchCustody.ReservationReleased("BATCH-001", transporter1, mill);
+        address[4] memory others = [mill, storageFacility, farmer, transporter2];
+        for (uint256 i = 0; i < others.length; i++) {
+            vm.prank(others[i]);
+            vm.expectRevert("BatchCustody: caller cannot release this reservation");
+            custody.releaseBatch("BATCH-001");
+        }
 
-        vm.prank(mill);
-        custody.releaseBatch("BATCH-001");
-
-        (BatchCustody.Status status,,,) = custody.batches("BATCH-001");
-        assertEq(uint8(status), uint8(BatchCustody.Status.Listed));
-        assertEq(custody.reservedBy("BATCH-001"), address(0));
-        assertEq(custody.destinations("BATCH-001"), storageFacility);
-    }
-
-    function test_ReleaseBatch_RevertsIfCallerIsNeitherReserverNorCustodian() public {
-        vm.prank(farmer);
-        custody.createBatch("BATCH-001", mill, keccak256("data"));
-        vm.prank(transporter1);
-        custody.reserveBatch("BATCH-001");
-
-        vm.prank(transporter2);
-        vm.expectRevert("BatchCustody: caller cannot release this reservation");
-        custody.releaseBatch("BATCH-001");
-
-        vm.prank(mill);
-        vm.expectRevert("BatchCustody: caller cannot release this reservation");
-        custody.releaseBatch("BATCH-001");
+        assertEq(custody.reservedBy("BATCH-001"), transporter1);
     }
 
     function test_ReleaseBatch_RevertsIfNotReserved() public {
@@ -528,24 +511,25 @@ contract BatchCustodyTest is Test {
         custody.claimBatch("BATCH-001", keccak256("data"));
     }
 
-    function test_ReleaseBatch_AnyoneAfterTheDeadline() public {
+    function test_ReleaseBatch_OnlyTheReserverAfterTheDeadline() public {
         uint256 deadline = _reserve("BATCH-001", transporter1);
-
-        vm.warp(deadline - 1);
-        vm.prank(transporter2);
-        vm.expectRevert("BatchCustody: caller cannot release this reservation");
-        custody.releaseBatch("BATCH-001");
-
         vm.warp(deadline);
-        vm.expectEmit(true, true, true, true);
-        emit BatchCustody.ReservationReleased("BATCH-001", transporter1, transporter2);
-        vm.prank(transporter2);
+
+        address[2] memory others = [farmer, transporter2];
+        for (uint256 i = 0; i < others.length; i++) {
+            vm.prank(others[i]);
+            vm.expectRevert("BatchCustody: caller cannot release this reservation");
+            custody.releaseBatch("BATCH-001");
+        }
+
+        vm.prank(transporter1);
         custody.releaseBatch("BATCH-001");
 
         (BatchCustody.Status status,,,) = custody.batches("BATCH-001");
         assertEq(uint8(status), uint8(BatchCustody.Status.Listed));
         assertEq(custody.reservedBy("BATCH-001"), address(0));
         assertEq(custody.reservedUntil("BATCH-001"), 0);
+        _expectReserveBlocked("BATCH-001", transporter1);
     }
 
     function test_ReleaseBatch_ClearsTheDeadline() public {
@@ -602,15 +586,6 @@ contract BatchCustodyTest is Test {
         assertFalse(custody.isReservationBlocked("BATCH-001", transporter2));
     }
 
-    function test_ReserveBatch_RevertsAfterReleaseByCustodian() public {
-        _reserve("BATCH-001", transporter1);
-        vm.prank(farmer);
-        custody.releaseBatch("BATCH-001");
-
-        _expectReserveBlocked("BATCH-001", transporter1);
-        assertFalse(custody.isReservationBlocked("BATCH-001", farmer));
-    }
-
     function test_ReserveBatch_RevertsForOwnExpiredReservation() public {
         uint256 deadline = _reserve("BATCH-001", transporter1);
 
@@ -620,16 +595,6 @@ contract BatchCustodyTest is Test {
         vm.warp(deadline);
         _expectReserveBlocked("BATCH-001", transporter1);
         assertFalse(custody.isReservationBlocked("BATCH-001", transporter2));
-    }
-
-    function test_ReserveBatch_RevertsAfterExpiryReleasedByAnyone() public {
-        uint256 deadline = _reserve("BATCH-001", transporter1);
-        vm.warp(deadline);
-        vm.prank(mill);
-        custody.releaseBatch("BATCH-001");
-
-        _expectReserveBlocked("BATCH-001", transporter1);
-        assertFalse(custody.isReservationBlocked("BATCH-001", mill));
     }
 
     function test_ReserveBatch_RevertsAfterExpiredReservationTakenOver() public {
@@ -644,26 +609,55 @@ contract BatchCustodyTest is Test {
         _expectReserveBlocked("BATCH-001", transporter2);
     }
 
-    function test_ReserveBatch_BlockedTransporterStaysBlockedAtLaterStage() public {
+    function _moveToMillAndList(string memory batchId, address transporter) internal {
         bytes32 h = keccak256("data");
+        vm.prank(transporter);
+        custody.claimBatch(batchId, h);
+        _expectBlockedAtFarm(batchId);
+        vm.prank(transporter);
+        custody.initiateHandover(batchId, mill, h);
+        _expectBlockedAtFarm(batchId);
+        vm.prank(mill);
+        custody.confirmReceipt(batchId, h);
+        assertFalse(custody.isReservationBlocked(batchId, transporter1));
+        vm.prank(mill);
+        custody.postForPickup(batchId, storageFacility, h);
+    }
+
+    function _expectBlockedAtFarm(string memory batchId) internal view {
+        assertTrue(custody.isReservationBlocked(batchId, transporter1));
+    }
+
+    function test_ReserveBatch_BlockEndsAtTheNextStage() public {
         _reserve("BATCH-001", transporter1);
         vm.prank(transporter1);
         custody.releaseBatch("BATCH-001");
-
-        _claim("BATCH-001", transporter2, h);
-        vm.prank(transporter2);
-        custody.initiateHandover("BATCH-001", mill, h);
-        vm.prank(mill);
-        custody.confirmReceipt("BATCH-001", h);
-        vm.prank(mill);
-        custody.postForPickup("BATCH-001", storageFacility, h);
-
         _expectReserveBlocked("BATCH-001", transporter1);
 
-        assertFalse(custody.isReservationBlocked("BATCH-001", transporter2));
         vm.prank(transporter2);
         custody.reserveBatch("BATCH-001");
-        assertEq(custody.reservedBy("BATCH-001"), transporter2);
+        _moveToMillAndList("BATCH-001", transporter2);
+
+        vm.prank(transporter1);
+        custody.reserveBatch("BATCH-001");
+        assertEq(custody.reservedBy("BATCH-001"), transporter1);
+
+        vm.prank(transporter1);
+        custody.releaseBatch("BATCH-001");
+        _expectReserveBlocked("BATCH-001", transporter1);
+        assertFalse(custody.isReservationBlocked("BATCH-001", transporter2));
+    }
+
+    function test_ReserveBatch_BlockAfterExpiryEndsAtTheNextStage() public {
+        uint256 deadline = _reserve("BATCH-001", transporter1);
+        vm.warp(deadline);
+        vm.prank(transporter2);
+        custody.reserveBatch("BATCH-001");
+        _moveToMillAndList("BATCH-001", transporter2);
+
+        vm.prank(transporter1);
+        custody.reserveBatch("BATCH-001");
+        assertEq(custody.reservedBy("BATCH-001"), transporter1);
     }
 
     function test_ReserveBatch_BlockedTransporterCanReserveOtherBatches() public {

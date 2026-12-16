@@ -84,14 +84,11 @@ export function checkCanReserveBatch({ batch, role, blocked }) {
   return allow();
 }
 
-// Checks that the reserving transporter or the custodian can release a reservation.
+// Checks that the caller holds the reservation and can release it.
 export function checkCanReleaseBatch({ batch, actor }) {
   if (!batch || batch.status !== "Reserved")
     return deny("BATCH_NOT_RESERVED", "batch not reserved");
-  if (
-    !sameParticipant(batch.reservedBy, actor) &&
-    !sameParticipant(batch.custodian, actor)
-  ) {
+  if (!sameParticipant(batch.reservedBy, actor)) {
     return deny("CANNOT_RELEASE", "caller cannot release this reservation");
   }
   return allow();

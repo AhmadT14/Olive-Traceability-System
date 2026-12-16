@@ -10,7 +10,6 @@ import {
   openJobs,
   ownJobs,
   release,
-  releaseByBatch,
   reservationEvents,
   reserve,
   section,
@@ -241,6 +240,17 @@ async function supplyChain(batchId, attachment) {
     },
     `/batches/${batchId}/mill-outgoing`,
   );
+  const oilJobId = await openJobId(batchId);
+  const unblocked = await call(
+    "RELEASING_TRANSPORTER",
+    "POST",
+    `/transporter-jobs/${oilJobId}/prepare-reserve`,
+  );
+  check(
+    "the transporter who released it at the farm can reserve it at the mill",
+    unblocked.status === 200,
+    JSON.stringify(unblocked.body),
+  );
   await leg("oil", "STORAGE");
   await step(
     "storage receipt",
@@ -387,8 +397,6 @@ async function reservationRules(batchId, jobId, pickup) {
   );
 
   const releasingAddress = await addTransporter("RELEASING_TRANSPORTER");
-  await addTransporter("SECOND_TRANSPORTER");
-  await addTransporter("THIRD_TRANSPORTER");
 
   const reserved = await reserve("RELEASING_TRANSPORTER", jobId);
   check(
@@ -444,7 +452,7 @@ async function reservationRules(batchId, jobId, pickup) {
     `/transporter-jobs/${jobId}/prepare-reserve`,
   );
   check(
-    "a transporter who released the batch cannot reserve it again (409)",
+    "a transporter who released the batch cannot reserve it again at this stage (409)",
     blocked.status === 409 && blocked.body.code === "RESERVATION_BLOCKED",
     JSON.stringify(blocked.body),
   );
@@ -458,35 +466,19 @@ async function reservationRules(batchId, jobId, pickup) {
       (await boardJob("TRANSPORTER")).reservationBlocked === false,
   );
 
-  await reserve("SECOND_TRANSPORTER", jobId);
-  const byFarmer = await release("FARMER", jobId);
-  check(
-    "the facility that listed the batch can release it too",
-    byFarmer.status === 200 && byFarmer.body.status === "available",
-    JSON.stringify(byFarmer.body),
-  );
-
-  await reserve("THIRD_TRANSPORTER", jobId);
-  const byBatch = await releaseByBatch("FARMER", byFarmer.body.batchId);
-  check(
-    "the facility can release it by batch id",
-    byBatch.status === 200 &&
-      byBatch.body.id === jobId &&
-      byBatch.body.status === "available",
-    JSON.stringify(byBatch.body),
-  );
-
   await reserve("TRANSPORTER", jobId);
-  const byMill = await call(
-    "MILL",
-    "POST",
-    `/transporter-jobs/${jobId}/prepare-release`,
-  );
-  check(
-    "another participant cannot release it (403)",
-    byMill.status === 403,
-    JSON.stringify(byMill.body),
-  );
+  for (const role of ["FARMER", "MILL", "RELEASING_TRANSPORTER"]) {
+    const refused = await call(
+      role,
+      "POST",
+      `/transporter-jobs/${jobId}/prepare-release`,
+    );
+    check(
+      `${role} cannot release another transporter's reservation (403)`,
+      refused.status === 403 && refused.body.code === "CANNOT_RELEASE",
+      JSON.stringify(refused.body),
+    );
+  }
 }
 
 async function journeyHistory(batchId) {

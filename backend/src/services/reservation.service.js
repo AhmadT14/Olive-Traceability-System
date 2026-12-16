@@ -28,7 +28,7 @@ import * as participantRepository from "../db/repositories/participant.repositor
 import * as transporterJobRepository from "../db/repositories/transporterJob.repository.js";
 import { runInTransaction } from "../db/repositories/unitOfWork.js";
 import { reservationConfirmSchema } from "../validation/jobs.schemas.js";
-import { parseBatchId, parseBody, parseJobId } from "../validation/parse.js";
+import { parseBody, parseJobId } from "../validation/parse.js";
 import { getJobView } from "./jobs.service.js";
 import { prepareTransaction } from "./transaction.js";
 
@@ -176,17 +176,6 @@ export async function prepareReserve(user, rawId) {
   });
 }
 
-// Finds a transporter's open job for a batch.
-async function findJobOfBatch(batchId, transporter) {
-  const job = await transporterJobRepository.findClaimableForTransporter(
-    batchId,
-    transporter.toLowerCase(),
-  );
-  if (!job)
-    throw notFound("NO_OPEN_JOB", "no open transporter job for this batch");
-  return job;
-}
-
 // Requires the caller to be allowed to release the batch's reservation.
 function requireReleasable(batch, user) {
   const check = checkCanReleaseBatch({ batch, actor: user.address });
@@ -206,25 +195,6 @@ export async function prepareRelease(user, rawId) {
 
     const transaction = await prepareCall(user, "releaseBatch", job.batchId);
     return { id: jobId, batchId: job.batchId, transaction };
-  });
-}
-
-// Returns an unsigned releaseBatch transaction for a reserved batch.
-export async function prepareReleaseByBatch(user, rawBatchId) {
-  const batchId = parseBatchId(rawBatchId);
-
-  return withErrors("job release failed", async () => {
-    const batch = await getBatch(batchId);
-    requireReleasable(batch, user);
-
-    const job = await transporterJobRepository.findReservedByBatchId(batchId);
-    if (!job) await findJobOfBatch(batchId, batch.reservedBy);
-    if (!job || !sameAddress(job.transporter, batch.reservedBy)) {
-      throw conflict("JOB_NOT_RESERVED", "job is not reserved");
-    }
-
-    const transaction = await prepareCall(user, "releaseBatch", batchId);
-    return { id: job.id, batchId, transaction };
   });
 }
 
@@ -334,17 +304,5 @@ export async function confirmRelease(user, rawId, body) {
 
     const transporter = await findCallerRelease(user, txHash, job.batchId);
     return recordRelease(user, jobId, job.batchId, transporter);
-  });
-}
-
-// Verifies a mined release for a batch and frees its job.
-export async function confirmReleaseByBatch(user, rawBatchId, body) {
-  const batchId = parseBatchId(rawBatchId);
-  const { txHash } = parseBody(reservationConfirmSchema, body);
-
-  return withErrors("job release failed", async () => {
-    const transporter = await findCallerRelease(user, txHash, batchId);
-    const job = await findJobOfBatch(batchId, transporter);
-    return recordRelease(user, job.id, batchId, transporter);
   });
 }

@@ -244,12 +244,8 @@ async function openJobId(batchId) {
   return job.id;
 }
 
-async function reservation(
-  batchId,
-  action,
-  { by = "TRANSPORTER", transporter = by } = {},
-) {
-  const jobId = await openJobIdOrReserved(batchId, action, transporter);
+async function reservation(batchId, action, { by = "TRANSPORTER" } = {}) {
+  const jobId = await openJobIdOrReserved(batchId, action, by);
   const txHash = await sendPrepared(
     `${batchId} ${action}`,
     by,
@@ -450,20 +446,17 @@ function stepsFor(batchId, index, options) {
     ...(options.releases
       ? [
           [
-            "released-by-transporter",
+            "released-by-second-transporter",
             async () => {
               await reservation(batchId, "reserve", { by: "TRANSPORTER_2" });
               await reservation(batchId, "release", { by: "TRANSPORTER_2" });
             },
           ],
           [
-            "released-by-farmer",
+            "released-by-third-transporter",
             async () => {
               await reservation(batchId, "reserve", { by: "TRANSPORTER_3" });
-              await reservation(batchId, "release", {
-                by: options.farmer ?? "FARMER",
-                transporter: "TRANSPORTER_3",
-              });
+              await reservation(batchId, "release", { by: "TRANSPORTER_3" });
             },
           ],
         ]

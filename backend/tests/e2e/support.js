@@ -248,15 +248,6 @@ export const reserve = (role, jobId) =>
   reservationCall("reserve", role, jobId, "POST");
 export const release = (role, jobId) =>
   reservationCall("release", role, jobId, "DELETE");
-export async function releaseByBatch(role, batchId) {
-  const { txHash } = await sendPrepared(
-    "release by batch",
-    role,
-    `/batches/${batchId}/prepare-release`,
-  );
-  reservationEvents[batchId] = (reservationEvents[batchId] ?? 0) + 1;
-  return call(role, "DELETE", `/batches/${batchId}/reservation`, { txHash });
-}
 
 export const ids = (response, key) =>
   (response.body[key] ?? []).map((b) => b.batchId);

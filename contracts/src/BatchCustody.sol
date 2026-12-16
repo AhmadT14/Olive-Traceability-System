@@ -37,7 +37,7 @@ contract BatchCustody is ERC165 {
     mapping(string => address) public destinations;
     mapping(string => address) public reservedBy;
     mapping(string => uint256) public reservedUntil;
-    mapping(string => mapping(address => bool)) private _blockedTransporters;
+    mapping(string => mapping(address => uint8)) private _blockedAtStage;
 
     uint256 public constant RESERVATION_TTL = 48 hours;
 
@@ -116,12 +116,12 @@ contract BatchCustody is ERC165 {
         );
         if (_reservationExpired(batchId)) {
             address previous = reservedBy[batchId];
-            _blockedTransporters[batchId][previous] = true;
+            _blockAtCurrentStage(batchId, previous);
             batches[batchId].status = Status.Listed;
             emit ReservationReleased(batchId, previous, msg.sender);
         }
         require(batches[batchId].status == Status.Listed, "BatchCustody: batch not listed for pickup");
-        require(!_blockedTransporters[batchId][msg.sender], "BatchCustody: transporter already gave up this batch");
+        require(!_blockedNow(batchId, msg.sender), "BatchCustody: transporter already gave up this batch");
         uint256 deadline = block.timestamp + RESERVATION_TTL;
         batches[batchId].status = Status.Reserved;
         reservedBy[batchId] = msg.sender;
@@ -133,11 +133,8 @@ contract BatchCustody is ERC165 {
     function releaseBatch(string memory batchId) external {
         require(batches[batchId].status == Status.Reserved, "BatchCustody: batch not reserved");
         address transporter = reservedBy[batchId];
-        require(
-            msg.sender == transporter || msg.sender == batches[batchId].custodian || _reservationExpired(batchId),
-            "BatchCustody: caller cannot release this reservation"
-        );
-        _blockedTransporters[batchId][transporter] = true;
+        require(msg.sender == transporter, "BatchCustody: caller cannot release this reservation");
+        _blockAtCurrentStage(batchId, transporter);
         batches[batchId].status = Status.Listed;
         reservedBy[batchId] = address(0);
         reservedUntil[batchId] = 0;
@@ -162,8 +159,15 @@ contract BatchCustody is ERC165 {
     }
 
     function isReservationBlocked(string memory batchId, address transporter) external view returns (bool) {
-        return _blockedTransporters[batchId][transporter]
-            || (_reservationExpired(batchId) && reservedBy[batchId] == transporter);
+        return _blockedNow(batchId, transporter) || (_reservationExpired(batchId) && reservedBy[batchId] == transporter);
+    }
+
+    function _blockAtCurrentStage(string memory batchId, address transporter) internal {
+        _blockedAtStage[batchId][transporter] = uint8(batches[batchId].stage) + 1;
+    }
+
+    function _blockedNow(string memory batchId, address transporter) internal view returns (bool) {
+        return _blockedAtStage[batchId][transporter] == uint8(batches[batchId].stage) + 1;
     }
 
     function _reservationExpired(string memory batchId) internal view returns (bool) {
