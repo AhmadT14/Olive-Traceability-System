@@ -41,14 +41,19 @@ const COLUMNS = [
     get label() {
       return t("admin.delays.columns.reason");
     },
-    render: (d) => <Badge tone="warning">{reasonLabel(d.delayReason)}</Badge>,
+    render: (d) => (
+      <Badge tone="warning">
+        {reasonLabel(d.delayReason, d.delayReasonOther)}
+      </Badge>
+    ),
   },
   {
     key: "location",
     get label() {
       return t("admin.delays.columns.location");
     },
-    render: (d) => placeLabel(d.delayLocation, d.delayPlace),
+    render: (d) =>
+      placeLabel(d.delayLocation, d.delayPlace, d.delayLocationOther),
   },
   {
     key: "recorded",
