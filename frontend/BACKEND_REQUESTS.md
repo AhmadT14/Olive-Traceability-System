@@ -27,6 +27,17 @@ Who owns what:
 
 ## Database and API
 
+### Low: the "other" texts in `GET /admin/delays`
+
+- **Now:** each delay has `delayReason` and `delayLocation`, but not the text
+  the transporter wrote when either is `other` (`delay_reason_other`,
+  `delay_location_other` in the record). The admin's delays page can only
+  show "Other". The batch page reads the record and shows the text.
+- **Ask:** add `delayReasonOther` and `delayLocationOther` to each item
+  (`null` when they do not apply), like `delayPlace`.
+- **Frontend:** shows the text in place of "Other" as soon as they are there.
+- **Needed by:** no phase (added 2026-12-16).
+
 ### Low (optional): more statistics
 
 - **Now:** the frontend computes the charts on the client from
@@ -42,7 +53,8 @@ Who owns what:
 
 - **Now:** [BUSINESS_DETAILS.md](BUSINESS_DETAILS.md) lists every profile
   field (shared and per role) with its label and what to write in it, in
-  English and Arabic, written by the frontend. The database
+  English and Arabic, written by the frontend. Updated 2026-12-16: the
+  name keys are gone from it, like from the backend. The database
   owner's review was sent on 2026-12-14 (noted in the history of
   `backend/BACKEND_PLAN.md`) but has not reached the frontend yet; there is
   nothing from the chain owner.
@@ -53,6 +65,16 @@ Who owns what:
 - **Frontend:** once agreed, shows each description as the hint under its
   field in Settings, signup and the admin's register.
 - **Needed by:** the demo (clear forms for new participants).
+
+### Low: the admin line in the root README
+
+- **Now:** the role table in `README.md` says the admin "Registers
+  participants, reviews role applications and revokes roles". Since the
+  contract update of 2026-12-16 the owner also adds and removes admins, and
+  an admin can step down; the frontend has an Admins page for it.
+- **Ask:** add that to the Admin row (the frontend does not edit the root
+  README).
+- **Needed by:** no phase (added 2026-12-16).
 
 ## On the frontend side
 
