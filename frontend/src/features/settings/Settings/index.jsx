@@ -192,6 +192,7 @@ function Licence({ me, onSaved }) {
 
 function ProfileForm({ me, onSaved }) {
   const [result, setResult] = useState(null);
+  const [filesBusy, setFilesBusy] = useState(false);
   const roles = me.roles;
   const schema = useMemo(() => profileSchema(roles), [roles]);
   const values = useMemo(() => profileValues(me.profile), [me.profile]);
@@ -235,9 +236,10 @@ function ProfileForm({ me, onSaved }) {
           roles={roles}
           disabled={isSubmitting}
           text={t("settings.profile", { returnObjects: true })}
+          onBusy={setFilesBusy}
         />
         <FormFooter note={t("settings.profile.note")}>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={isSubmitting || filesBusy}>
             {isSubmitting
               ? t("settings.profile.saving")
               : t("settings.profile.save")}

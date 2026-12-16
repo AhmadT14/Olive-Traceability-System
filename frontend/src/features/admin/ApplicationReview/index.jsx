@@ -21,6 +21,7 @@ import { useTxFlow } from "../../../wallet/useTxFlow";
 import Button from "../../../components/Button";
 import Card from "../../../components/Card";
 import FileLink from "../../../components/FileLink";
+import FileLinks from "../../../components/FileLinks";
 import KvList from "../../../components/KvList";
 import MessagePage from "../../../components/MessagePage";
 import Page from "../../../components/Page";
@@ -108,6 +109,15 @@ function Applicant({ application: a }) {
               <FileLink file={a.licenseCertificate} />
             ) : (
               t("applications.review.none")
+            ),
+          },
+          {
+            label: t("applications.review.certificates"),
+            value: (
+              <FileLinks
+                files={a.certificateFiles}
+                none={t("applications.review.none")}
+              />
             ),
           },
           a.reviewedBy && {

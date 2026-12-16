@@ -28,6 +28,7 @@ export default function ApplyForm({ again = false, onSent }) {
   const [role, setRole] = useState("");
   const [licence, setLicence] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [filesBusy, setFilesBusy] = useState(false);
   const [tried, setTried] = useState(false);
   const [failure, setFailure] = useState(null);
   const roles = role ? [role] : [];
@@ -52,10 +53,13 @@ export default function ApplyForm({ again = false, onSent }) {
     if (!role || !licence) return;
     setFailure(null);
     try {
+      const { certificateFiles, ...profile } = buildProfile(data, [role]);
       await submitApplication({
         role,
-        profile: buildProfile(data, [role]),
+        profile,
         licenseCertificate: licence,
+        ...(certificateFiles &&
+          certificateFiles.length > 0 && { certificateFiles }),
       });
       onSent();
     } catch (err) {
@@ -96,6 +100,7 @@ export default function ApplyForm({ again = false, onSent }) {
           idPrefix="apply-"
           labels={texts("profileFields")}
           text={{ details: t("apply.details") }}
+          onBusy={setFilesBusy}
         />
         <CertificateField
           id="apply-licenseCertificate"
@@ -117,7 +122,10 @@ export default function ApplyForm({ again = false, onSent }) {
           </Notice>
         )}
         <FormFooter note={t("apply.note")}>
-          <Button type="submit" disabled={isSubmitting || uploading}>
+          <Button
+            type="submit"
+            disabled={isSubmitting || uploading || filesBusy}
+          >
             {isSubmitting ? t("apply.sending") : t("apply.submit")}
           </Button>
         </FormFooter>

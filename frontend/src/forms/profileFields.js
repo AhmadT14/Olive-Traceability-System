@@ -6,7 +6,8 @@ import { fieldsSchema, schemaErrors } from "./schema";
 // Profile fields and their checks, shared by Settings, the signup form and
 // the admin's register form. Every field is required and must not be blank
 // (API.md "Profile details keys"): the five shared ones and every `details`
-// key of the role. Capacities are numbers above 0. `name` is the farm,
+// key of the role, except `certificationDetails`, the optional names of the
+// quality certificates (their PDFs go in `certificateFiles`). Capacities are numbers above 0. `name` is the farm,
 // company, facility or business name for every role; `details` has no name
 // keys.
 
@@ -54,9 +55,12 @@ export const PROFILE_BASE = [
   text("address", 5000),
 ];
 
-// Required by the backend even for a facility that has none, so the hint says
-// what to write then. The licence is a separate PDF.
-const CERTIFICATIONS = area("certificationDetails");
+// Optional: the names of the quality certificates, with their PDFs attached
+// under it (`certificateFiles`). The licence is a separate PDF.
+const CERTIFICATIONS = field("certificationDetails", "textarea", {
+  max: 5000,
+  required: false,
+});
 
 // Role details with the camelCase keys from API.md.
 const DETAILS = {
@@ -94,6 +98,10 @@ export function detailFields(roles) {
   const seen = new Set();
   return fieldsOf(roles).filter((f) => !seen.has(f.name) && seen.add(f.name));
 }
+
+// The roles that list quality certificates, and so may attach their PDFs.
+export const hasCertificates = (roles) =>
+  detailFields(roles).some((f) => f.name === "certificationDetails");
 
 // The Zod schema of a profile form: the shared fields and the roles' details
 // side by side.
@@ -156,6 +164,7 @@ export function profileValues(profile) {
       : old.point;
   values.latitude = point ? String(point.lat) : "";
   values.longitude = point ? String(point.lng) : "";
+  values.certificateFiles = (profile && profile.certificateFiles) || [];
   return values;
 }
 
@@ -170,9 +179,21 @@ export function buildProfile(values, roles, { clearPoint = false } = {}) {
     f.type === "choices"
       ? [values[f.name] || []].flat()
       : String(values[f.name] ?? "").trim();
+  // An optional field left empty is not sent: the API refuses a blank one.
+  const filled = (f) => f.required || [valueOf(f)].flat().join("") !== "";
   const pick = (fields) =>
-    Object.fromEntries(fields.filter(picked).map((f) => [f.name, valueOf(f)]));
+    Object.fromEntries(
+      fields
+        .filter(picked)
+        .filter(filled)
+        .map((f) => [f.name, valueOf(f)]),
+    );
   const profile = { ...pick(PROFILE_BASE), details: pick(detailFields(roles)) };
+  if (hasCertificates(roles)) {
+    profile.certificateFiles = (values.certificateFiles || []).map(
+      ({ name, sha256 }) => ({ name, sha256 }),
+    );
+  }
   const point = pointOf(values.latitude, values.longitude);
   if (point || clearPoint) {
     profile.latitude = point ? point.lat : null;

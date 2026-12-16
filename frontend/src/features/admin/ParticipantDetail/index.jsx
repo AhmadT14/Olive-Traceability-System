@@ -12,6 +12,7 @@ import Button from "../../../components/Button";
 import Card from "../../../components/Card";
 import CardGrid from "../../../components/CardGrid";
 import FileLink from "../../../components/FileLink";
+import FileLinks from "../../../components/FileLinks";
 import IntegrityBadge from "../../../components/IntegrityBadge";
 import KvList from "../../../components/KvList";
 import MessagePage from "../../../components/MessagePage";
@@ -139,6 +140,15 @@ export default function ParticipantDetail() {
                   <FileLink file={p.licenseCertificate} />
                 ) : (
                   t("admin.participant.none")
+                ),
+              },
+              {
+                label: t("admin.participant.certificates"),
+                value: (
+                  <FileLinks
+                    files={p.certificateFiles}
+                    none={t("admin.participant.none")}
+                  />
                 ),
               },
             ]}

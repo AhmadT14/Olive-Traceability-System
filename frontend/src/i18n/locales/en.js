@@ -296,7 +296,7 @@ const en = {
     details: "Role details",
     licence: "Licence certificate",
     needLicence: "Attach your licence certificate as a PDF.",
-    note: "Every field is required. Only you and the ministry can see your contact details.",
+    note: "Fields marked * are required. Only you and the ministry can see your contact details.",
     submit: "Send application",
     sending: "Sending",
   },
@@ -305,6 +305,7 @@ const en = {
     sent: "Sent on",
     reviewed: "Reviewed on",
     licence: "Licence certificate",
+    certificates: "Quality certificate files",
     reason: "Reason",
     pendingTitle: "Application sent",
     pending:
@@ -361,9 +362,7 @@ const en = {
     email: "An address the team reads. Not public.",
     address: "Street, building and town, for letters and visits. Not public.",
     certificationDetails:
-      'Certificates you hold, with the issuer and the end date: for example organic or GlobalG.A.P. for a farm, ISO 22000 or HACCP for a mill or a store. If there are none, write "None".',
-    vehicleDetails:
-      "The trucks used for olives and oil: type, plate number, capacity and whether they are cooled or covered.",
+      "Optional. The names of your quality certificates, for example organic or GlobalG.A.P. for a farm, ISO 22000 or HACCP for a mill or a store. Attach their PDFs below.",
     licenseDetails:
       "The licence number, the authority that issued it and its end date.",
     processingCapacity:
@@ -474,6 +473,9 @@ const en = {
     licenceNotStored:
       "The licence certificate is not on the server. Remove it and choose it again.",
     licenceNotPdf: "The licence certificate must be a PDF.",
+    certificateNotStored:
+      "A certificate file is not on the server. Remove it and choose it again.",
+    certificateNotPdf: "Every certificate file must be a PDF.",
     otherWalletFile:
       "Another wallet already uploaded this same file. Choose a different PDF of your licence.",
     contractRejected:
@@ -708,6 +710,7 @@ const en = {
       location: "Location",
       availability: "Availability",
       licence: "Licence certificate",
+      certificates: "Quality certificate files",
       none: "None",
       roles: "Roles on the blockchain",
       signOut:
@@ -753,7 +756,7 @@ const en = {
     register: {
       title: "Register a participant",
       intro:
-        "Gives a wallet a role on the blockchain and saves its profile. Every field is required. You sign the transaction in MetaMask.",
+        "Gives a wallet a role on the blockchain and saves its profile. Fields marked * are required. You sign the transaction in MetaMask.",
       walletCard: "Wallet and role",
       profile: "Profile",
       contactHint: "Only you and the participant can see the contact details.",
@@ -1426,7 +1429,7 @@ const en = {
     profile: {
       title: "Profile",
       details: "Business details",
-      note: "Every field is required. Only you and the admin can see the contact details.",
+      note: "Fields marked * are required. Only you and the admin can see the contact details.",
       save: "Save changes",
       saving: "Saving",
       saved: "Your profile is saved.",
@@ -1481,6 +1484,7 @@ const en = {
       email: "Email",
       postal: "Postal address",
       licence: "Licence certificate",
+      certificates: "Quality certificate files",
       none: "Not given",
       reviewedBy: "Reviewed by",
       reason: "Reason",
@@ -1747,6 +1751,17 @@ const en = {
     tooBig: "{{name}} is larger than 5 MB.",
     badType: "{{name}} is not a PDF, PNG, JPEG or WebP file.",
     tooMany: "A record can have up to 10 files.",
+    twice: "{{name}} is already attached.",
+  },
+  certificateFiles: {
+    label: "Quality certificate files",
+    hint: "Optional. PDF only, up to 5 MB each and 10 files.",
+    drop: "Drop a certificate PDF here",
+    add: "Choose file",
+    uploading: "Uploading {{name}}",
+    tooBig: "{{name}} is larger than 5 MB.",
+    badType: "{{name}} is not a PDF file.",
+    tooMany: "A profile can have up to 10 certificate files.",
     twice: "{{name}} is already attached.",
   },
   roleNames: {
