@@ -1032,7 +1032,7 @@ const en = {
         list: "Record pressing and list",
         listTitle: "Press and list batch {{id}}",
         listIntro:
-          "Record the pressing and pick the storage facility. Signing lists the oil for pickup, and a transporter can then claim it. Quantities are in litres.",
+          "Record the pressing and pick the storage facility. Signing lists the oil for pickup, and a transporter can then reserve it and pick it up. Quantities are in litres.",
       },
       storage: {
         inbox: "Storage inbox",
@@ -1046,7 +1046,7 @@ const en = {
         list: "Release and list",
         listTitle: "Release and list batch {{id}}",
         listIntro:
-          "Record the release from storage and pick the exporter. Signing lists the oil for pickup, and a transporter can then claim it. Quantities are in litres.",
+          "Record the release from storage and pick the exporter. Signing lists the oil for pickup, and a transporter can then reserve it and pick it up. Quantities are in litres.",
       },
       exporter: {
         inbox: "Exporter inbox",
@@ -1060,7 +1060,7 @@ const en = {
         list: "Ship and list",
         listTitle: "Ship and list batch {{id}}",
         listIntro:
-          "Record the shipment and pick the importer. Signing lists the oil for pickup, and a transporter can then claim it. Quantities are in litres.",
+          "Record the shipment and pick the importer. Signing lists the oil for pickup, and a transporter can then reserve it and pick it up. Quantities are in litres.",
       },
       importer: {
         inbox: "Importer inbox",
@@ -1074,7 +1074,7 @@ const en = {
         list: "Ship and list",
         listTitle: "Ship and list batch {{id}}",
         listIntro:
-          "Record the shipment and pick the retailer. Signing lists the oil for pickup, and a transporter can then claim it. Quantities are in litres.",
+          "Record the shipment and pick the retailer. Signing lists the oil for pickup, and a transporter can then reserve it and pick it up. Quantities are in litres.",
       },
       retailer: {
         inbox: "Retailer inbox",
@@ -1188,7 +1188,7 @@ const en = {
     listed: {
       title: "Listed for pickup",
       intro:
-        "Batch {{batchId}} is on the job board. A transporter can now claim it.",
+        "Batch {{batchId}} is on the job board. A transporter can now reserve it and pick it up.",
       goingTo: "Going to",
       printLabel: "Print label",
       openBatch: "Open the batch page",
@@ -1732,6 +1732,7 @@ const en = {
     delayed: "The trip was delayed (checkpoint, road closure or other)",
     delayHint:
       "Leave the delay fields empty if the trip had no delay. With a delay, the reason and the place are needed too.",
+    needDelayMinutes: "Write how many minutes the trip was delayed.",
     needDelayReason: "Choose the reason for the delay.",
     needDelayLocation: "Choose the checkpoint.",
     needDelayPlace: "Write where the delay happened.",
