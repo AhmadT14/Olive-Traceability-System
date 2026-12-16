@@ -13,3 +13,10 @@ export function useParticipant(address) {
     { staleTime: Infinity },
   );
 }
+
+// The signed-in wallet's own profile. A wallet that is only an admin has
+// none, so it is not asked for (the backend would answer 404).
+export function useMyProfile(session) {
+  const onlyAdmin = session.roles.every((role) => role === "admin");
+  return useParticipant(onlyAdmin ? null : session.address);
+}

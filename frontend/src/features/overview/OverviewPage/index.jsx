@@ -1,7 +1,7 @@
 import { t } from "../../../i18n";
 import { Stack } from "@mui/material";
 import { useAuth } from "../../../auth/useAuth";
-import { useParticipant } from "../../../hooks/useParticipant";
+import { useMyProfile } from "../../../hooks/useParticipant";
 import RefreshButton from "../../../components/RefreshButton";
 import StatTiles from "../../../components/StatTiles";
 import { Loading, ErrorMessage } from "../../../components/State";
@@ -28,7 +28,7 @@ export default function OverviewPage({
   children,
 }) {
   const { session } = useAuth();
-  const me = useParticipant(session.address);
+  const me = useMyProfile(session);
   const name =
     (me.data && me.data.name) ||
     (session.activeRole === "admin" ? t("account.admin") : "");

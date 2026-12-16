@@ -26,7 +26,7 @@ import { resetMockData, USE_MOCKS } from "../../../api";
 import { ROLE_HOME, ROLE_LABELS } from "../../../auth/roles";
 import { useAuth } from "../../../auth/useAuth";
 import { useToast } from "../../../components/Toast/useToast";
-import { useParticipant } from "../../../hooks/useParticipant";
+import { useMyProfile } from "../../../hooks/useParticipant";
 import { FONT_MONO } from "../../../theme/fonts";
 import { shortAddress } from "../../../utils/format";
 
@@ -49,7 +49,7 @@ export default function AccountMenu() {
   const [anchor, setAnchor] = useState(null);
   const open = Boolean(anchor);
   const role = session.activeRole;
-  const me = useParticipant(session.address);
+  const me = useMyProfile(session);
   const name =
     (me.data && me.data.name) ||
     (role === "admin"
