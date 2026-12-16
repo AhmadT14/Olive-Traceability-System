@@ -224,6 +224,77 @@ export async function prepareRoleChangeMock(body) {
   };
 }
 
+// The registry admins, kept between visits. The mock admin account is the
+// owner and the only one at first.
+const ADMINS_KEY = "olive_mock_admins";
+const lower = (address) => String(address).toLowerCase();
+
+export function loadMockAdmins() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(ADMINS_KEY));
+    if (Array.isArray(saved)) return saved;
+  } catch {
+    /* storage unavailable */
+  }
+  return [lower(MOCK_ACCOUNTS.admin)];
+}
+
+export function setMockAdmins(list) {
+  try {
+    localStorage.setItem(ADMINS_KEY, JSON.stringify(list));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+// Shape of GET /admin/admins.
+export async function adminsMock() {
+  await wait();
+  requireAdmin();
+  return {
+    admins: loadMockAdmins().map((address) => ({
+      address,
+      isOwner: address === lower(MOCK_ACCOUNTS.admin),
+    })),
+  };
+}
+
+// Shape of POST /admin/admins/prepare-change. The mock caller is the owner.
+export async function prepareAdminChangeMock({ address, action }) {
+  await wait();
+  requireAdmin();
+  if (!ADDRESS.test(address || "") || !["add", "remove"].includes(action)) {
+    throw new ApiError(422, "invalid admin change");
+  }
+  const admins = loadMockAdmins();
+  const is = admins.includes(lower(address));
+  if (action === "add" && is) {
+    throw new ApiError(409, "already an admin", undefined, "ALREADY_ADMIN");
+  }
+  if (action === "remove" && !is) {
+    throw new ApiError(409, "not an admin", undefined, "DOES_NOT_HAVE_ROLE");
+  }
+  if (action === "remove" && lower(address) === lower(MOCK_ACCOUNTS.admin)) {
+    throw new ApiError(
+      409,
+      "the owner cannot be removed",
+      undefined,
+      "OWNER_CANNOT_BE_REMOVED",
+    );
+  }
+  const data = prepareMockTx({
+    kind: "admin",
+    address: lower(address),
+    action,
+    canonical: `${action}:${lower(address)}`,
+  });
+  return {
+    address,
+    action,
+    transaction: { to: REGISTRY_CONTRACT, data, value: "0x0" },
+  };
+}
+
 // Shape of POST /admin/participants/confirm-role-change.
 export async function confirmRoleChangeMock(body) {
   await wait();

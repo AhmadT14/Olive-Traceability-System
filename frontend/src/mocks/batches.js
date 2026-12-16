@@ -14,6 +14,7 @@ import { quantityWarnings } from "./quantities";
 import { mockAttachmentStatus } from "./attachments";
 import { RECORD_FIELDS } from "../forms/fields";
 import { validateRecord } from "../forms/record";
+import { loadMockAdmins, setMockAdmins } from "./admin";
 
 // A small in-memory chain plus database. Responses use the shapes from the
 // backend response schemas.
@@ -635,6 +636,12 @@ const APPLY = {
     return true;
   },
   // Registry grantRole and revokeRole. No batch is involved.
+  admin(action) {
+    const list = loadMockAdmins().filter((a) => a !== action.address);
+    if (action.action === "add") list.push(action.address);
+    setMockAdmins(list);
+    return true;
+  },
   role(action, event) {
     const roles = mockRoles(action.address).filter((r) => r !== action.role);
     if (action.action === "register") roles.push(action.role);

@@ -453,6 +453,9 @@ const en = {
     jobOutdated: "This job is out of date. Reload the job board.",
     reserveFirst: "Reserve this job on the job board before you pick it up.",
     reservedByOther: "Another transporter reserved this batch.",
+    notOwner: "Only the registry owner can do this.",
+    alreadyAdmin: "This wallet is already an admin.",
+    ownerCannotBeRemoved: "The owner cannot be removed.",
     reservationBlocked:
       "Your earlier reservation of this batch ended without a pickup, so you cannot reserve it again at this stage.",
     reservationGone:
@@ -832,6 +835,38 @@ const en = {
       doneTitle: "Role revoked",
       done: "{{name}} no longer has the {{role}} role.",
       another: "Revoke another",
+    },
+    admins: {
+      title: "Admins",
+      intro:
+        "The wallets that run the registry, read from the blockchain. Only the owner adds and removes admins. An admin who is not the owner can step down. Ownership itself moves on the contract, not here.",
+      loading: "Loading the admins",
+      list: "Admins",
+      admin: "Admin",
+      you: "You",
+      owner: "Owner",
+      remove: "Remove",
+      stepDown: "Step down",
+      add: "Add an admin",
+      address: "Wallet address",
+      badAddress: "Enter a wallet address: 0x and 40 letters or digits.",
+      already: "This wallet is already an admin.",
+      addSubmit: "Add admin",
+      note: "You sign the transaction in MetaMask.",
+      working: "Working",
+      confirmRemove:
+        "{{address}} will no longer be an admin. Only the owner can add it again.",
+      confirmStepDown:
+        "You will no longer be an admin. Only the owner can add you again.",
+      confirmYes: "Yes, go on",
+      cancel: "Cancel",
+      doneTitle: "Admins changed",
+      added: "{{address}} is now an admin.",
+      removed: "{{address}} is no longer an admin.",
+      steppedDown:
+        "You are no longer an admin. Sign in again to use your other roles.",
+      signIn: "Sign in again",
+      back: "Back to the admins",
     },
   },
   batch: {
@@ -1707,6 +1742,7 @@ const en = {
     register: "Register participant",
     revoke: "Revoke a role",
     roleHistory: "Role change history",
+    admins: "Admins",
     createBatch: "Create batch",
     jobBoard: "Job board",
     activeJobs: "My active jobs",

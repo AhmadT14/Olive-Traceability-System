@@ -16,6 +16,7 @@ export const roleHistoryPath = (address) =>
 export const REGISTER_KEY = "admin-register";
 export const REVOKE_KEY = "admin-revoke";
 export const APPROVE_KEY = "admin-approve";
+export const ADMINS_KEY = "admin-admins";
 
 // For PendingNotice. These payloads have no batch, so each entry finds its
 // page from the payload itself.

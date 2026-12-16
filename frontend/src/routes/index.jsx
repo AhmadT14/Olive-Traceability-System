@@ -41,6 +41,7 @@ const Revoke = lazy(() => import("../features/admin/Revoke"));
 const Applications = lazy(() => import("../features/admin/Applications"));
 const Delays = lazy(() => import("../features/admin/Delays"));
 const RoleHistory = lazy(() => import("../features/admin/RoleHistory"));
+const Admins = lazy(() => import("../features/admin/Admins"));
 const AllBatches = lazy(() => import("../features/admin/AllBatches"));
 const ApplicationReview = lazy(
   () => import("../features/admin/ApplicationReview"),
@@ -70,6 +71,7 @@ const ROLE_PAGES = {
     ["/admin/applications", <Applications />],
     ["/admin/applications/:id", <ApplicationReview />],
     ["/admin/role-history", <RoleHistory />],
+    ["/admin/admins", <Admins />],
   ],
   farmer: [
     ["/farmer", <FarmerOverview />],

@@ -10,6 +10,8 @@ import {
   signOutParticipantMock,
   prepareRoleChangeMock,
   confirmRoleChangeMock,
+  adminsMock,
+  prepareAdminChangeMock,
 } from "../mocks/admin";
 import { forgetParticipant } from "./participants";
 
@@ -70,6 +72,23 @@ export async function getParticipantEvents(address) {
 export async function signOutParticipant(address) {
   if (USE_MOCKS) return signOutParticipantMock(address);
   return post(`/admin/participants/${encodeURIComponent(address)}/sign-out`);
+}
+
+// { admins: [{ address, isOwner }] }, read live from the chain. Exactly one
+// is the owner. Not paged.
+export async function getAdmins() {
+  if (USE_MOCKS) return adminsMock();
+  return request("/admin/admins", { auth: true });
+}
+
+// The owner adds (`action` "add") or removes ("remove") an admin; an admin
+// who is not the owner can only remove itself. Returns { address, action,
+// transaction }. There is no confirm route: nothing is saved, so read
+// getAdmins() again once the transaction is mined.
+export async function prepareAdminChange({ address, action }) {
+  const body = { address, action };
+  if (USE_MOCKS) return prepareAdminChangeMock(body);
+  return post("/admin/admins/prepare-change", body);
 }
 
 // Takes the role change payload and sends only address, role, action and,
