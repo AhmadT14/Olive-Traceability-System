@@ -25,6 +25,7 @@ import {
 } from "../support/records.js";
 import {
   oilDeliverySchema,
+  oliveDeliverySchema,
   prepareOilDeliverySchema,
   prepareOilPickupSchema,
   prepareOliveDeliverySchema,
@@ -140,15 +141,15 @@ test("quantities must be numbers greater than 0", () => {
   }
 });
 
-test("a delay needs its reason and location", () => {
-  const delivery = {
-    batchId: "NAB-2026-7K3Q",
-    targetAddress: wallet,
-    ...OIL_DELIVERY,
-  };
-  const save = { txHash: TX, ...OIL_DELIVERY };
-  for (const schema of [prepareOilDeliverySchema, oilDeliverySchema]) {
-    const base = schema === oilDeliverySchema ? save : delivery;
+test("a delay needs its reason, and a location only at a checkpoint", () => {
+  const prepare = { batchId: "NAB-2026-7K3Q", targetAddress: wallet };
+  const save = { txHash: TX };
+  for (const [schema, base] of [
+    [prepareOilDeliverySchema, { ...prepare, ...OIL_DELIVERY }],
+    [oilDeliverySchema, { ...save, ...OIL_DELIVERY }],
+    [prepareOliveDeliverySchema, { ...prepare, ...OLIVE_DELIVERY }],
+    [oliveDeliverySchema, { ...save, ...OLIVE_DELIVERY }],
+  ]) {
     assert.ok(schema.safeParse({ ...base, delay_minutes: 0 }).success);
     assert.ok(
       schema.safeParse({
@@ -162,7 +163,7 @@ test("a delay needs its reason and location", () => {
     assert.equal(missing.success, false);
     assert.deepEqual(
       missing.error.issues.map((issue) => issue.path[0]).sort(),
-      ["delay_location", "delay_reason"],
+      ["delay_reason"],
     );
     assert.equal(
       schema.safeParse({
@@ -173,6 +174,30 @@ test("a delay needs its reason and location", () => {
       }).success,
       false,
     );
+
+    const issuesOf = (delay) =>
+      (schema.safeParse({ ...base, ...delay }).error?.issues ?? []).map(
+        (issue) => issue.path[0],
+      );
+    assert.deepEqual(
+      issuesOf({ delay_minutes: 30, delay_reason: "checkpoint" }),
+      ["delay_location"],
+    );
+    for (const reason of [
+      "road_closure",
+      "truck_breakdown",
+      "weather",
+      "traffic",
+    ]) {
+      const delay = { delay_minutes: 30, delay_reason: reason };
+      assert.deepEqual(issuesOf(delay), []);
+      assert.deepEqual(issuesOf({ ...delay, delay_location: "huwwara" }), [
+        "delay_location",
+      ]);
+    }
+    assert.deepEqual(issuesOf({ delay_location: "huwwara" }), [
+      "delay_location",
+    ]);
   }
 });
 

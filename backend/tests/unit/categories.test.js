@@ -84,11 +84,20 @@ const FORMS = [
 
 const codes = (field) => CATEGORIES[field].values.map((value) => value.code);
 
+const withValue = (record, field, value) => {
+  const changed = { ...record, [field]: value };
+  if (field === "delay_reason" && value !== "checkpoint") {
+    delete changed.delay_location;
+  }
+  return changed;
+};
+
 const withCode = (record, field, code) => {
   const { otherField } = CATEGORIES[field];
+  const changed = withValue(record, field, code);
   return code === "other"
-    ? { ...record, [field]: code, [otherField]: "typed by the user" }
-    : { ...record, [field]: code };
+    ? { ...changed, [otherField]: "typed by the user" }
+    : changed;
 };
 
 const issuePaths = (schema, body) => {
@@ -117,7 +126,7 @@ test("every category field accepts each of its codes and nothing else", () => {
         " ",
       ]) {
         assert.equal(
-          schema.safeParse({ ...record, [field]: bad }).success,
+          schema.safeParse(withValue(record, field, bad)).success,
           false,
           `${form}: ${field} refuses ${JSON.stringify(bad)}`,
         );
@@ -137,12 +146,15 @@ test("an other value needs its own text, and only an other value takes it", () =
     for (const [field, { otherField }] of Object.entries(CATEGORIES)) {
       if (!otherField || !(field in record)) continue;
       assert.deepEqual(
-        issuePaths(schema, { ...record, [field]: "other" }),
+        issuePaths(schema, withValue(record, field, "other")),
         [otherField],
         `${form}: other without text`,
       );
       assert.deepEqual(
-        issuePaths(schema, { ...record, [field]: "other", [otherField]: "  " }),
+        issuePaths(schema, {
+          ...withValue(record, field, "other"),
+          [otherField]: "  ",
+        }),
         [otherField],
         `${form}: other with blank text`,
       );
@@ -152,8 +164,7 @@ test("an other value needs its own text, and only an other value takes it", () =
         `${form}: text without other`,
       );
       const parsed = schema.parse({
-        ...record,
-        [field]: "other",
+        ...withValue(record, field, "other"),
         [otherField]: "  Shami ",
       });
       assert.equal(parsed[otherField], "Shami");

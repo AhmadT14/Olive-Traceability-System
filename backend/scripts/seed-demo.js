@@ -284,6 +284,17 @@ const DELAY_SPOTS = ["huwwara", "zatara", "qalandia", "container"];
 const DELAY_REASONS = ["checkpoint", "road_closure"];
 const round = (value) => Math.round(value * 10) / 10;
 
+function delayFor(index) {
+  const reason = DELAY_REASONS[index % DELAY_REASONS.length];
+  return {
+    delay_minutes: 20 + index * 5,
+    delay_reason: reason,
+    ...(reason === "checkpoint" && {
+      delay_location: DELAY_SPOTS[index % DELAY_SPOTS.length],
+    }),
+  };
+}
+
 function batchData(index) {
   const day = String(1 + ((index * 3) % 27)).padStart(2, "0");
   const olives = 800 + index * 75.5;
@@ -306,11 +317,7 @@ function batchData(index) {
     oil,
     day,
     truck: `Truck ${10 + index}`,
-    delay: {
-      delay_minutes: 20 + index * 5,
-      delay_reason: DELAY_REASONS[index % DELAY_REASONS.length],
-      delay_location: DELAY_SPOTS[index % DELAY_SPOTS.length],
-    },
+    delay: delayFor(index),
   };
 }
 

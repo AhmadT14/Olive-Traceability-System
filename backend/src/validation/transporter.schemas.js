@@ -45,9 +45,17 @@ const deliveryFields = {
   attachments: attachmentsSchema,
 };
 
-// Requires a delay reason and location when a delay is reported.
+// Requires a reason for a delay, and a location only for a checkpoint delay.
 const delayRule = (value, ctx) => {
   otherRule("delay_reason", "delay_location")(value, ctx);
+  const atCheckpoint = value.delay_reason === "checkpoint";
+  if (value.delay_location !== undefined && !atCheckpoint) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["delay_location"],
+      message: "allowed only when delay_reason is checkpoint",
+    });
+  }
   if (!(value.delay_minutes > 0)) return;
   if (value.delay_reason === undefined) {
     ctx.addIssue({
@@ -56,11 +64,11 @@ const delayRule = (value, ctx) => {
       message: "required when delay_minutes is greater than 0",
     });
   }
-  if (value.delay_location === undefined) {
+  if (atCheckpoint && value.delay_location === undefined) {
     ctx.addIssue({
       code: "custom",
       path: ["delay_location"],
-      message: "required when delay_minutes is greater than 0",
+      message: "required when a delay at a checkpoint is reported",
     });
   }
 };
