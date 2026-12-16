@@ -7,8 +7,7 @@ against the backend code on 2026-12-14 (9499344).
 
 Priority:
 
-- **High**: needed for the demo or before the site goes public. Nothing is
-  open here right now.
+- **High**: needed for the demo or before the site goes public.
 - **Medium**: needed for a planned feature; the frontend works around it until then.
 - **Low**: a fix or a nice-to-have; nothing breaks without it.
 
@@ -27,6 +26,29 @@ Who owns what:
 
 ## Database and API
 
+### High: statistics totals from the server
+
+- **Now:** the overview charts are counted in the browser from whole lists:
+  the farmer's batches per month and per stage (`/me/batches/created`), a
+  facility's received batches and quantities per month
+  (`/me/batches/received`), the transporter's jobs per route
+  (`/transporter-jobs`), and the admin's participants per role
+  (`/admin/participants`). This is fine with the demo data, but the pages
+  load every row, slow down as the lists grow, and would count wrong once
+  these lists are read in pages. Only the admin has server totals today
+  (`/admin/stats/batches`, `/admin/stats/delays`).
+- **Ask:** totals counted on the server, in the same spirit as
+  `/admin/stats/batches`, for the caller's own data:
+  - farmer: batches and kilograms per month, and batches per current stage
+  - mill, storage, exporter, importer, retailer: received batches and
+    quantity per month
+  - transporter: open, active and completed jobs per route
+  - admin: participants per role
+- **Frontend:** the charts read the totals and stop loading the whole lists
+  for them; the mocks return the same shape.
+- **Needed by:** before the site goes public (raised from Low (optional) by
+  the user on 2026-12-16).
+
 ### Low: the "other" texts in `GET /admin/delays`
 
 - **Now:** each delay has `delayReason` and `delayLocation`, but not the text
@@ -37,15 +59,6 @@ Who owns what:
   (`null` when they do not apply), like `delayPlace`.
 - **Frontend:** shows the text in place of "Other" as soon as they are there.
 - **Needed by:** no phase (added 2026-12-16).
-
-### Low (optional): more statistics
-
-- **Now:** the frontend computes the charts on the client from
-  `/me/batches/created`, `/me/batches/received`, `/transporter-jobs` and
-  `/admin/participants`.
-- **Ask:** nothing for now. If the lists grow large, server side totals per
-  month (batches and kilograms or litres) would replace the client counting.
-- **Needed by:** no phase.
 
 ## Smart contract and chain
 
