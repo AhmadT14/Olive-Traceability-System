@@ -461,7 +461,8 @@ const en = {
     batchNotReserved: "This batch is not reserved any more. Reload the page.",
     reservationChanged:
       "The reservation changed in the meantime. Reload the page.",
-    cannotRelease: "You cannot release this reservation.",
+    cannotRelease:
+      "Only the transporter who reserved this batch can release it.",
     noOpenJob: "This batch has no open transporter job.",
     alreadyHasRole: "This wallet already has this role.",
     alreadyApplied:
@@ -1304,27 +1305,19 @@ const en = {
   reservation: {
     title: "Release the reservation of batch {{batchId}}",
     loading: "Loading the reservation",
-    reservedBy: "Reserved by",
-    reservedUntil: "Reserved until",
     until: "until {{time}}",
-    intro: {
-      transporter:
-        "Release the job if you will not pick it up. It goes back on the job board, and any transporter can reserve it. Sign the release in your wallet.",
-      lister:
-        "Release the reservation if this transporter will not come. The job goes back on the job board, and any transporter can reserve it. Sign the release in your wallet.",
-    },
+    intro:
+      "Release the job if you will not pick it up. It goes back on the job board for the other transporters. You cannot reserve this batch again at this stage. Sign the release in your wallet.",
     notReserved: "This batch is not reserved, so there is nothing to release.",
     noJob:
       "The reservation is on the blockchain, but the job is not saved as reserved yet. Try again in a minute.",
     note: "You sign the transaction in MetaMask.",
     submit: "Release reservation",
-    link: "Release reservation",
-    back: "Back to your batches",
     working: "Working",
     done: {
       title: "Reservation released",
       intro:
-        "Batch {{batchId}} is back on the job board. Any transporter can reserve it.",
+        "Batch {{batchId}} is back on the job board for the other transporters.",
     },
     pending:
       "Your release of batch {{batchId}} is on chain, but it was not saved yet.",

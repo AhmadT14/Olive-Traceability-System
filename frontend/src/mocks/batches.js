@@ -1077,9 +1077,9 @@ export async function prepareReleaseMock(jobId) {
   refresh();
   const caller = mockCaller();
   const { job, batch } = findJob(jobId, "reserved");
-  const { status, reservedBy, custodian } = chainOf(batch.chain);
+  const { status, reservedBy } = chainOf(batch.chain);
   if (status !== "Reserved") throw new ApiError(409, "batch not reserved");
-  if (!same(reservedBy, caller) && !same(custodian, caller)) {
+  if (!same(reservedBy, caller)) {
     throw new ApiError(403, "caller cannot release this reservation");
   }
   const { transaction } = preparedTx({
@@ -1106,43 +1106,6 @@ export async function saveReleaseMock(jobId, { txHash }) {
   event.savedAt = new Date().toISOString();
   persist();
   return shapeJob({ ...job, status: "available", reservedAt: null });
-}
-
-// The batch's open job (available or reserved), for the release routes by
-// batch id. Like the backend, 404 when there is none.
-function openJobOf(batchId) {
-  const batch = findBatch(batchId, "batch not found");
-  const job = jobsOf(batchId, batch).find((j) =>
-    ["available", "reserved"].includes(j.status),
-  );
-  if (!job) throw new ApiError(404, "no open transporter job for this batch");
-  return { job, batch };
-}
-
-// POST /batches/:id/prepare-release: the same as prepareReleaseMock, by
-// batch id.
-export async function prepareBatchReleaseMock(batchId) {
-  await wait();
-  refresh();
-  const caller = mockCaller();
-  const batch = findBatch(batchId, "batch not found");
-  const { status, reservedBy, custodian } = chainOf(batch.chain);
-  if (status !== "Reserved") throw new ApiError(409, "batch not reserved");
-  if (!same(reservedBy, caller) && !same(custodian, caller)) {
-    throw new ApiError(403, "caller cannot release this reservation");
-  }
-  const { job } = openJobOf(batchId);
-  return prepareReleaseMock(job.id);
-}
-
-// DELETE /batches/:id/reservation: the same as saveReleaseMock, by batch id.
-// Returns the job, also when it is already available.
-export async function saveBatchReleaseMock(batchId, { txHash }) {
-  await wait();
-  refresh();
-  const { job } = openJobOf(batchId);
-  if (job.status === "available") return shapeJob(job);
-  return saveReleaseMock(job.id, { txHash });
 }
 
 export async function prepareHandoverMock(body) {

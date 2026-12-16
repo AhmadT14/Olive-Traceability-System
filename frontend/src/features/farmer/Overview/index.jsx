@@ -22,7 +22,6 @@ import { perKey, perMonth } from "../../../utils/stats";
 import StatusCell from "../../facility/StatusCell";
 import OverviewPage from "../../overview/OverviewPage";
 import { kindsOf } from "../../pending/kinds";
-import { listerReleasePath } from "../../reservation/paths";
 import { viewBatches } from "./batchList";
 
 const COLUMNS = [
@@ -74,27 +73,6 @@ const COLUMNS = [
     align: "right",
     render: (b) =>
       b.quantity == null ? "" : Number(b.quantity).toLocaleString(),
-  },
-  {
-    // The farmer is still the custodian while a batch is reserved, so it can
-    // give the job back to the board.
-    key: "action",
-    label: "",
-    get hidden() {
-      return t("app.actions");
-    },
-    align: "right",
-    render: (b) =>
-      b.stage === "Farm" &&
-      b.status === "Reserved" && (
-        <Button
-          size="small"
-          variant="secondary"
-          to={listerReleasePath("farmer", b.batchId)}
-        >
-          {t("reservation.link")}
-        </Button>
-      ),
   },
 ];
 
