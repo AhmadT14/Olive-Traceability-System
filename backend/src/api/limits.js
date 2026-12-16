@@ -67,6 +67,24 @@ const batchIdsOf = (req) => {
   ];
 };
 
+const COUNT_LOOKUP = `
+local fresh = {}
+for i = 3, #ARGV do
+  if redis.call("SISMEMBER", KEYS[1], ARGV[i]) == 0 then
+    fresh[#fresh + 1] = ARGV[i]
+  end
+end
+if #fresh == 0 then
+  return 0
+end
+if redis.call("SCARD", KEYS[1]) + #fresh > tonumber(ARGV[1]) then
+  return 1
+end
+redis.call("SADD", KEYS[1], unpack(fresh))
+redis.call("EXPIRE", KEYS[1], ARGV[2], "NX")
+return 0
+`;
+
 const captchaRequired = () =>
   new AppError(429, "complete the CAPTCHA to continue looking up batches", {
     code: "CAPTCHA_REQUIRED",
@@ -104,33 +122,29 @@ export function lookupCaptcha({
     if (await client.exists(passKey)) return null;
 
     const ids = batchIdsOf(req);
-    let fresh = [];
-    let needed;
-    if (ids.length === 0) {
-      needed = (await client.exists(requiredKey)) > 0;
-    } else {
-      const known = await client.smIsMember(seenKey, ids);
-      fresh = ids.filter((_, index) => !known[index]);
-      needed = (await client.sCard(seenKey)) + fresh.length > freeLookups;
-    }
+    const needed =
+      ids.length === 0
+        ? (await client.exists(requiredKey)) > 0
+        : (await client.eval(COUNT_LOOKUP, {
+            keys: [seenKey],
+            arguments: [String(freeLookups), String(seconds), ...ids],
+          })) === 1;
+    if (!needed) return null;
 
-    if (needed) {
-      const token = req.get("x-captcha-token");
-      const passed =
-        typeof token === "string" &&
-        token.length > 0 &&
-        token.length <= MAX_TOKEN_LENGTH &&
-        (await verifyOrFail({ secret, token, ip }));
-      if (!passed) {
-        await client.set(requiredKey, "1", { EX: seconds });
-        return captchaRequired();
-      }
-      await client.set(passKey, "1", { EX: seconds });
-      await client.del(requiredKey);
+    const token = req.get("x-captcha-token");
+    const passed =
+      typeof token === "string" &&
+      token.length > 0 &&
+      token.length <= MAX_TOKEN_LENGTH &&
+      (await verifyOrFail({ secret, token, ip }));
+    if (!passed) {
+      await client.set(requiredKey, "1", { EX: seconds });
+      return captchaRequired();
     }
-
-    if (fresh.length > 0) {
-      await client.sAdd(seenKey, fresh);
+    await client.set(passKey, "1", { EX: seconds });
+    await client.del(requiredKey);
+    if (ids.length > 0) {
+      await client.sAdd(seenKey, ids);
       await client.expire(seenKey, seconds, "NX");
     }
     return null;
