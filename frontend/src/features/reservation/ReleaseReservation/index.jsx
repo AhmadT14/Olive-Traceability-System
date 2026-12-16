@@ -69,8 +69,7 @@ export default function ReleaseReservation({
   let blocker = null;
   if (chain && idle && chain.status !== "Reserved")
     blocker = t("reservation.notReserved");
-  else if (chain && idle && !jobId)
-    blocker = t("reservation.noJob");
+  else if (chain && idle && !jobId) blocker = t("reservation.noJob");
 
   if (load.loading && (!chain || blocker))
     return <Loading text={t("reservation.loading")} />;

@@ -95,9 +95,7 @@ const ROLE_PAGES = {
         [`/${role}/history`, <History role={role} />],
         [`/${role}/batches/:batchId/intake`, <Intake role={role} />],
         ...(FACILITIES[role].listing
-          ? [
-              [`/${role}/batches/:batchId/list`, <ListForPickup role={role} />],
-            ]
+          ? [[`/${role}/batches/:batchId/list`, <ListForPickup role={role} />]]
           : [["/retailer/inventory", <Inventory />]]),
       ],
     ]),
