@@ -54,6 +54,13 @@ async function supplyChain(batchId, attachment) {
     delay_reason: "checkpoint",
     delay_location: "huwwara",
   };
+  const delayElsewhere = {
+    delay_minutes: 30,
+    delay_reason: "weather",
+    delay_place: "Nablus-Ramallah road, near Sinjil",
+    delay_latitude: 32.0325,
+    delay_longitude: 35.265,
+  };
   const leg = async (kind, toRole, extraDelivery = {}) => {
     const olive = kind === "olive";
     const alreadyReserved = (await ownJobs()).some(
@@ -292,7 +299,7 @@ async function supplyChain(batchId, attachment) {
     },
     `/batches/${batchId}/exporter-outgoing`,
   );
-  await leg("oil", "IMPORTER");
+  await leg("oil", "IMPORTER", delayElsewhere);
   await step(
     "importer receipt",
     "IMPORTER",

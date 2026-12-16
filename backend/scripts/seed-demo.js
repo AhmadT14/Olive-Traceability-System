@@ -166,6 +166,9 @@ const ARABIC = {
   "drums intact": "البراميل سليمة",
   "refrigerated van": "شاحنة مبردة",
   "on the shelf": "على الرف",
+  "Nablus-Ramallah road, near Sinjil": "طريق نابلس - رام الله، قرب سنجل",
+  "Tulkarm-Nablus road, near Anabta": "طريق طولكرم - نابلس، قرب عنبتا",
+  "Jenin-Nablus road, near Silat ad-Dhahr": "طريق جنين - نابلس، قرب سيلة الظهر",
 };
 
 const ARABIC_PATTERNS = [
@@ -281,17 +284,28 @@ async function openJobIdOrReserved(batchId, action, transporter) {
 const OLIVE_TYPES = ["nabali", "souri", "nabali_mohassan", "k18", "rumi"];
 const FIELDS = ["Nablus", "Jenin", "Tulkarm", "Salfit", "Ramallah", "Qalqilya"];
 const DELAY_SPOTS = ["huwwara", "zatara", "qalandia", "container"];
+const DELAY_PLACES = [
+  ["Nablus-Ramallah road, near Sinjil", 32.0325, 35.265],
+  ["Tulkarm-Nablus road, near Anabta", 32.3075, 35.1175],
+  ["Jenin-Nablus road, near Silat ad-Dhahr", 32.319, 35.185],
+];
 const DELAY_REASONS = ["checkpoint", "road_closure"];
 const round = (value) => Math.round(value * 10) / 10;
 
 function delayFor(index) {
   const reason = DELAY_REASONS[index % DELAY_REASONS.length];
+  const [place, latitude, longitude] =
+    DELAY_PLACES[index % DELAY_PLACES.length];
   return {
     delay_minutes: 20 + index * 5,
     delay_reason: reason,
-    ...(reason === "checkpoint" && {
-      delay_location: DELAY_SPOTS[index % DELAY_SPOTS.length],
-    }),
+    ...(reason === "checkpoint"
+      ? { delay_location: DELAY_SPOTS[index % DELAY_SPOTS.length] }
+      : {
+          delay_place: place,
+          delay_latitude: latitude,
+          delay_longitude: longitude,
+        }),
   };
 }
 
@@ -726,7 +740,8 @@ const EXTRA_TRANSPORTERS = [
       email: "transporter-2@example.test",
       address: "Amman Street, Jericho",
       details: {
-        vehicleDetails: "Covered truck, 5 t",
+        vehicleDetails:
+          "Box truck, plate 3-2175-95, capacity 5 t, covered, not cooled",
         licenseDetails: "Licensed carrier",
       },
     },
@@ -742,7 +757,8 @@ const EXTRA_TRANSPORTERS = [
       email: "transporter-3@example.test",
       address: "Nablus Road, Tulkarm",
       details: {
-        vehicleDetails: "Refrigerated van, 3 t",
+        vehicleDetails:
+          "Refrigerated van, plate 3-3308-95, capacity 3 t, cooled and covered",
         licenseDetails: "Licensed carrier",
       },
     },
@@ -776,7 +792,8 @@ APPLICATIONS.push(
       email: "transport-ar@example.test",
       address: "الشارع الرئيسي، طوباس",
       details: {
-        vehicleDetails: "شاحنتان بدون تبريد",
+        vehicleDetails:
+          "شاحنتان مغطّاتان بدون تبريد، رقم اللوحة 3-4416-95 و3-4417-95، حمولة كل منهما 4 أطنان",
         licenseDetails: "رخصة نقل رقم 4471، انتهت 2026-06-30",
       },
     },

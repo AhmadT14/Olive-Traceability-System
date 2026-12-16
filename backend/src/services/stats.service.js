@@ -87,6 +87,9 @@ export async function listDelays(user, query) {
         delayMinutes: row.delayMinutes,
         delayReason: row.delayReason ?? null,
         delayLocation: row.delayLocation ?? null,
+        delayPlace: row.delayPlace ?? null,
+        delayLatitude: row.delayLatitude ?? null,
+        delayLongitude: row.delayLongitude ?? null,
         recordedAt: row.recordedAt,
       })),
     };

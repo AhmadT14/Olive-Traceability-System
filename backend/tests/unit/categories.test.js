@@ -88,6 +88,7 @@ const withValue = (record, field, value) => {
   const changed = { ...record, [field]: value };
   if (field === "delay_reason" && value !== "checkpoint") {
     delete changed.delay_location;
+    changed.delay_place = "Sinjil road";
   }
   return changed;
 };

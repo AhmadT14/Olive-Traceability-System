@@ -56,7 +56,8 @@ const DEMO_PARTICIPANTS = [
     contactPhone: "+970 59 000 0003",
     email: "transporter@example.test",
     details: {
-      vehicleDetails: "Refrigerated truck, 8 t",
+      vehicleDetails:
+        "Refrigerated truck, plate 3-1042-95, capacity 8 t, cooled and covered",
       licenseDetails: "Licensed carrier",
     },
   },

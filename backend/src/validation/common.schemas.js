@@ -86,6 +86,11 @@ const coordinate = (limit) =>
     .max(limit)
     .refine(hasAtMostSixDecimals, "must have at most 6 decimals");
 
+export const placeSchema = z
+  .string()
+  .max(255)
+  .refine((value) => value.trim().length > 0, "must not be empty");
+
 export const latitudeSchema = coordinate(90);
 export const longitudeSchema = coordinate(180);
 
@@ -94,16 +99,19 @@ const coordinateState = (value) => {
   return value === null ? "cleared" : "set";
 };
 
-export const coordinatesTogether = (value, ctx) => {
-  const latitude = coordinateState(value.latitude);
-  const longitude = coordinateState(value.longitude);
-  if (latitude === longitude) return;
-  const missingLatitude =
-    latitude === "missing" ||
-    (longitude !== "missing" && latitude === "cleared");
-  ctx.addIssue({
-    code: "custom",
-    path: [missingLatitude ? "latitude" : "longitude"],
-    message: "latitude and longitude must be sent together",
-  });
-};
+export const coordinatePair =
+  (latitudeField, longitudeField) => (value, ctx) => {
+    const latitude = coordinateState(value[latitudeField]);
+    const longitude = coordinateState(value[longitudeField]);
+    if (latitude === longitude) return;
+    const missingLatitude =
+      latitude === "missing" ||
+      (longitude !== "missing" && latitude === "cleared");
+    ctx.addIssue({
+      code: "custom",
+      path: [missingLatitude ? latitudeField : longitudeField],
+      message: `${latitudeField} and ${longitudeField} must be sent together`,
+    });
+  };
+
+export const coordinatesTogether = coordinatePair("latitude", "longitude");

@@ -123,6 +123,29 @@ test("a delivery without delay fields hashes as it did before they existed", () 
   );
 });
 
+test("the delay place is a third group, so older delays keep their hash", () => {
+  const delayed = {
+    ...delivery,
+    delay_minutes: 30,
+    delay_reason: "weather",
+    delay_place: " Sinjil road ",
+  };
+  assert.deepEqual(
+    canonicalValues("transporter_olive_outgoing", delayed).slice(5),
+    ["30", "weather", "", "Sinjil road", "", ""],
+  );
+  assert.deepEqual(
+    canonicalValues("transporter_oil_outgoing", {
+      ...delayed,
+      delay_reason: "other",
+      delay_reason_other: "flat tyre",
+      delay_latitude: 32.0325,
+      delay_longitude: 35.265,
+    }).slice(HASH_FIELDS.transporter_oil_outgoing.length),
+    ["30", "other", "", "flat tyre", "", "Sinjil road", "32.0325", "35.265"],
+  );
+});
+
 test("the delay other texts are a second group after the delay fields", () => {
   const delayed = {
     ...delivery,

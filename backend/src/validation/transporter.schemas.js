@@ -3,6 +3,10 @@ import {
   addressSchema,
   attachmentsSchema,
   batchIdSchema,
+  coordinatePair,
+  latitudeSchema,
+  longitudeSchema,
+  placeSchema,
   recordQuantitySchema,
   requiredText,
   txHashSchema,
@@ -42,10 +46,16 @@ const deliveryFields = {
   delay_reason: categorySchema("delay_reason").optional(),
   delay_location: categorySchema("delay_location").optional(),
   ...otherFields("delay_reason", "delay_location"),
+  delay_place: placeSchema.optional(),
+  delay_latitude: latitudeSchema.optional(),
+  delay_longitude: longitudeSchema.optional(),
   attachments: attachmentsSchema,
 };
 
-// Requires a reason for a delay, and a location only for a checkpoint delay.
+const PLACE_FIELDS = ["delay_place", "delay_latitude", "delay_longitude"];
+const delayPoint = coordinatePair("delay_latitude", "delay_longitude");
+
+// Requires a reason for a delay, the checkpoint for a checkpoint delay and a place for any other.
 const delayRule = (value, ctx) => {
   otherRule("delay_reason", "delay_location")(value, ctx);
   const atCheckpoint = value.delay_reason === "checkpoint";
@@ -55,6 +65,31 @@ const delayRule = (value, ctx) => {
       path: ["delay_location"],
       message: "allowed only when delay_reason is checkpoint",
     });
+  }
+  const elsewhere = value.delay_reason !== undefined && !atCheckpoint;
+  const placeFields = PLACE_FIELDS.filter(
+    (field) => value[field] !== undefined,
+  );
+  if (!elsewhere) {
+    for (const field of placeFields) {
+      ctx.addIssue({
+        code: "custom",
+        path: [field],
+        message: "allowed only with a delay_reason other than checkpoint",
+      });
+    }
+  } else {
+    delayPoint(value, ctx);
+    if (
+      value.delay_place === undefined &&
+      (value.delay_minutes > 0 || placeFields.length > 0)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["delay_place"],
+        message: "required when the delay is not at a checkpoint",
+      });
+    }
   }
   if (!(value.delay_minutes > 0)) return;
   if (value.delay_reason === undefined) {

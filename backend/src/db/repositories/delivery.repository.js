@@ -25,6 +25,15 @@ const DELIVERY_TYPES = [
 const delayMinutes = sql`(case when ${batchEvents.details}->>'delay_minutes' ~ '^[0-9]+(\\.[0-9]+)?$' then (${batchEvents.details}->>'delay_minutes')::double precision end)`;
 const delayReason = sql`nullif(trim(${batchEvents.details}->>'delay_reason'), '')`;
 const delayLocation = sql`nullif(trim(${batchEvents.details}->>'delay_location'), '')`;
+const delayPlace = sql`nullif(trim(${batchEvents.details}->>'delay_place'), '')`;
+const delayLatitude =
+  sql`(case when jsonb_typeof(${batchEvents.details}->'delay_latitude') = 'number' then (${batchEvents.details}->>'delay_latitude')::double precision end)`.mapWith(
+    Number,
+  );
+const delayLongitude =
+  sql`(case when jsonb_typeof(${batchEvents.details}->'delay_longitude') = 'number' then (${batchEvents.details}->>'delay_longitude')::double precision end)`.mapWith(
+    Number,
+  );
 
 const isDelivery = inArray(batchEvents.detailsType, DELIVERY_TYPES);
 const isDelayed = sql`${delayMinutes} > 0`;
@@ -64,6 +73,9 @@ export function listDelayedDeliveries(
       delayMinutes: sql`${delayMinutes}`.mapWith(Number),
       delayReason: sql`${delayReason}`,
       delayLocation: sql`${delayLocation}`,
+      delayPlace: sql`${delayPlace}`,
+      delayLatitude,
+      delayLongitude,
       transporter: transporterJobs.transporter,
     })
     .from(batchEvents)

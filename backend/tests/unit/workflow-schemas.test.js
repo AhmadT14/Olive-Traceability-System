@@ -141,7 +141,7 @@ test("quantities must be numbers greater than 0", () => {
   }
 });
 
-test("a delay needs its reason, and a location only at a checkpoint", () => {
+test("a delay needs its reason, and the checkpoint or the place it happened", () => {
   const prepare = { batchId: "NAB-2026-7K3Q", targetAddress: wallet };
   const save = { txHash: TX };
   for (const [schema, base] of [
@@ -190,14 +190,39 @@ test("a delay needs its reason, and a location only at a checkpoint", () => {
       "traffic",
     ]) {
       const delay = { delay_minutes: 30, delay_reason: reason };
-      assert.deepEqual(issuesOf(delay), []);
-      assert.deepEqual(issuesOf({ ...delay, delay_location: "huwwara" }), [
+      const placed = { ...delay, delay_place: "Sinjil road" };
+      const point = { delay_latitude: 32.0325, delay_longitude: 35.265 };
+      assert.deepEqual(issuesOf(placed), []);
+      assert.deepEqual(issuesOf({ ...placed, ...point }), []);
+      assert.deepEqual(issuesOf(delay), ["delay_place"]);
+      assert.deepEqual(issuesOf({ ...delay, ...point }), ["delay_place"]);
+      assert.deepEqual(issuesOf({ ...placed, delay_location: "huwwara" }), [
         "delay_location",
       ]);
+      assert.deepEqual(issuesOf({ ...placed, delay_latitude: 32.0325 }), [
+        "delay_longitude",
+      ]);
+      for (const bad of ["", "  ", "x".repeat(256), 5]) {
+        assert.ok(issuesOf({ ...delay, delay_place: bad }).length > 0);
+      }
+      assert.ok(
+        issuesOf({ ...placed, delay_latitude: 91, delay_longitude: 35 })
+          .length > 0,
+      );
     }
     assert.deepEqual(issuesOf({ delay_location: "huwwara" }), [
       "delay_location",
     ]);
+    assert.deepEqual(issuesOf({ delay_place: "Sinjil road" }), ["delay_place"]);
+    assert.deepEqual(
+      issuesOf({
+        delay_minutes: 30,
+        delay_reason: "checkpoint",
+        delay_location: "huwwara",
+        delay_place: "Sinjil road",
+      }),
+      ["delay_place"],
+    );
   }
 });
 

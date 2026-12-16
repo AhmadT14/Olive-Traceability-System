@@ -7,6 +7,7 @@ import {
   dateSchema,
   latitudeSchema,
   longitudeSchema,
+  placeSchema,
   recordQuantitySchema,
   requiredText,
   txHashSchema,
@@ -15,10 +16,7 @@ import { categorySchema, otherFields, otherRule } from "./categories.js";
 
 const requiredBatchFields = {
   harvest_date: dateSchema,
-  location: z
-    .string()
-    .max(255)
-    .refine((value) => value.trim().length > 0, "must not be empty"),
+  location: placeSchema,
   olive_type: categorySchema("olive_type"),
 };
 

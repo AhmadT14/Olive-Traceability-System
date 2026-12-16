@@ -5481,6 +5481,20 @@
                         "minLength": 1,
                         "maxLength": 255
                       },
+                      "delay_place": {
+                        "type": "string",
+                        "maxLength": 255
+                      },
+                      "delay_latitude": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                      },
+                      "delay_longitude": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      },
                       "attachments": {
                         "maxItems": 10,
                         "type": "array",
@@ -5585,6 +5599,20 @@
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 255
+                      },
+                      "delay_place": {
+                        "type": "string",
+                        "maxLength": 255
+                      },
+                      "delay_latitude": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                      },
+                      "delay_longitude": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
                       },
                       "attachments": {
                         "maxItems": 10,
@@ -5914,6 +5942,20 @@
                         "minLength": 1,
                         "maxLength": 255
                       },
+                      "delay_place": {
+                        "type": "string",
+                        "maxLength": 255
+                      },
+                      "delay_latitude": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                      },
+                      "delay_longitude": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      },
                       "attachments": {
                         "maxItems": 10,
                         "type": "array",
@@ -6013,6 +6055,20 @@
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 255
+                      },
+                      "delay_place": {
+                        "type": "string",
+                        "maxLength": 255
+                      },
+                      "delay_latitude": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                      },
+                      "delay_longitude": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
                       },
                       "attachments": {
                         "maxItems": 10,
@@ -11028,6 +11084,24 @@
                               "null"
                             ]
                           },
+                          "delayPlace": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "delayLatitude": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "delayLongitude": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
                           "recordedAt": {
                             "anyOf": [
                               {
@@ -11047,6 +11121,9 @@
                           "delayMinutes",
                           "delayReason",
                           "delayLocation",
+                          "delayPlace",
+                          "delayLatitude",
+                          "delayLongitude",
                           "recordedAt"
                         ],
                         "additionalProperties": false
