@@ -230,8 +230,11 @@ contract BatchCustody is ERC165 {
     }
 
     function setRegistry(address newRegistry) external {
-        require(participantRegistry.hasRole(0x00, msg.sender), "BatchCustody: caller is not admin");
+        require(participantRegistry.owner() == msg.sender, "BatchCustody: caller is not the registry owner");
         require(newRegistry != address(0), "BatchCustody: registry is the zero address");
+        require(
+            IParticipantRegistry(newRegistry).owner() == msg.sender, "BatchCustody: new registry has a different owner"
+        );
         emit RegistryChanged(address(participantRegistry), newRegistry);
         participantRegistry = IParticipantRegistry(newRegistry);
     }

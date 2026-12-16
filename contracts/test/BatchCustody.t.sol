@@ -1055,7 +1055,7 @@ contract BatchCustodyTest is Test {
         assertEq(custody.destinations("BATCH-001"), address(0));
     }
 
-    function test_SetRegistry_AdminCanSwapRegistry() public {
+    function test_SetRegistry_OwnerCanSwapRegistry() public {
         vm.prank(admin);
         ParticipantRegistry newRegistry = new ParticipantRegistry(admin);
 
@@ -1068,10 +1068,52 @@ contract BatchCustodyTest is Test {
         assertEq(address(custody.participantRegistry()), address(newRegistry));
     }
 
-    function test_SetRegistry_RevertsIfNotAdmin() public {
+    function test_SetRegistry_RevertsIfNotOwner() public {
+        address secondAdmin = address(0xA2);
+        bytes32 adminRole = registry.DEFAULT_ADMIN_ROLE();
+        vm.prank(admin);
+        registry.grantRole(adminRole, secondAdmin);
+        ParticipantRegistry newRegistry = new ParticipantRegistry(secondAdmin);
+
         vm.prank(mill);
-        vm.expectRevert("BatchCustody: caller is not admin");
+        vm.expectRevert("BatchCustody: caller is not the registry owner");
+        custody.setRegistry(address(newRegistry));
+
+        vm.prank(secondAdmin);
+        vm.expectRevert("BatchCustody: caller is not the registry owner");
+        custody.setRegistry(address(newRegistry));
+    }
+
+    function test_SetRegistry_RevertsIfNewRegistryHasAnotherOwner() public {
+        ParticipantRegistry newRegistry = new ParticipantRegistry(mill);
+
+        vm.prank(admin);
+        vm.expectRevert("BatchCustody: new registry has a different owner");
+        custody.setRegistry(address(newRegistry));
+    }
+
+    function test_SetRegistry_RevertsIfNotAContract() public {
+        vm.prank(admin);
+        vm.expectRevert();
         custody.setRegistry(address(0xBEEF));
+    }
+
+    function test_SetRegistry_FollowsAnOwnershipTransfer() public {
+        address newOwner = address(0xA2);
+        vm.prank(admin);
+        registry.transferOwnership(newOwner);
+        vm.prank(newOwner);
+        registry.acceptOwnership();
+
+        ParticipantRegistry oldOwnerRegistry = new ParticipantRegistry(admin);
+        vm.prank(admin);
+        vm.expectRevert("BatchCustody: caller is not the registry owner");
+        custody.setRegistry(address(oldOwnerRegistry));
+
+        ParticipantRegistry newRegistry = new ParticipantRegistry(newOwner);
+        vm.prank(newOwner);
+        custody.setRegistry(address(newRegistry));
+        assertEq(address(custody.participantRegistry()), address(newRegistry));
     }
 
     function test_SetRegistry_RevertsIfZeroAddress() public {
