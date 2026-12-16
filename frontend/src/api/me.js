@@ -7,6 +7,11 @@ import {
 } from "../mocks/me";
 import { forgetParticipant } from "./participants";
 import {
+  createdStatsMock,
+  jobStatsMock,
+  receivedStatsMock,
+} from "../mocks/stats";
+import {
   myBatchesMock,
   createdBatchesMock,
   receivedBatchesMock,
@@ -63,4 +68,26 @@ export async function getReceivedBatches({ role } = {}) {
   return request(`/me/batches/received${queryOf({ detailsType })}`, {
     auth: true,
   });
+}
+
+// Totals counted on the server, for the Overview charts.
+// Farmer: { total, kilograms, byMonth: [{ month, batches, kilograms }],
+// byStage: [{ stage, count }] }, `month` as "YYYY-MM" (UTC).
+export async function getCreatedStats() {
+  if (USE_MOCKS) return createdStatsMock();
+  return request("/me/stats/created", { auth: true });
+}
+
+// The caller's saved receipts: { total, byMonth: [{ month, detailsType,
+// batches, quantity }] }, one entry per month and record type.
+export async function getReceivedStats() {
+  if (USE_MOCKS) return receivedStatsMock();
+  return request("/me/stats/received", { auth: true });
+}
+
+// Transporter: { routes: [{ from, to, open, active, completed }] }, one
+// entry per leg (from and to are roles, such as FARMER and MILL).
+export async function getJobStats() {
+  if (USE_MOCKS) return jobStatsMock();
+  return request("/me/stats/jobs", { auth: true });
 }

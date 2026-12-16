@@ -2,6 +2,7 @@ import { t } from "../../../i18n";
 import { useState } from "react";
 import {
   getCompletedTransporterJobs,
+  getJobStats,
   getMyTransporterJobs,
   getTransporterJobs,
 } from "../../../api";
@@ -13,29 +14,41 @@ import FilterChips from "../../../components/FilterChips";
 import Pager from "../../../components/Pager";
 import PendingNotice from "../../../components/PendingNotice";
 import Table from "../../../components/Table";
-import { perKey } from "../../../utils/stats";
 import { PENDING_KINDS } from "../../transporter/jobs";
 import { jobColumns as C } from "../../transporter/jobTable";
 import OverviewPage from "../OverviewPage";
-const LEGS = Object.keys(
-  t("overview.transporter.legs", { returnObjects: true }),
-);
 const COLUMNS = [C.batch, C.product, C.from, C.to, C.status, C.action];
-const byLeg = (jobs) =>
-  perKey(
-    jobs,
-    (j) => j.stage,
-    LEGS,
-    (s) => t(`overview.transporter.legs.${s}`),
-  );
+
+// A leg of GET /me/stats/jobs is named by the stage the job leaves from
+// (FARMER to MILL is "Farm"), like the job's own `stage`.
+const LEG_OF = {
+  FARMER: "Farm",
+  MILL: "Mill",
+  STORAGE: "Storage",
+  EXPORTER: "Exporter",
+  IMPORTER: "Importer",
+};
+const byLeg = (routes, count) =>
+  routes
+    .filter((r) => LEG_OF[r.from])
+    .map((r) => ({
+      label: t(`overview.transporter.legs.${LEG_OF[r.from]}`),
+      value: r[count],
+    }));
 
 async function loadJobs() {
-  const [open, mine, completed] = await Promise.all([
+  const [open, mine, completed, stats] = await Promise.all([
     getTransporterJobs(),
     getMyTransporterJobs(),
     getCompletedTransporterJobs(),
+    getJobStats(),
   ]);
-  return { open: open.jobs, mine: mine.jobs, completed: completed.jobs };
+  return {
+    open: open.jobs,
+    mine: mine.jobs,
+    completed: completed.jobs,
+    routes: stats.routes,
+  };
 }
 
 function JobTable({ data }) {
@@ -79,7 +92,7 @@ function JobTable({ data }) {
 
 export default function TransporterOverview() {
   const load = useLoad(["jobs", "overview"], loadJobs);
-  const data = load.data || { open: [], mine: [], completed: [] };
+  const data = load.data || { open: [], mine: [], completed: [], routes: [] };
   const count = (status) => data.mine.filter((j) => j.status === status).length;
   const active = "/transporter/active";
 
@@ -126,13 +139,13 @@ export default function TransporterOverview() {
       charts={[
         {
           title: t("overview.transporter.openByLeg"),
-          data: byLeg(data.open),
+          data: byLeg(data.routes, "open"),
           unit: t("overview.jobUnit", { returnObjects: true }),
           horizontal: true,
         },
         {
           title: t("overview.transporter.completedByLeg"),
-          data: byLeg(data.completed),
+          data: byLeg(data.routes, "completed"),
           unit: t("overview.jobUnit", { returnObjects: true }),
           horizontal: true,
         },

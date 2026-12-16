@@ -13,6 +13,7 @@ import {
   adminsMock,
   prepareAdminChangeMock,
 } from "../mocks/admin";
+import { participantStatsMock } from "../mocks/stats";
 import { forgetParticipant } from "./participants";
 
 function post(path, body) {
@@ -32,6 +33,13 @@ export async function getBatchStats() {
   return request("/admin/stats/batches", { auth: true });
 }
 
+// Participants per on-chain role: { total, withoutRole, byRole: [{ role,
+// count }] }. A wallet with two roles counts under both.
+export async function getParticipantStats() {
+  if (USE_MOCKS) return participantStatsMock();
+  return request("/admin/stats/participants", { auth: true });
+}
+
 // Transport delays from the delivery records: { deliveries, delayed,
 // totalMinutes, averageMinutes, maxMinutes, byReason: [{ reason, count,
 // totalMinutes }], byTransporter: [{ address, name, count, totalMinutes }] }.
@@ -41,7 +49,9 @@ export async function getDelayStats() {
 }
 
 // The delayed deliveries, newest first: { delays: [{ batchId, txHash,
-// transporter, delayMinutes, delayReason, delayLocation, recordedAt }] }.
+// transporter, delayMinutes, delayReason, delayReasonOther, delayLocation,
+// delayLocationOther, delayPlace, delayLatitude, delayLongitude,
+// recordedAt }] }.
 // Filters, all optional: reason (part of it), minMinutes, transporter, plus
 // limit and offset.
 export async function getDelays(filters = {}) {

@@ -2,7 +2,7 @@ import { t } from "../../../i18n";
 import { categoryLabel } from "../../../forms/categories";
 import { useState } from "react";
 import { Box } from "@mui/material";
-import { getFarmerBatches } from "../../../api";
+import { getCreatedStats, getFarmerBatches } from "../../../api";
 import { useLoad } from "../../../hooks/useLoad";
 import BatchLink from "../../../components/BatchLink";
 import Button from "../../../components/Button";
@@ -18,7 +18,7 @@ import Table from "../../../components/Table";
 import { SelectInput } from "../../../components/form";
 import { usePages } from "../../../hooks/usePages";
 import { formatDay } from "../../../utils/format";
-import { perKey, perMonth } from "../../../utils/stats";
+import { monthly } from "../../../utils/stats";
 import StatusCell from "../../facility/StatusCell";
 import OverviewPage from "../../overview/OverviewPage";
 import { kindsOf } from "../../pending/kinds";
@@ -134,9 +134,19 @@ function BatchTable({ batches }) {
   );
 }
 
+// The list for the table and the tiles, the server totals for the charts.
+async function loadFarmer() {
+  const [list, stats] = await Promise.all([
+    getFarmerBatches(),
+    getCreatedStats(),
+  ]);
+  return { batches: list.batches, stats };
+}
+
 export default function FarmerOverview() {
-  const load = useLoad(["me", "created"], getFarmerBatches);
+  const load = useLoad(["me", "created"], loadFarmer);
   const batches = load.data ? load.data.batches : [];
+  const stats = load.data ? load.data.stats : { byMonth: [], byStage: [] };
   // A farm batch keeps stage "Farm" until the mill confirms receipt, and a
   // reserved batch is still at the farm, waiting for its transporter.
   const atFarm = batches.filter((b) => b.stage === "Farm");
@@ -172,17 +182,15 @@ export default function FarmerOverview() {
       charts={[
         {
           title: t("overview.farmer.perMonth"),
-          data: perMonth(batches, (b) => b.createdAt),
+          data: monthly(stats.byMonth, (m) => m.batches),
           unit: t("overview.batchUnit", { returnObjects: true }),
         },
         {
           title: t("overview.farmer.perStage"),
-          data: perKey(
-            batches,
-            (b) => b.stage,
-            Object.keys(t("overview.stages", { returnObjects: true })),
-            (s) => t(`overview.stages.${s}`),
-          ),
+          data: stats.byStage.map((s) => ({
+            label: t(`overview.stages.${s.stage}`) || s.stage,
+            value: s.count,
+          })),
           unit: t("overview.batchUnit", { returnObjects: true }),
           horizontal: true,
         },
