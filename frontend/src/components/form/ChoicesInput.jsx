@@ -34,6 +34,7 @@ export default function ChoicesInput({
       <Box
         role="group"
         aria-labelledby={`${id}-label`}
+        aria-invalid={error ? true : undefined}
         aria-describedby={error || hint ? `${id}-help` : undefined}
         sx={{ display: "flex", flexWrap: "wrap", columnGap: 2 }}
       >
@@ -44,6 +45,7 @@ export default function ChoicesInput({
             control={
               <Checkbox
                 id={index === 0 ? id : undefined}
+                inputProps={{ "aria-invalid": error ? true : undefined }}
                 checked={picked.includes(o.value)}
                 onChange={() => toggle(o.value)}
                 disabled={disabled}

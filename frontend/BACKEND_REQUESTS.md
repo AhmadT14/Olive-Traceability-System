@@ -7,7 +7,8 @@ against the backend code on 2026-12-14 (9499344).
 
 Priority:
 
-- **High**: needed for the demo or before the site goes public.
+- **High**: needed for the demo or before the site goes public. Nothing is
+  open here right now.
 - **Medium**: needed for a planned feature; the frontend works around it until then.
 - **Low**: a fix or a nice-to-have; nothing breaks without it.
 
@@ -26,38 +27,18 @@ Who owns what:
 
 ## Database and API
 
-### High: statistics totals from the server
+### Low: refuse a delay reason without minutes
 
-- **Now:** the overview charts are counted in the browser from whole lists:
-  the farmer's batches per month and per stage (`/me/batches/created`), a
-  facility's received batches and quantities per month
-  (`/me/batches/received`), the transporter's jobs per route
-  (`/transporter-jobs`), and the admin's participants per role
-  (`/admin/participants`). This is fine with the demo data, but the pages
-  load every row, slow down as the lists grow, and would count wrong once
-  these lists are read in pages. Only the admin has server totals today
-  (`/admin/stats/batches`, `/admin/stats/delays`).
-- **Ask:** totals counted on the server, in the same spirit as
-  `/admin/stats/batches`, for the caller's own data:
-  - farmer: batches and kilograms per month, and batches per current stage
-  - mill, storage, exporter, importer, retailer: received batches and
-    quantity per month
-  - transporter: open, active and completed jobs per route
-  - admin: participants per role
-- **Frontend:** the charts read the totals and stop loading the whole lists
-  for them; the mocks return the same shape.
-- **Needed by:** before the site goes public (raised from Low (optional) by
-  the user on 2026-12-16).
-
-### Low: the "other" texts in `GET /admin/delays`
-
-- **Now:** each delay has `delayReason` and `delayLocation`, but not the text
-  the transporter wrote when either is `other` (`delay_reason_other`,
-  `delay_location_other` in the record). The admin's delays page can only
-  show "Other". The batch page reads the record and shows the text.
-- **Ask:** add `delayReasonOther` and `delayLocationOther` to each item
-  (`null` when they do not apply), like `delayPlace`.
-- **Frontend:** shows the text in place of "Other" as soon as they are there.
+- **Now:** a transport delivery with `delay_reason` (and `delay_place` or
+  `delay_location`) but no `delay_minutes`, or `0`, is accepted and saved.
+  It is never counted as a delay, because a delay counts only above 0
+  minutes, so the reason is lost from the statistics, `GET /admin/delays`
+  and /trace.
+- **Ask:** a `422` on prepare and save when `delay_reason`,
+  `delay_location` or `delay_place` is set and `delay_minutes` is missing or
+  not above 0.
+- **Frontend:** already asks for the minutes in that case (2026-12-16), so
+  this only guards other clients.
 - **Needed by:** no phase (added 2026-12-16).
 
 ## Smart contract and chain
@@ -175,6 +156,11 @@ Smart contract and chain:
 
 Database and API:
 
+- statistics totals from the server: `GET /me/stats/created`,
+  `/me/stats/received`, `/me/stats/jobs` and `/admin/stats/participants`
+  (Basil's f935807, 2026-12-16); the Overview charts read them
+- `delayReasonOther` and `delayLocationOther` in `GET /admin/delays`
+  (f935807); the admin's delays page shows the written text
 - reservation expiry uses the latest block's time, not the server clock
   (commit a54d4d1, 2026-12-09)
 - Closed by the backend update of 2026-11-30: `total` in the paged lists (all

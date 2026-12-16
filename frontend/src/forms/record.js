@@ -57,8 +57,22 @@ export function recordSchema(fields) {
           message: t("record.needOther"),
         });
     }
+    if (!delay) return;
+    // A reason or a place with no minutes (or 0) would be saved but never
+    // counted as a delay (stats, admin delays, /trace), so ask for them.
+    const described = ["delay_reason", "delay_location", "delay_place"].some(
+      (name) => String(values[name] ?? "").trim(),
+    );
+    if (described && !(Number(values.delay_minutes) > 0)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["delay_minutes"],
+        message: t("record.needDelayMinutes"),
+      });
+      return;
+    }
     // API.md: a delay above 0 minutes needs its reason and place.
-    if (!delay || !(Number(values.delay_minutes) > 0)) return;
+    if (!(Number(values.delay_minutes) > 0)) return;
     const need = (name, message) => {
       if (!values[name])
         ctx.addIssue({ code: "custom", path: [name], message });

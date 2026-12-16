@@ -4,9 +4,10 @@ import {
   getApplications,
   getBatchStats,
   getDelayStats,
+  getParticipantStats,
   searchBatches,
 } from "../../../api";
-import { PARTICIPANT_ROLES, roleLabel } from "../../../auth/roles";
+import { roleLabel } from "../../../auth/roles";
 import { useIntegrity } from "../../../hooks/useIntegrity";
 import { useLoad } from "../../../hooks/useLoad";
 import Button from "../../../components/Button";
@@ -14,13 +15,13 @@ import Card from "../../../components/Card";
 import Notice from "../../../components/Notice";
 import PendingNotice from "../../../components/PendingNotice";
 import Table from "../../../components/Table";
-import { perKey } from "../../../utils/stats";
 import { applicationColumns } from "../../admin/applicationTable";
 import { reasonCounts } from "../../admin/delayReasons";
 import { kindsOf } from "../../pending/kinds";
 import OverviewPage from "../OverviewPage";
 const EMPTY = {
   participants: [],
+  people: { total: 0, withoutRole: 0, byRole: [] },
   stages: [],
   applications: [],
   delays: { delayed: 0, byReason: [] },
@@ -28,15 +29,18 @@ const EMPTY = {
 };
 
 async function loadAdmin() {
-  const [directory, batches, applications, delays, search] = await Promise.all([
-    getAdminParticipants(),
-    getBatchStats(),
-    getApplications(),
-    getDelayStats(),
-    searchBatches(),
-  ]);
+  const [directory, people, batches, applications, delays, search] =
+    await Promise.all([
+      getAdminParticipants(),
+      getParticipantStats(),
+      getBatchStats(),
+      getApplications(),
+      getDelayStats(),
+      searchBatches(),
+    ]);
   return {
     participants: directory.participants,
+    people,
     stages: batches.stages,
     applications: applications.applications,
     delays,
@@ -91,7 +95,11 @@ export default function AdminOverview() {
       }
       notice={<PendingNotice kinds={kindsOf("admin")} />}
       stats={[
-        { label: t("overview.admin.participants"), value: all.length, to },
+        {
+          label: t("overview.admin.participants"),
+          value: data.people.total,
+          to,
+        },
         {
           label: t("overview.admin.available"),
           value: active.length - unavailable,
@@ -101,7 +109,7 @@ export default function AdminOverview() {
         { label: t("overview.admin.unavailable"), value: unavailable, to },
         {
           label: t("overview.admin.noRole"),
-          value: all.length - active.length,
+          value: data.people.withoutRole,
           to,
         },
         {
@@ -115,7 +123,10 @@ export default function AdminOverview() {
         {
           // A wallet with two roles counts under both.
           title: t("overview.admin.perRole"),
-          data: perKey(all, (p) => p.roles, PARTICIPANT_ROLES, roleLabel),
+          data: data.people.byRole.map((r) => ({
+            label: roleLabel(r.role),
+            value: r.count,
+          })),
           unit: t("overview.admin.participantUnit", { returnObjects: true }),
           horizontal: true,
         },

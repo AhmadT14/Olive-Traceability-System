@@ -1,6 +1,6 @@
 import { t } from "../../../i18n";
 import { useState } from "react";
-import { getMyBatches, getReceivedBatches } from "../../../api";
+import { getMyBatches, getReceivedStats } from "../../../api";
 import { useLoad } from "../../../hooks/useLoad";
 import { usePages } from "../../../hooks/usePages";
 import Button from "../../../components/Button";
@@ -9,7 +9,7 @@ import FilterChips from "../../../components/FilterChips";
 import Pager from "../../../components/Pager";
 import PendingNotice from "../../../components/PendingNotice";
 import Table from "../../../components/Table";
-import { perMonth } from "../../../utils/stats";
+import { monthly } from "../../../utils/stats";
 import { batchColumns, batchRows } from "../../facility/batchTables";
 import { FACILITIES } from "../../facility/config";
 import { pendingKinds } from "../../facility/flow";
@@ -19,16 +19,17 @@ const EMPTY = {
   awaitingMyConfirmation: [],
   holding: [],
   listedByMe: [],
-  received: { batches: [] },
+  received: [],
 };
 
-// Counted from GET /me/batches, plus the received total from GET
-// /me/batches/received.
+// Counted from GET /me/batches, plus the received totals from GET
+// /me/stats/received, kept to this role's receipts ("<role>_intake"), so a
+// wallet with two facility roles does not add them together.
 async function loadBatches(role) {
-  const [mine, received] = await Promise.all([
-    getMyBatches(),
-    getReceivedBatches({ role }),
-  ]);
+  const [mine, stats] = await Promise.all([getMyBatches(), getReceivedStats()]);
+  const received = stats.byMonth.filter(
+    (m) => m.detailsType === `${role}_intake`,
+  );
   return { ...batchesOfRole(role, mine), received };
 }
 
@@ -89,7 +90,7 @@ export default function FacilityOverview({ role }) {
     loadBatches(role),
   );
   const data = load.data || EMPTY;
-  const received = data.received.batches;
+  const received = data.received;
   const inbox = `/${role}/inbox`;
   const isRetailer = !FACILITIES[role].listing;
   const { unit, unitOne } = t(`facility.roles.${role}`, {
@@ -135,7 +136,7 @@ export default function FacilityOverview({ role }) {
             ]),
         {
           label: t("overview.facility.received"),
-          value: received.length,
+          value: received.reduce((sum, m) => sum + m.batches, 0),
           to: `/${role}/history`,
           tone: "success",
         },
@@ -143,14 +144,12 @@ export default function FacilityOverview({ role }) {
       charts={[
         {
           title: t("overview.facility.receivedPerMonth"),
-          data: perMonth(received, (b) => b.receivedAt),
+          data: monthly(received, (m) => m.batches),
           unit: t("overview.batchUnit", { returnObjects: true }),
         },
         {
           title: t("overview.facility.quantityPerMonth", { unit }),
-          data: perMonth(received, (b) => b.receivedAt, {
-            amountOf: (b) => b.quantityReceived,
-          }),
+          data: monthly(received, (m) => m.quantity),
           unit: { one: unitOne, other: unit },
         },
       ]}
