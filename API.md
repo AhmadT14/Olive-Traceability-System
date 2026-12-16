@@ -363,7 +363,7 @@ The overall status is `mismatch` when a hash or metadata mismatch exists or a st
 
 The response also has `warnings`, a list of quantity differences along the journey. They never change `integrityStatus` and never block a save. The stored records are put in chain order and split into legs (`Farm → Mill`, `Mill → Storage`, `Storage → Exporter`, `Exporter → Importer`, `Importer → Retailer`). Each leg starts at the sender's listing (`quantity`, `output_quantity`, `quantity_released` or `quantity_shipped`), followed by the transporter's `quantity_picked_up` and `quantity_delivered` and the receiver's `quantity_received`. Each leg is checked three ways:
 
-- `picked_up_vs_listed`: more was picked up than was listed.
+- `picked_up_vs_listed`: more was picked up than was listed, or more than 1% less than the listed quantity.
 - `delivered_vs_picked_up`: delivered differs from picked up by more than 1% of the picked up quantity.
 - `received_vs_delivered`: received differs from delivered by more than 1% of the delivered quantity.
 

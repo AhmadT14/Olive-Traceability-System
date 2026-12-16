@@ -35,7 +35,7 @@ const run = (events) => checkQuantities(events, historyOf(events));
 test("a journey whose quantities agree gives no warning", () => {
   assert.deepEqual(run(farmToMill()), []);
   assert.deepEqual(
-    run(farmToMill({ pickedUp: 480, delivered: 480, received: 480 })),
+    run(farmToMill({ pickedUp: 495, delivered: 495, received: 495 })),
     [],
   );
   assert.deepEqual(run(farmToMill({ delivered: 495, received: "490.50" })), []);
@@ -59,6 +59,18 @@ test("picking up more than was listed is a warning", () => {
       txHash: tx(2),
     },
   });
+});
+
+test("picking up more than 1% below the listed quantity is a warning", () => {
+  for (const pickedUp of [494.99, 480]) {
+    const warnings = run(
+      farmToMill({ pickedUp, delivered: pickedUp, received: pickedUp }),
+    );
+    assert.deepEqual(
+      warnings.map((w) => [w.check, w.earlier.value, w.later.value]),
+      [["picked_up_vs_listed", "500.00", pickedUp.toFixed(2)]],
+    );
+  }
 });
 
 test("delivered and received may differ by up to 1% of the earlier quantity", () => {
@@ -188,14 +200,14 @@ test("a record being prepared does not repeat warnings of saved records", () => 
   );
 });
 
-test("a pickup being prepared above the listed quantity is a warning", () => {
+test("a pickup being prepared is compared with the listed quantity", () => {
   const saved = farmToMill().slice(0, 1);
-  const warnings = checkNewQuantity(
-    saved,
-    historyOf(saved),
-    "transporter_olive_pickup",
-    { quantity_picked_up: 520 },
-  );
-  assert.equal(warnings.length, 1);
-  assert.equal(warnings[0].check, "picked_up_vs_listed");
+  const prepare = (quantity) =>
+    checkNewQuantity(saved, historyOf(saved), "transporter_olive_pickup", {
+      quantity_picked_up: quantity,
+    }).map((warning) => warning.check);
+
+  assert.deepEqual(prepare(520), ["picked_up_vs_listed"]);
+  assert.deepEqual(prepare(300), ["picked_up_vs_listed"]);
+  assert.deepEqual(prepare(495), []);
 });
