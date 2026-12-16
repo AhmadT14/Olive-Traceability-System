@@ -10,8 +10,10 @@ import { fieldsSchema, schemaErrors } from "./schema";
 // company, facility or business name for every role; `details` has no name
 // keys.
 
-// The label is read when shown (i18n/locales `profileFields.<name>`), so it
-// follows the language. Every profile field is required.
+// The label and the hint are read when shown (i18n/locales
+// `profileFields.<name>` and `profileHints.<name>`, the texts of
+// BUSINESS_DETAILS.md), so they follow the language. Every profile field is
+// required.
 const field = (name, type, extra = {}) => ({
   name,
   type,
@@ -20,6 +22,9 @@ const field = (name, type, extra = {}) => ({
   get label() {
     return t(`profileFields.${name}`);
   },
+  get hint() {
+    return t(`profileHints.${name}`, { defaultValue: "" });
+  },
 });
 const text = (name, max) => field(name, "text", { max });
 const area = (name) => field(name, "textarea", { max: 5000 });
@@ -27,14 +32,16 @@ const amount = (name) => field(name, "number", { positive: true });
 // API.md "Categories": a code (or several, `choices`) from GET /categories,
 // and the text for "other", required only with "other".
 const category = (name, other, type = "category") => [
-  Object.defineProperty(
-    field(name, type, { category: name, other }),
-    "otherLabel",
-    {
+  Object.defineProperties(field(name, type, { category: name, other }), {
+    otherLabel: {
       enumerable: true,
       get: () => t(`profileFields.${other}`),
     },
-  ),
+    otherHint: {
+      enumerable: true,
+      get: () => t(`profileHints.${other}`, { defaultValue: "" }),
+    },
+  }),
   field(other, "text", { otherOf: name, max: 255, required: false }),
 ];
 
@@ -49,11 +56,7 @@ export const PROFILE_BASE = [
 
 // Required by the backend even for a facility that has none, so the hint says
 // what to write then. The licence is a separate PDF.
-const CERTIFICATIONS = Object.defineProperty(
-  area("certificationDetails"),
-  "hint",
-  { enumerable: true, get: () => t("record.certificationsHint") },
-);
+const CERTIFICATIONS = area("certificationDetails");
 
 // Role details with the camelCase keys from API.md.
 const DETAILS = {

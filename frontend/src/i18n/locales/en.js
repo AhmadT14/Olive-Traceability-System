@@ -293,11 +293,6 @@ const en = {
     role: "Role",
     choose: "Choose a role",
     pickRole: "Pick a role.",
-    nameHint:
-      "Your farm, company or facility name. Shown to other participants and on the public batch page.",
-    locationHint: "Town or city, also shown on the public batch page.",
-    certificationsHint:
-      "For example organic or ISO 22000. If you have none, write None.",
     details: "Role details",
     licence: "Licence certificate",
     needLicence: "Attach your licence certificate as a PDF.",
@@ -354,6 +349,44 @@ const en = {
     businessType: "Business type",
     businessTypeOther: "Other business type",
     destinationMarketsOther: "Other markets",
+  },
+  // What to write in each profile field (BUSINESS_DETAILS.md), shown as
+  // the hint under it.
+  profileHints: {
+    name: "The name of the farm, company or facility, as it should appear to other participants and on the public batch page. Up to 255 characters.",
+    location:
+      "The town or city of the site, typed or picked on the map. Free text, also shown on the public batch page. Up to 255 characters.",
+    contactPhone:
+      "A number the team can be reached on, with the country code, for example +970599123456. Not public.",
+    email: "An address the team reads. Not public.",
+    address: "Street, building and town, for letters and visits. Not public.",
+    certificationDetails:
+      'Certificates you hold, with the issuer and the end date: for example organic or GlobalG.A.P. for a farm, ISO 22000 or HACCP for a mill or a store. If there are none, write "None".',
+    vehicleDetails:
+      "The trucks used for olives and oil: type, plate number, capacity and whether they are cooled or covered.",
+    licenseDetails:
+      "The licence number, the authority that issued it and its end date.",
+    processingCapacity:
+      "How many olives the mill can press, as a number greater than 0.",
+    storageCapacity:
+      "How much oil the store can hold, as a number greater than 0.",
+    storageConditions:
+      "How the oil is kept: tanks (steel or other), temperature, light and air.",
+    exportLicenseDetails:
+      "The licence number, the authority that issued it and its end date.",
+    destinationMarkets:
+      "The markets the company exports to, one or more from the list.",
+    destinationMarketsOther:
+      'The other countries or regions, for example "Turkey, Malaysia". Up to 255 characters.',
+    importLicenseDetails:
+      "The licence number, the authority and the country that issued it, and its end date.",
+    distributionDetails:
+      "Where the oil goes after import: the cities or countries and the kind of shops it is sold to.",
+    retailLicenseDetails:
+      "The licence number, the authority that issued it and its end date.",
+    businessType: "One from the list.",
+    businessTypeOther:
+      'What the business is, for example "Farmers market stall". Up to 255 characters.',
   },
   validation: {
     required: "This field is required.",
@@ -723,8 +756,6 @@ const en = {
         "Gives a wallet a role on the blockchain and saves its profile. Every field is required. You sign the transaction in MetaMask.",
       walletCard: "Wallet and role",
       profile: "Profile",
-      nameHint: "Shown to other participants and on the public batch page.",
-      locationHint: "Town or city, also shown on the public batch page.",
       contactHint: "Only you and the participant can see the contact details.",
       details: "Role details",
       detailsFirst: "Choose a role first to see its details.",
@@ -1394,8 +1425,6 @@ const en = {
     },
     profile: {
       title: "Profile",
-      nameHint: "Shown to other participants and on the public batch page.",
-      locationHint: "Town or city, also shown on the public batch page.",
       details: "Business details",
       note: "Every field is required. Only you and the admin can see the contact details.",
       save: "Save changes",
@@ -1708,8 +1737,6 @@ const en = {
     needDelayLocation: "Choose the checkpoint.",
     needDelayPlace: "Write where the delay happened.",
     needOther: "Write what it is, because you chose Other.",
-    certificationsHint:
-      "For example organic or ISO 22000. If you have none, write None.",
   },
   attachments: {
     label: "Attachments",

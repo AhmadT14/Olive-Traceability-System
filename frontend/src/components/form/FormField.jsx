@@ -11,12 +11,13 @@ import TextInput from "./TextInput";
 
 // The text for "other", under its select in the same block, so picking
 // "other" moves no other field. It has its own hooks, so it can come and go.
-function OtherText({ control, name, label, id, disabled }) {
+function OtherText({ control, name, label, hint, id, disabled }) {
   const { field: bound, fieldState } = useController({ control, name });
   return (
     <TextInput
       id={id}
       label={label}
+      hint={hint}
       required
       error={fieldState.error && fieldState.error.message}
       value={bound.value}
@@ -85,6 +86,7 @@ export default function FormField({
             control={control}
             name={field.other}
             label={field.otherLabel}
+            hint={field.otherHint}
             id={`${idPrefix}${field.other}`}
             disabled={disabled}
           />

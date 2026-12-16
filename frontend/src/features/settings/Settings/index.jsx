@@ -234,10 +234,6 @@ function ProfileForm({ me, onSaved }) {
           control={control}
           roles={roles}
           disabled={isSubmitting}
-          hints={{
-            name: t("settings.profile.nameHint"),
-            location: t("settings.profile.locationHint"),
-          }}
           text={t("settings.profile", { returnObjects: true })}
         />
         <FormFooter note={t("settings.profile.note")}>

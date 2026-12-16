@@ -95,11 +95,6 @@ export default function ApplyForm({ again = false, onSent }) {
           disabled={isSubmitting}
           idPrefix="apply-"
           labels={texts("profileFields")}
-          hints={{
-            name: t("apply.nameHint"),
-            location: t("apply.locationHint"),
-            certificationDetails: t("apply.certificationsHint"),
-          }}
           text={{ details: t("apply.details") }}
         />
         <CertificateField

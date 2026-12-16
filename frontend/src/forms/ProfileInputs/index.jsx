@@ -3,16 +3,15 @@ import { FormField, FormGrid } from "../../components/form";
 import { detailFields, PROFILE_BASE } from "../profileFields";
 
 // The fields of a participant profile: the five shared ones, then the details
-// of `roles`. `labels` and `hints` are by field name; `text` is { details,
-// detailsFirst }. The map point of the location is kept in the latitude and
-// longitude values.
+// of `roles`, each with its hint (forms/profileFields.js). `labels` are by
+// field name; `text` is { details, detailsFirst }. The map point of the
+// location is kept in the latitude and longitude values.
 export default function ProfileInputs({
   control,
   roles,
   disabled,
   idPrefix = "",
   labels = {},
-  hints = {},
   text,
 }) {
   const details = detailFields(roles);
@@ -26,7 +25,6 @@ export default function ProfileInputs({
           coords: ["latitude", "longitude"],
         }),
         label: labels[field.name] || field.label,
-        hint: hints[field.name] || field.hint,
       }}
       disabled={disabled}
       idPrefix={idPrefix}

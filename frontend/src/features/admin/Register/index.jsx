@@ -170,10 +170,6 @@ function RegisterForm({ flow, firstWallet, onDone }) {
           roles={role ? [role] : []}
           disabled={locked}
           idPrefix="profile-"
-          hints={{
-            name: t("admin.register.nameHint"),
-            location: t("admin.register.locationHint"),
-          }}
           text={t("admin.register", { returnObjects: true })}
         />
         <Typography variant="body2" sx={{ mt: 2, color: "text.secondary" }}>
