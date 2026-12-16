@@ -46,8 +46,10 @@ export function recordSchema(fields) {
   const others = fields.filter((f) => f.otherOf);
   const delay = fields.some((f) => f.name === "delay_minutes");
   return fieldsSchema(fields).superRefine((values, ctx) => {
-    // API.md "Categories": "other" needs its text.
+    // API.md "Categories": "other" needs its text, unless the delay reason
+    // hides that field (a checkpoint "other" after the reason changed).
     for (const f of others) {
+      if (!delayPart(f.name, values.delay_reason)) continue;
       if (values[f.otherOf] === "other" && !String(values[f.name] ?? "").trim())
         ctx.addIssue({
           code: "custom",

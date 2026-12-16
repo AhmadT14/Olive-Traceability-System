@@ -1,5 +1,5 @@
 import { t } from "../../i18n";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Box, Checkbox, FormControlLabel } from "@mui/material";
 import { useFormContext, useWatch } from "react-hook-form";
 import { FormField, FormGrid } from "../../components/form";
@@ -13,6 +13,16 @@ export default function DelayFields({ fields, disabled }) {
   const { control, getValues, setValue, clearErrors } = useFormContext();
   const reason = useWatch({ control, name: "delay_reason" });
   const shown = fields.filter((f) => delayPart(f.name, reason));
+
+  // A new reason empties the fields it hides, so no hidden value (such as a
+  // checkpoint "other" and its text) is checked or sent.
+  useEffect(() => {
+    const hidden = fields
+      .map((f) => f.name)
+      .filter((name) => !delayPart(name, reason) && getValues(name));
+    hidden.forEach((name) => setValue(name, ""));
+    if (hidden.length) clearErrors(hidden);
+  }, [reason, fields, getValues, setValue, clearErrors]);
   const [open, setOpen] = useState(() =>
     fields.some((f) => Boolean(getValues(f.name))),
   );
