@@ -62,15 +62,7 @@ Who owns what:
 
 ## Smart contract and chain
 
-### Low: the admin line in the root README
-
-- **Now:** the role table in `README.md` says the admin "Registers
-  participants, reviews role applications and revokes roles". Since the
-  contract update of 2026-12-16 the owner also adds and removes admins, and
-  an admin can step down; the frontend has an Admins page for it.
-- **Ask:** add that to the Admin row (the frontend does not edit the root
-  README).
-- **Needed by:** no phase (added 2026-12-16).
+Nothing open right now.
 
 ## On the frontend side
 
@@ -170,6 +162,8 @@ Merged from main on 2026-12-08 (frontend follow-ups done the same day):
 
 Smart contract and chain:
 
+- the Admin row in the root `README.md` now says that the owner adds and
+  removes admins (Ahmad's 4073877, 2026-12-16)
 - review of [BUSINESS_DETAILS.md](BUSINESS_DETAILS.md) by both owners:
   closed by the user on 2026-12-16
 - Anvil's clock is set to the real time when the stack starts (2026-11-30)
