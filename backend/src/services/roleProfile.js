@@ -13,6 +13,7 @@ const SHARED_FIELDS = [
   "longitude",
   "availability",
   "licenseCertificate",
+  "certificateFiles",
 ];
 
 // Builds a participant's profile values and updates, validating role-specific details.

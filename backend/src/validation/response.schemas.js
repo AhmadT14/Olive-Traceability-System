@@ -257,6 +257,7 @@ const applicationSchema = z.object({
   licenseCertificate: z
     .object({ name: z.string(), sha256: z.string() })
     .nullable(),
+  certificateFiles: z.array(z.object({ name: z.string(), sha256: z.string() })),
   rejectionReason: z.string().nullable(),
   reviewedBy: z.string().nullable(),
   createdAt: timestamp,
@@ -455,6 +456,10 @@ const licenseCertificateSchema = z
   .object({ name: z.string(), sha256: z.string() })
   .nullable();
 
+const certificateFilesSchema = z.array(
+  z.object({ name: z.string(), sha256: z.string() }),
+);
+
 const profileFieldsSchema = z.object({
   name: z.string().nullable(),
   contactPhone: z.string().nullable(),
@@ -466,6 +471,7 @@ const profileFieldsSchema = z.object({
   availability: z.string().nullable(),
   details: jsonObject,
   licenseCertificate: licenseCertificateSchema,
+  certificateFiles: certificateFilesSchema,
 });
 
 export const myProfileResponseSchema = z.object({
@@ -494,6 +500,7 @@ export const adminParticipantsResponseSchema = z.object({
       location: z.string().nullable(),
       availability: z.string().nullable(),
       licenseCertificate: licenseCertificateSchema,
+      certificateFiles: certificateFilesSchema,
       roles,
     }),
   ),

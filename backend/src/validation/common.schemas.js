@@ -36,6 +36,14 @@ export const attachmentsSchema = z
     "attachments must not repeat a file",
   )
   .optional();
+export const CERTIFICATE_FILES_MAX = 10;
+export const certificateFilesSchema = z
+  .array(attachmentSchema)
+  .max(CERTIFICATE_FILES_MAX)
+  .refine(
+    (list) => new Set(list.map((item) => item.sha256)).size === list.length,
+    "certificate files must not repeat a file",
+  );
 export const requiredText = z
   .string()
   .refine((value) => value.trim().length > 0, "must not be empty");

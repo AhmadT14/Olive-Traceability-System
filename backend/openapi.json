@@ -7829,6 +7829,25 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "certificateFiles": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "sha256"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
@@ -7841,7 +7860,8 @@
                         "longitude",
                         "availability",
                         "details",
-                        "licenseCertificate"
+                        "licenseCertificate",
+                        "certificateFiles"
                       ],
                       "additionalProperties": false
                     }
@@ -7935,6 +7955,28 @@
                       "name",
                       "sha256"
                     ]
+                  },
+                  "certificateFiles": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 255
+                        },
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-fA-F]{64}$"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "sha256"
+                      ]
+                    }
                   },
                   "latitude": {
                     "anyOf": [
@@ -8062,6 +8104,25 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "certificateFiles": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "sha256"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
@@ -8074,7 +8135,8 @@
                         "longitude",
                         "availability",
                         "details",
-                        "licenseCertificate"
+                        "licenseCertificate",
+                        "certificateFiles"
                       ],
                       "additionalProperties": false
                     }
@@ -8617,6 +8679,28 @@
                           "sha256"
                         ]
                       },
+                      "certificateFiles": {
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-fA-F]{64}$"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "sha256"
+                          ]
+                        }
+                      },
                       "latitude": {
                         "type": "number",
                         "minimum": -90,
@@ -8654,6 +8738,28 @@
                       "name",
                       "sha256"
                     ]
+                  },
+                  "certificateFiles": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 255
+                        },
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-fA-F]{64}$"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "sha256"
+                      ]
+                    }
                   }
                 },
                 "required": [
@@ -8725,6 +8831,25 @@
                                 }
                               ]
                             },
+                            "certificateFiles": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "sha256": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "sha256"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
                             "rejectionReason": {
                               "type": [
                                 "string",
@@ -8770,6 +8895,7 @@
                             "status",
                             "profile",
                             "licenseCertificate",
+                            "certificateFiles",
                             "rejectionReason",
                             "reviewedBy",
                             "createdAt",
@@ -8884,6 +9010,25 @@
                                 }
                               ]
                             },
+                            "certificateFiles": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "sha256": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "sha256"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
                             "rejectionReason": {
                               "type": [
                                 "string",
@@ -8929,6 +9074,7 @@
                             "status",
                             "profile",
                             "licenseCertificate",
+                            "certificateFiles",
                             "rejectionReason",
                             "reviewedBy",
                             "createdAt",
@@ -9072,6 +9218,25 @@
                               }
                             ]
                           },
+                          "certificateFiles": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "sha256": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "sha256"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
                           "rejectionReason": {
                             "type": [
                               "string",
@@ -9117,6 +9282,7 @@
                           "status",
                           "profile",
                           "licenseCertificate",
+                          "certificateFiles",
                           "rejectionReason",
                           "reviewedBy",
                           "createdAt",
@@ -9370,6 +9536,25 @@
                                 }
                               ]
                             },
+                            "certificateFiles": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "sha256": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "sha256"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
                             "rejectionReason": {
                               "type": [
                                 "string",
@@ -9415,6 +9600,7 @@
                             "status",
                             "profile",
                             "licenseCertificate",
+                            "certificateFiles",
                             "rejectionReason",
                             "reviewedBy",
                             "createdAt",
@@ -9566,6 +9752,25 @@
                                 }
                               ]
                             },
+                            "certificateFiles": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "sha256": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "sha256"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
                             "rejectionReason": {
                               "type": [
                                 "string",
@@ -9611,6 +9816,7 @@
                             "status",
                             "profile",
                             "licenseCertificate",
+                            "certificateFiles",
                             "rejectionReason",
                             "reviewedBy",
                             "createdAt",
@@ -10105,6 +10311,28 @@
                               "sha256"
                             ]
                           },
+                          "certificateFiles": {
+                            "maxItems": 10,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 255
+                                },
+                                "sha256": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-fA-F]{64}$"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "sha256"
+                              ]
+                            }
+                          },
                           "latitude": {
                             "anyOf": [
                               {
@@ -10405,6 +10633,25 @@
                               }
                             ]
                           },
+                          "certificateFiles": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "sha256": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "sha256"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
                           "roles": {
                             "type": "array",
                             "items": {
@@ -10418,6 +10665,7 @@
                           "location",
                           "availability",
                           "licenseCertificate",
+                          "certificateFiles",
                           "roles"
                         ],
                         "additionalProperties": false
@@ -11276,6 +11524,9 @@
               "LICENSE_NOT_PDF",
               "LICENSE_NOT_STORED",
               "LICENSE_NOT_OWNED",
+              "CERTIFICATE_FILE_NOT_PDF",
+              "CERTIFICATE_FILE_NOT_STORED",
+              "CERTIFICATE_FILE_NOT_OWNED",
               "BATCH_NOT_FOUND",
               "BATCH_ALREADY_EXISTS",
               "BATCH_WRONG_STAGE",

@@ -242,6 +242,45 @@ test("updateMyProfile refuses a certificate that is missing, not a PDF or someon
 test("the profile view shows no certificate until one is stored", async () => {
   const view = await getMyProfile(user);
   assert.equal(view.profile.licenseCertificate, null);
+  assert.deepEqual(view.profile.certificateFiles, []);
+});
+
+test("updateMyProfile stores up to ten of the caller's own certificate PDFs", async () => {
+  const isoFile = { name: "iso.pdf", sha256: "b".repeat(64) };
+  filesRepo.findBySha256 = async () => [storedFile()];
+  const view = await updateMyProfile(user, { certificateFiles: [isoFile] });
+  assert.deepEqual(writes, [
+    [ME.toLowerCase(), { certificateFiles: [isoFile] }],
+  ]);
+  assert.deepEqual(view.profile.certificateFiles, [isoFile]);
+
+  writes.length = 0;
+  await updateMyProfile(user, { certificateFiles: [] });
+  assert.deepEqual(writes, [[ME.toLowerCase(), { certificateFiles: [] }]]);
+
+  writes.length = 0;
+  const many = Array.from({ length: 11 }, (_, index) => ({
+    name: `c${index}.pdf`,
+    sha256: index.toString(16).padStart(64, "0"),
+  }));
+  await assert.rejects(updateMyProfile(user, { certificateFiles: many }), {
+    status: 422,
+  });
+  await assert.rejects(
+    updateMyProfile(user, { certificateFiles: [isoFile, isoFile] }),
+    { status: 422 },
+  );
+  filesRepo.findBySha256 = async () => [];
+  await assert.rejects(updateMyProfile(user, { certificateFiles: [isoFile] }), {
+    status: 409,
+    code: "CERTIFICATE_FILE_NOT_STORED",
+  });
+  filesRepo.findBySha256 = async () => [storedFile({ uploadedBy: OTHER })];
+  await assert.rejects(updateMyProfile(user, { certificateFiles: [isoFile] }), {
+    status: 403,
+    code: "CERTIFICATE_FILE_NOT_OWNED",
+  });
+  assert.deepEqual(writes, []);
 });
 
 test("updateMyProfile leaves details alone when they are not sent", async () => {

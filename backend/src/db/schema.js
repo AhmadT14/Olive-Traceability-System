@@ -66,6 +66,7 @@ export const participantProfiles = p.pgTable(
     availability: p.varchar("availability", { length: 32 }),
     details: p.jsonb("details").notNull().default({}),
     licenseCertificate: p.jsonb("license_certificate"),
+    certificateFiles: p.jsonb("certificate_files").notNull().default([]),
   },
   (t) => [
     p.check(
@@ -75,6 +76,10 @@ export const participantProfiles = p.pgTable(
     p.check(
       "participant_profiles_license_certificate_check",
       sql`${t.licenseCertificate} is null or (jsonb_typeof(${t.licenseCertificate}) = 'object' and ${t.licenseCertificate}->>'sha256' ~ '^[0-9a-f]{64}$' and length(${t.licenseCertificate}->>'name') between 1 and 255)`,
+    ),
+    p.check(
+      "participant_profiles_certificate_files_check",
+      sql`jsonb_typeof(${t.certificateFiles}) = 'array' and jsonb_array_length(${t.certificateFiles}) <= 10 and not jsonb_path_exists(${t.certificateFiles}, '$[*] ? (@.type() != "object" || !(@.sha256 like_regex "^[0-9a-f]{64}$") || @.name.type() != "string")')`,
     ),
   ],
 );

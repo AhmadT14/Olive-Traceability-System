@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   attachmentSchema,
+  certificateFilesSchema,
   coordinatesTogether,
   latitudeSchema,
   longitudeSchema,
@@ -25,35 +26,35 @@ const text = filled(5000);
 
 export const profileDetailsSchemas = {
   FARMER: z.object({
-    certificationDetails: text,
+    certificationDetails: text.optional(),
   }),
   TRANSPORTER: z.object({
     vehicleDetails: text,
-    licenseDetails: text,
+    licenseDetails: text.optional(),
   }),
   MILL: z.object({
     processingCapacity: quantitySchema,
-    certificationDetails: text,
+    certificationDetails: text.optional(),
   }),
   STORAGE: z.object({
     storageCapacity: quantitySchema,
     storageConditions: text,
-    certificationDetails: text,
+    certificationDetails: text.optional(),
   }),
   EXPORTER: z
     .object({
-      exportLicenseDetails: text,
+      exportLicenseDetails: text.optional(),
       destinationMarkets: destinationMarketsSchema,
       ...otherFields("destinationMarkets"),
     })
     .superRefine(otherRule("destinationMarkets")),
   IMPORTER: z.object({
-    importLicenseDetails: text,
+    importLicenseDetails: text.optional(),
     distributionDetails: text,
   }),
   RETAILER: z
     .object({
-      retailLicenseDetails: text,
+      retailLicenseDetails: text.optional(),
       businessType: categorySchema("businessType"),
       ...otherFields("businessType"),
     })
@@ -69,6 +70,7 @@ const profileFields = z.object({
   availability: z.string().max(32).optional(),
   details: z.record(z.string(), z.unknown()),
   licenseCertificate: attachmentSchema.optional(),
+  certificateFiles: certificateFilesSchema.optional(),
 });
 
 export const profileSchema = profileFields

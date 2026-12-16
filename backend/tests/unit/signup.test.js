@@ -29,6 +29,14 @@ const TX = `0x${"1".repeat(64)}`;
 const CREATED = new Date(Date.UTC(2026, 10, 9));
 const profile = profileFor("FARMER");
 const certificate = { name: "licence.pdf", sha256: "a".repeat(64) };
+const isoFile = { name: "iso.pdf", sha256: "b".repeat(64) };
+const OPTIONAL_DETAIL_KEYS = [
+  "certificationDetails",
+  "licenseDetails",
+  "exportLicenseDetails",
+  "importLicenseDetails",
+  "retailLicenseDetails",
+];
 
 const row = (overrides = {}) => ({
   id: 4,
@@ -88,7 +96,11 @@ test("a wallet submits an application for a role", async () => {
       {
         walletAddress: APPLICANT.toLowerCase(),
         role: "FARMER",
-        profile: { ...profile, licenseCertificate: certificate },
+        profile: {
+          ...profile,
+          licenseCertificate: certificate,
+          certificateFiles: [],
+        },
       },
     ],
   ]);
@@ -96,6 +108,61 @@ test("a wallet submits an application for a role", async () => {
   assert.equal(application.address, APPLICANT.toLowerCase());
   assert.deepEqual(application.profile, profile);
   assert.deepEqual(application.licenseCertificate, certificate);
+  assert.deepEqual(application.certificateFiles, []);
+});
+
+test("an application keeps its certificate files beside the licence", async () => {
+  const { application } = await submitApplication(
+    { address: APPLICANT },
+    {
+      role: "FARMER",
+      profile,
+      licenseCertificate: certificate,
+      certificateFiles: [isoFile],
+    },
+  );
+  assert.deepEqual(calls[0][1].profile.certificateFiles, [isoFile]);
+  assert.deepEqual(application.profile, profile);
+  assert.deepEqual(application.certificateFiles, [isoFile]);
+});
+
+test("certificate files must be at most ten distinct stored PDFs of the applicant", async () => {
+  const body = (certificateFiles) => ({
+    role: "FARMER",
+    profile,
+    licenseCertificate: certificate,
+    certificateFiles,
+  });
+  const many = Array.from({ length: 11 }, (_, index) => ({
+    name: `c${index}.pdf`,
+    sha256: index.toString(16).padStart(64, "0"),
+  }));
+  await assert.rejects(submitApplication({ address: APPLICANT }, body(many)), {
+    status: 422,
+  });
+  await assert.rejects(
+    submitApplication({ address: APPLICANT }, body([isoFile, isoFile])),
+    { status: 422 },
+  );
+  await assert.rejects(
+    submitApplication(
+      { address: APPLICANT },
+      body([{ sha256: isoFile.sha256 }]),
+    ),
+    { status: 422 },
+  );
+  files.findBySha256 = async (hash) => [
+    {
+      contentType:
+        hash === certificate.sha256 ? "application/pdf" : "image/png",
+      uploadedBy: APPLICANT.toLowerCase(),
+    },
+  ];
+  await assert.rejects(
+    submitApplication({ address: APPLICANT }, body([isoFile])),
+    { status: 400, code: "CERTIFICATE_FILE_NOT_PDF" },
+  );
+  assert.deepEqual(calls, []);
 });
 
 test("an application needs a licence certificate", async () => {
@@ -209,7 +276,13 @@ test("approving without a certificate sends the profile alone", async () => {
 });
 
 test("approving confirms the grant with the stored profile and closes the application", async () => {
-  stored = row({ profile: { ...profile, licenseCertificate: certificate } });
+  stored = row({
+    profile: {
+      ...profile,
+      licenseCertificate: certificate,
+      certificateFiles: [isoFile],
+    },
+  });
   const { application } = await approveApplication({ address: ADMIN }, "4", {
     txHash: TX,
   });
@@ -223,7 +296,11 @@ test("approving confirms the grant with the stored profile and closes the applic
         role: "FARMER",
         action: "register",
         txHash: TX,
-        profile: { ...profile, licenseCertificate: certificate },
+        profile: {
+          ...profile,
+          licenseCertificate: certificate,
+          certificateFiles: [isoFile],
+        },
       },
     ],
     ["resolve", 4, { status: "approved", reviewedBy: ADMIN.toLowerCase() }],
@@ -274,7 +351,7 @@ test("an invalid application id is a bad request", async () => {
   );
 });
 
-test("every profile field and role detail is required and must not be blank", async () => {
+test("every profile field and role detail but the certificate and licence details is required and must not be blank", async () => {
   const { profileSchema, profileDetailsSchemas } =
     await import("../../src/validation/participant.schemas.js");
   for (const [role, schema] of Object.entries(profileDetailsSchemas)) {
@@ -299,7 +376,10 @@ test("every profile field and role detail is required and must not be blank", as
     }
     for (const key of Object.keys(full.details)) {
       const blank = typeof full.details[key] === "number" ? 0 : "  ";
-      for (const value of [undefined, "", blank]) {
+      const values = OPTIONAL_DETAIL_KEYS.includes(key)
+        ? ["", blank]
+        : [undefined, "", blank];
+      for (const value of values) {
         assert.equal(
           schema.safeParse({ ...full.details, [key]: value }).success,
           false,

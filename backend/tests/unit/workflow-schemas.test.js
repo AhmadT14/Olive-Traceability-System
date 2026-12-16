@@ -212,8 +212,32 @@ test("a delay needs its reason, and the checkpoint or the place it happened", ()
     }
     assert.deepEqual(issuesOf({ delay_location: "huwwara" }), [
       "delay_location",
+      "delay_minutes",
     ]);
-    assert.deepEqual(issuesOf({ delay_place: "Sinjil road" }), ["delay_place"]);
+    assert.deepEqual(issuesOf({ delay_place: "Sinjil road" }), [
+      "delay_place",
+      "delay_minutes",
+    ]);
+    for (const minutes of [undefined, 0]) {
+      assert.deepEqual(
+        issuesOf({
+          delay_minutes: minutes,
+          delay_reason: "traffic",
+          delay_place: "Sinjil road",
+        }),
+        ["delay_minutes"],
+      );
+      assert.deepEqual(
+        issuesOf({
+          delay_minutes: minutes,
+          delay_reason: "checkpoint",
+          delay_location: "huwwara",
+        }),
+        ["delay_minutes"],
+      );
+    }
+    assert.deepEqual(issuesOf({ delay_minutes: 0 }), []);
+    assert.deepEqual(issuesOf({}), []);
     assert.deepEqual(
       issuesOf({
         delay_minutes: 30,

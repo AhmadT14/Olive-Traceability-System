@@ -29,7 +29,10 @@ import {
   parseTextQuery,
   parseWalletAddress,
 } from "../validation/parse.js";
-import { requireStoredPdf } from "./licenseCertificate.js";
+import {
+  requireStoredCertificateFiles,
+  requireStoredPdf,
+} from "./licenseCertificate.js";
 import { readRoles } from "./participant.service.js";
 import { buildRoleProfile } from "./roleProfile.js";
 import { prepareTransaction } from "./transaction.js";
@@ -126,6 +129,7 @@ export async function confirmRoleChange(user, body) {
       if (parsed.profile.licenseCertificate) {
         await requireStoredPdf(parsed.profile.licenseCertificate);
       }
+      await requireStoredCertificateFiles(parsed.profile.certificateFiles);
       await runInTransaction(async (exec) => {
         const stored = await participantRepository.findProfile(
           address.toLowerCase(),
@@ -185,6 +189,7 @@ export async function listParticipants(user, query) {
         location: row.location ?? null,
         availability: row.availability ?? null,
         licenseCertificate: row.licenseCertificate ?? null,
+        certificateFiles: row.certificateFiles ?? [],
         roles: roles[index],
       })),
     };

@@ -1,7 +1,11 @@
-// Separates the license certificate from the rest of a stored profile.
+// Separates the license certificate and certificate files from the rest of a stored profile.
 export function splitProfile(stored) {
-  const { licenseCertificate = null, ...profile } = stored ?? {};
-  return { profile, licenseCertificate };
+  const {
+    licenseCertificate = null,
+    certificateFiles = [],
+    ...profile
+  } = stored ?? {};
+  return { profile, licenseCertificate, certificateFiles };
 }
 
 // Shapes a stored application row for the API.

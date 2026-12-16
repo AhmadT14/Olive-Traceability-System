@@ -17,7 +17,10 @@ import {
   submitApplicationSchema,
 } from "../validation/signup.schemas.js";
 import { confirmRoleChange, prepareRoleChange } from "./admin.service.js";
-import { requireStoredPdf } from "./licenseCertificate.js";
+import {
+  requireStoredCertificateFiles,
+  requireStoredPdf,
+} from "./licenseCertificate.js";
 import { buildRoleProfile } from "./roleProfile.js";
 import { splitProfile, toApplicationView } from "./applicationView.js";
 
@@ -67,7 +70,7 @@ function withErrors(message, work) {
 
 // Saves a wallet's application for a role it does not hold yet.
 export async function submitApplication(user, body) {
-  const { role, profile, licenseCertificate } = parseBody(
+  const { role, profile, licenseCertificate, certificateFiles } = parseBody(
     submitApplicationSchema,
     body,
   );
@@ -79,11 +82,18 @@ export async function submitApplication(user, body) {
       throw conflict("ALREADY_HAS_ROLE", "wallet already has this role");
     }
     await requireStoredPdf(licenseCertificate, { uploadedBy: wallet });
+    await requireStoredCertificateFiles(certificateFiles, {
+      uploadedBy: wallet,
+    });
     try {
       const [row] = await applicationRepository.insert({
         walletAddress: wallet,
         role,
-        profile: { ...updates, licenseCertificate },
+        profile: {
+          ...updates,
+          licenseCertificate,
+          certificateFiles: certificateFiles ?? [],
+        },
       });
       return { application: toApplicationView(row) };
     } catch (err) {
@@ -123,7 +133,9 @@ export async function approveApplication(user, rawId, body) {
   return withErrors("application approval failed", async () => {
     await requireAdmin(user);
     const application = await findPendingApplication(id);
-    const { profile, licenseCertificate } = splitProfile(application.profile);
+    const { profile, licenseCertificate, certificateFiles } = splitProfile(
+      application.profile,
+    );
     await confirmRoleChange(user, {
       address: application.walletAddress,
       role: application.role,
@@ -132,6 +144,7 @@ export async function approveApplication(user, rawId, body) {
       profile: {
         ...profile,
         ...(licenseCertificate && { licenseCertificate }),
+        ...(certificateFiles.length > 0 && { certificateFiles }),
       },
     });
     return resolveApplication(id, {

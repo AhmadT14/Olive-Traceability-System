@@ -87,6 +87,7 @@ export function listDirectory({ query } = {}, exec = db) {
       location: participantProfiles.location,
       availability: participantProfiles.availability,
       licenseCertificate: participantProfiles.licenseCertificate,
+      certificateFiles: participantProfiles.certificateFiles,
     })
     .from(participants)
     .leftJoin(

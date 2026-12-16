@@ -32,7 +32,10 @@ import {
   parseReceiptTypeQuery,
   parseTextQuery,
 } from "../validation/parse.js";
-import { requireStoredPdf } from "./licenseCertificate.js";
+import {
+  requireStoredCertificateFiles,
+  requireStoredPdf,
+} from "./licenseCertificate.js";
 import { readRoles } from "./participant.service.js";
 
 // The database keeps wallets in lower case.
@@ -53,6 +56,7 @@ function toProfileView(user, roles, row) {
       availability: row.availability ?? null,
       details: row.details ?? {},
       licenseCertificate: row.licenseCertificate ?? null,
+      certificateFiles: row.certificateFiles ?? [],
     },
   };
 }
@@ -98,6 +102,9 @@ export async function updateMyProfile(user, body) {
         uploadedBy: walletOf(user),
       });
     }
+    await requireStoredCertificateFiles(fields.certificateFiles, {
+      uploadedBy: walletOf(user),
+    });
 
     if (details !== undefined) {
       // Role-specific details are checked against every role the participant

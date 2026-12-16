@@ -91,7 +91,20 @@ const delayRule = (value, ctx) => {
       });
     }
   }
-  if (!(value.delay_minutes > 0)) return;
+  if (!(value.delay_minutes > 0)) {
+    const described = ["delay_reason", "delay_location", "delay_place"].some(
+      (field) => value[field] !== undefined,
+    );
+    if (described) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["delay_minutes"],
+        message:
+          "required above 0 when a delay_reason, delay_location or delay_place is set",
+      });
+    }
+    return;
+  }
   if (value.delay_reason === undefined) {
     ctx.addIssue({
       code: "custom",

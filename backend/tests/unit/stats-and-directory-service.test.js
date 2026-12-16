@@ -121,6 +121,7 @@ test("listParticipants pages the directory before reading roles", async () => {
       location: "Nablus",
       availability: "available",
       licenseCertificate: null,
+      certificateFiles: [],
       roles: ["MILL"],
     },
   ]);

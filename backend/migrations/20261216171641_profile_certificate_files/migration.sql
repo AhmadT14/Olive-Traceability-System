@@ -1,0 +1,2 @@
+ALTER TABLE "participant_profiles" ADD COLUMN "certificate_files" jsonb DEFAULT '[]' NOT NULL;--> statement-breakpoint
+ALTER TABLE "participant_profiles" ADD CONSTRAINT "participant_profiles_certificate_files_check" CHECK (jsonb_typeof("certificate_files") = 'array' and jsonb_array_length("certificate_files") <= 10 and not jsonb_path_exists("certificate_files", '$[*] ? (@.type() != "object" || !(@.sha256 like_regex "^[0-9a-f]{64}$") || @.name.type() != "string")'));

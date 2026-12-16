@@ -230,6 +230,7 @@ test("the new response schemas accept what the services return", () => {
         availability: "available",
         details: { facilityName: "Mill" },
         licenseCertificate: { name: "licence.pdf", sha256: "a".repeat(64) },
+        certificateFiles: [{ name: "iso.pdf", sha256: "b".repeat(64) }],
       },
     }).success,
   );
@@ -256,6 +257,7 @@ test("the new response schemas accept what the services return", () => {
           location: null,
           availability: null,
           licenseCertificate: null,
+          certificateFiles: [],
           roles: [],
         },
       ],
