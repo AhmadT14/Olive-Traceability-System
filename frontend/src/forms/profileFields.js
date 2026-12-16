@@ -6,7 +6,9 @@ import { fieldsSchema, schemaErrors } from "./schema";
 // Profile fields and their checks, shared by Settings, the signup form and
 // the admin's register form. Every field is required and must not be blank
 // (API.md "Profile details keys"): the five shared ones and every `details`
-// key of the role, the name keys included. Capacities are numbers above 0.
+// key of the role. Capacities are numbers above 0. `name` is the farm,
+// company, facility or business name for every role; `details` has no name
+// keys.
 
 // The label is read when shown (i18n/locales `profileFields.<name>`), so it
 // follows the language. Every profile field is required.
@@ -55,35 +57,20 @@ const CERTIFICATIONS = Object.defineProperty(
 
 // Role details with the camelCase keys from API.md.
 const DETAILS = {
-  FARMER: [text("farmName", 255), CERTIFICATIONS],
-  TRANSPORTER: [
-    text("companyName", 255),
-    area("vehicleDetails"),
-    area("licenseDetails"),
-  ],
-  MILL: [
-    text("facilityName", 255),
-    amount("processingCapacity"),
-    CERTIFICATIONS,
-  ],
+  FARMER: [CERTIFICATIONS],
+  TRANSPORTER: [area("vehicleDetails"), area("licenseDetails")],
+  MILL: [amount("processingCapacity"), CERTIFICATIONS],
   STORAGE: [
-    text("facilityName", 255),
     amount("storageCapacity"),
     area("storageConditions"),
     CERTIFICATIONS,
   ],
   EXPORTER: [
-    text("companyName", 255),
     area("exportLicenseDetails"),
     ...category("destinationMarkets", "destinationMarketsOther", "choices"),
   ],
-  IMPORTER: [
-    text("businessName", 255),
-    area("importLicenseDetails"),
-    area("distributionDetails"),
-  ],
+  IMPORTER: [area("importLicenseDetails"), area("distributionDetails")],
   RETAILER: [
-    text("businessName", 255),
     area("retailLicenseDetails"),
     ...category("businessType", "businessTypeOther"),
   ],
@@ -99,7 +86,7 @@ export function detailKeys(roles) {
 }
 
 // The form fields for these roles, each key once (MILL and STORAGE share
-// facilityName and certificationDetails).
+// certificationDetails).
 export function detailFields(roles) {
   const seen = new Set();
   return fieldsOf(roles).filter((f) => !seen.has(f.name) && seen.add(f.name));
