@@ -212,17 +212,17 @@ The farm record's `location` is free text, like a profile's, with its map point 
 
 | Role | Keys |
 | --- | --- |
-| FARMER | `farmName` (up to 255), `certificationDetails` |
-| TRANSPORTER | `companyName` (up to 255), `vehicleDetails`, `licenseDetails` |
-| MILL | `facilityName` (up to 255), `processingCapacity`, `certificationDetails` |
-| STORAGE | `facilityName` (up to 255), `storageCapacity`, `storageConditions`, `certificationDetails` |
-| EXPORTER | `companyName` (up to 255), `exportLicenseDetails`, `destinationMarkets` (a non-empty list of distinct markets, such as `["jordan", "gulf"]`; see [Categories](#categories)), plus `destinationMarketsOther` when the list includes `other` |
-| IMPORTER | `businessName` (up to 255), `importLicenseDetails`, `distributionDetails` |
-| RETAILER | `businessName` (up to 255), `retailLicenseDetails`, `businessType` (a category, see [Categories](#categories)), plus `businessTypeOther` when it is `other` |
+| FARMER | `certificationDetails` |
+| TRANSPORTER | `vehicleDetails`, `licenseDetails` |
+| MILL | `processingCapacity`, `certificationDetails` |
+| STORAGE | `storageCapacity`, `storageConditions`, `certificationDetails` |
+| EXPORTER | `exportLicenseDetails`, `destinationMarkets` (a non-empty list of distinct markets, such as `["jordan", "gulf"]`; see [Categories](#categories)), plus `destinationMarketsOther` when the list includes `other` |
+| IMPORTER | `importLicenseDetails`, `distributionDetails` |
+| RETAILER | `retailLicenseDetails`, `businessType` (a category, see [Categories](#categories)), plus `businessTypeOther` when it is `other` |
 
 With `PATCH /me/profile`, a wallet with several roles may use the keys of all of them. When the admin registers a participant, `profile.details` is checked against the role being registered, then merged into the stored `details` key by key, so registering a second role keeps the keys of the first. A `businessType` or `destinationMarkets` sent without its other text drops the stored other text, as in `PATCH /me/profile`.
 
-The name keys (`farmName`, `facilityName`, `companyName`, `businessName`) are required like the other keys, but no route reads them: only `GET /me/profile` returns `details`. `profile.name` is the participant's business or facility name, and it is what every other route shows.
+There are no name keys in `details`. `profile.name` is the participant's farm, company, facility or business name, for every role, and it is what every route shows. The old keys `farmName`, `companyName`, `facilityName` and `businessName` were removed on 2026-12-16: a request that still sends them is not refused, the keys are dropped, and stored profiles no longer have them.
 
 ### Job reservation
 

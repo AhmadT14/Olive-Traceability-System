@@ -25,41 +25,34 @@ const text = filled(5000);
 
 export const profileDetailsSchemas = {
   FARMER: z.object({
-    farmName: filled(255),
     certificationDetails: text,
   }),
   TRANSPORTER: z.object({
-    companyName: filled(255),
     vehicleDetails: text,
     licenseDetails: text,
   }),
   MILL: z.object({
-    facilityName: filled(255),
     processingCapacity: quantitySchema,
     certificationDetails: text,
   }),
   STORAGE: z.object({
-    facilityName: filled(255),
     storageCapacity: quantitySchema,
     storageConditions: text,
     certificationDetails: text,
   }),
   EXPORTER: z
     .object({
-      companyName: filled(255),
       exportLicenseDetails: text,
       destinationMarkets: destinationMarketsSchema,
       ...otherFields("destinationMarkets"),
     })
     .superRefine(otherRule("destinationMarkets")),
   IMPORTER: z.object({
-    businessName: filled(255),
     importLicenseDetails: text,
     distributionDetails: text,
   }),
   RETAILER: z
     .object({
-      businessName: filled(255),
       retailLicenseDetails: text,
       businessType: categorySchema("businessType"),
       ...otherFields("businessType"),

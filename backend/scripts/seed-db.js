@@ -31,7 +31,6 @@ const DEMO_PARTICIPANTS = [
     contactPhone: "+970 59 000 0001",
     email: "farmer@example.test",
     details: {
-      farmName: "Nablus Hills Farm",
       certificationDetails: "Organic certified",
     },
   },
@@ -44,7 +43,6 @@ const DEMO_PARTICIPANTS = [
     contactPhone: "+970 59 000 0002",
     email: "mill@example.test",
     details: {
-      facilityName: "Al-Salam Olive Mill",
       processingCapacity: 5000,
       certificationDetails: "ISO 22000",
     },
@@ -58,7 +56,6 @@ const DEMO_PARTICIPANTS = [
     contactPhone: "+970 59 000 0003",
     email: "transporter@example.test",
     details: {
-      companyName: "Al-Amal Transport",
       vehicleDetails: "Refrigerated truck, 8 t",
       licenseDetails: "Licensed carrier",
     },
@@ -72,7 +69,6 @@ const DEMO_PARTICIPANTS = [
     contactPhone: "+970 59 000 0004",
     email: "storage@example.test",
     details: {
-      facilityName: "Hebron Oil Storage",
       storageCapacity: 20000,
       storageConditions: "Temperature controlled, stainless steel tanks",
       certificationDetails: "Food safety audited",
@@ -87,7 +83,6 @@ const DEMO_PARTICIPANTS = [
     contactPhone: "+970 59 000 0005",
     email: "exporter@example.test",
     details: {
-      companyName: "Palestine Olive Exports",
       exportLicenseDetails: "Export licence on file",
       destinationMarkets: ["jordan", "gulf", "europe"],
     },
@@ -101,7 +96,6 @@ const DEMO_PARTICIPANTS = [
     contactPhone: "+962 7 0000 0006",
     email: "importer@example.test",
     details: {
-      businessName: "Levant Gourmet Imports",
       importLicenseDetails: "Import licence on file",
       distributionDetails: "Regional distribution",
     },
@@ -115,7 +109,6 @@ const DEMO_PARTICIPANTS = [
     contactPhone: "+962 7 0000 0007",
     email: "retailer@example.test",
     details: {
-      businessName: "Green Table Market",
       retailLicenseDetails: "Retail licence on file",
       businessType: "grocery",
     },

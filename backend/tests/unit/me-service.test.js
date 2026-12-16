@@ -48,7 +48,10 @@ let writes;
 let chainReads;
 beforeEach(() => {
   roles = ["FARMER"];
-  profile = { name: "Olive Farm", details: { farmName: "Olive Farm" } };
+  profile = {
+    name: "Olive Farm",
+    details: { certificationDetails: "organic" },
+  };
   writes = [];
   chainReads = [];
   reader.hasRole = async (role) => roles.includes(role);
@@ -90,10 +93,12 @@ test("updateMyProfile keeps the details of every role the wallet holds", async (
     details: {
       ...PROFILE_DETAILS.FARMER,
       ...PROFILE_DETAILS.TRANSPORTER,
-      farmName: "Old name",
+      certificationDetails: "Old text",
     },
   };
-  await updateMyProfile(user, { details: { farmName: "New name" } });
+  await updateMyProfile(user, {
+    details: { certificationDetails: "New text" },
+  });
   assert.deepEqual(writes, [
     [
       ME.toLowerCase(),
@@ -101,7 +106,7 @@ test("updateMyProfile keeps the details of every role the wallet holds", async (
         details: {
           ...PROFILE_DETAILS.FARMER,
           ...PROFILE_DETAILS.TRANSPORTER,
-          farmName: "New name",
+          certificationDetails: "New text",
         },
       },
     ],
@@ -113,10 +118,30 @@ test("updateMyProfile drops detail keys that belong to no held role", async () =
     name: "Olive Farm",
     details: { ...PROFILE_DETAILS.FARMER, storageCapacity: 50 },
   };
-  await updateMyProfile(user, { details: { farmName: "Grove" } });
+  await updateMyProfile(user, { details: { certificationDetails: "Organic" } });
   assert.deepEqual(writes[0][1].details, {
     ...PROFILE_DETAILS.FARMER,
-    farmName: "Grove",
+    certificationDetails: "Organic",
+  });
+});
+
+test("updateMyProfile drops the removed role name keys without an error", async () => {
+  roles = ["FARMER", "RETAILER"];
+  profile = {
+    name: "Olive Farm",
+    details: { ...PROFILE_DETAILS.FARMER, ...PROFILE_DETAILS.RETAILER },
+  };
+  await updateMyProfile(user, {
+    details: {
+      farmName: "Grove",
+      companyName: "Co",
+      facilityName: "Plant",
+      businessName: "Shop",
+    },
+  });
+  assert.deepEqual(writes[0][1].details, {
+    ...PROFILE_DETAILS.FARMER,
+    ...PROFILE_DETAILS.RETAILER,
   });
 });
 
@@ -137,10 +162,10 @@ test("updateMyProfile drops the other text when the category is changed", async 
   });
 
   writes = [];
-  await updateMyProfile(user, { details: { businessName: "New shop" } });
+  await updateMyProfile(user, { details: { retailLicenseDetails: "Renewed" } });
   assert.deepEqual(writes[0][1].details, {
     ...PROFILE_DETAILS.RETAILER,
-    businessName: "New shop",
+    retailLicenseDetails: "Renewed",
     businessType: "other",
     businessTypeOther: "Farm shop",
   });
@@ -226,13 +251,19 @@ test("updateMyProfile leaves details alone when they are not sent", async () => 
 
 test("updateMyProfile refuses bad input", async () => {
   await assert.rejects(updateMyProfile(user, {}), { status: 422 });
-  await assert.rejects(updateMyProfile(user, { details: { farmName: 42 } }), {
-    status: 422,
-  });
+  await assert.rejects(
+    updateMyProfile(user, { details: { certificationDetails: 42 } }),
+    {
+      status: 422,
+    },
+  );
   roles = [];
-  await assert.rejects(updateMyProfile(user, { details: { farmName: "x" } }), {
-    status: 403,
-  });
+  await assert.rejects(
+    updateMyProfile(user, { details: { certificationDetails: "x" } }),
+    {
+      status: 403,
+    },
+  );
   assert.deepEqual(writes, []);
 });
 

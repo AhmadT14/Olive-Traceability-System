@@ -674,7 +674,6 @@ const APPLICATIONS = [
       email: "applicant-mill@example.test",
       address: "Industrial zone, Tubas",
       details: {
-        facilityName: "Zeitoun Valley Press",
         processingCapacity: 3000,
         certificationDetails: "Certification pending",
       },
@@ -690,7 +689,6 @@ const APPLICATIONS = [
       email: "applicant-storage@example.test",
       address: "Route 90, Jericho",
       details: {
-        facilityName: "Unverified Storage Co",
         storageCapacity: 8000,
         storageConditions: "Ambient warehouse",
         certificationDetails: "None provided",
@@ -711,7 +709,6 @@ const ARABIC_FARM = {
     email: "farm-ar@example.test",
     address: "شارع المدارس، بيت جالا",
     details: {
-      farmName: "مزرعة بيت جالا للزيتون",
       certificationDetails: "شهادة زراعة عضوية من وزارة الزراعة",
     },
   },
@@ -729,7 +726,6 @@ const EXTRA_TRANSPORTERS = [
       email: "transporter-2@example.test",
       address: "Amman Street, Jericho",
       details: {
-        companyName: "Jordan Valley Haulage",
         vehicleDetails: "Covered truck, 5 t",
         licenseDetails: "Licensed carrier",
       },
@@ -746,7 +742,6 @@ const EXTRA_TRANSPORTERS = [
       email: "transporter-3@example.test",
       address: "Nablus Road, Tulkarm",
       details: {
-        companyName: "Northern Hills Freight",
         vehicleDetails: "Refrigerated van, 3 t",
         licenseDetails: "Licensed carrier",
       },
@@ -765,7 +760,6 @@ APPLICATIONS.push(
       email: "storage-ar@example.test",
       address: "المنطقة الصناعية، أريحا",
       details: {
-        facilityName: "مخازن الأغوار للزيت",
         storageCapacity: 12000,
         storageConditions: "مستودع مبرد بعيد عن الضوء",
         certificationDetails: "بانتظار شهادة الجودة",
@@ -782,7 +776,6 @@ APPLICATIONS.push(
       email: "transport-ar@example.test",
       address: "الشارع الرئيسي، طوباس",
       details: {
-        companyName: "نقليات الشمال",
         vehicleDetails: "شاحنتان بدون تبريد",
         licenseDetails: "رخصة نقل رقم 4471، انتهت 2026-06-30",
       },
