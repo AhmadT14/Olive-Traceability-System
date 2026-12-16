@@ -463,7 +463,7 @@ const en = {
     wouldFail:
       "The blockchain would refuse this step, because the batch changed. Reload the page and try again.",
     reservationExpired:
-      "The reservation ran out after 48 hours. If the job is still on the board, reserve it again.",
+      "The reservation ran out after 48 hours, so you cannot pick this batch up with it, and you cannot reserve it again at this stage.",
     server: "The server had a problem. Try again in a moment.",
     unexpected: "Something went wrong. Try again.",
     fileTooBig: "The file is larger than 5 MB.",
@@ -1628,7 +1628,6 @@ const en = {
       release: "Release",
       until: "Pick up before {{time}}",
       expired: "Reservation ran out",
-      reserveAgain: "Reserve again on the job board",
       backToMyJobs: "Back to my jobs",
       waitingReceiver: "The receiver confirms next",
       columns: {

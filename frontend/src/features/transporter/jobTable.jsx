@@ -57,13 +57,9 @@ function action(j) {
       {text}
     </Button>
   );
-  // Until the backend puts it back on the board (within a minute).
-  if (ranOut(j))
-    return button(
-      "/transporter/jobs",
-      t("transporter.myJobs.reserveAgain"),
-      "secondary",
-    );
+  // A reservation that ran out cannot be reserved again by the same
+  // transporter at this stage (the contract blocks it), so no action.
+  if (ranOut(j)) return null;
   if (j.status === "available") {
     return button(reservePath(j.batchId), t("transporter.myJobs.reserve"));
   }
