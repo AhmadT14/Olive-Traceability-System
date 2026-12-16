@@ -49,23 +49,6 @@ Who owns what:
 
 ## Smart contract and chain
 
-### Medium: review BUSINESS_DETAILS.md (both owners)
-
-- **Now:** [BUSINESS_DETAILS.md](BUSINESS_DETAILS.md) lists every profile
-  field (shared and per role) with its label and what to write in it, in
-  English and Arabic, written by the frontend. Updated 2026-12-16: the
-  name keys are gone from it, like from the backend. The database
-  owner's review was sent on 2026-12-14 (noted in the history of
-  `backend/BACKEND_PLAN.md`) but has not reached the frontend yet; there is
-  nothing from the chain owner.
-- **Ask:** both owners read it, the database and API owner and the chain owner
-  (signup and participant registration fill these fields), and send their
-  corrections where a description differs from what the backend expects, or
-  say that it is right as it is.
-- **Frontend:** once agreed, shows each description as the hint under its
-  field in Settings, signup and the admin's register.
-- **Needed by:** the demo (clear forms for new participants).
-
 ### Low: the admin line in the root README
 
 - **Now:** the role table in `README.md` says the admin "Registers
@@ -174,6 +157,8 @@ Merged from main on 2026-12-08 (frontend follow-ups done the same day):
 
 Smart contract and chain:
 
+- review of [BUSINESS_DETAILS.md](BUSINESS_DETAILS.md) by both owners:
+  closed by the user on 2026-12-16
 - Anvil's clock is set to the real time when the stack starts (2026-11-30)
 - the API port is bound to `127.0.0.1` in Docker, so only nginx reaches it
   while `TRUST_PROXY=1`
