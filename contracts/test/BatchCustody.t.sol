@@ -246,7 +246,7 @@ contract BatchCustodyTest is Test {
         (BatchCustody.Status status, BatchCustody.Stage stage, address custodianAddr, address pendingTarget) =
             custody.batches("BATCH-001");
 
-        assertEq(uint8(status), uint8(BatchCustody.Status.Created));
+        assertEq(uint8(status), uint8(BatchCustody.Status.Claimed));
         assertEq(uint8(stage), uint8(BatchCustody.Stage.Farm));
         assertEq(custodianAddr, transporter1);
         assertEq(pendingTarget, address(0));
@@ -477,7 +477,7 @@ contract BatchCustodyTest is Test {
         _claim("BATCH-001", transporter2, h);
 
         (BatchCustody.Status status,, address custodianAddr,) = custody.batches("BATCH-001");
-        assertEq(uint8(status), uint8(BatchCustody.Status.Created));
+        assertEq(uint8(status), uint8(BatchCustody.Status.Claimed));
         assertEq(custodianAddr, transporter2);
     }
 
@@ -514,7 +514,7 @@ contract BatchCustodyTest is Test {
         custody.claimBatch("BATCH-001", keccak256("data"));
 
         (BatchCustody.Status status,, address custodianAddr,) = custody.batches("BATCH-001");
-        assertEq(uint8(status), uint8(BatchCustody.Status.Created));
+        assertEq(uint8(status), uint8(BatchCustody.Status.Claimed));
         assertEq(custodianAddr, transporter1);
         assertEq(custody.reservedUntil("BATCH-001"), 0);
     }
@@ -817,7 +817,7 @@ contract BatchCustodyTest is Test {
         (BatchCustody.Status status, BatchCustody.Stage stage, address custodianAddr, address pendingTarget) =
             custody.batches("BATCH-001");
 
-        assertEq(uint8(status), uint8(BatchCustody.Status.Created));
+        assertEq(uint8(status), uint8(BatchCustody.Status.Claimed));
         assertEq(uint8(stage), uint8(BatchCustody.Stage.Mill));
         assertEq(custodianAddr, mill);
         assertEq(pendingTarget, address(0));
@@ -926,7 +926,7 @@ contract BatchCustodyTest is Test {
         custody.postForPickup("BATCH-001", otherStorage, h);
 
         (BatchCustody.Status status,, address custodian,) = custody.batches("BATCH-001");
-        assertEq(uint8(status), uint8(BatchCustody.Status.Created));
+        assertEq(uint8(status), uint8(BatchCustody.Status.Claimed));
         assertEq(custodian, transporter1);
         assertEq(custody.destinations("BATCH-001"), storageFacility);
     }
@@ -1048,7 +1048,7 @@ contract BatchCustodyTest is Test {
         (BatchCustody.Status status, BatchCustody.Stage stage, address custodianAddr, address pendingTarget) =
             custody.batches("BATCH-001");
 
-        assertEq(uint8(status), uint8(BatchCustody.Status.Created));
+        assertEq(uint8(status), uint8(BatchCustody.Status.Claimed));
         assertEq(uint8(stage), uint8(BatchCustody.Stage.Retailer));
         assertEq(custodianAddr, retailer);
         assertEq(pendingTarget, address(0));
