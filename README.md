@@ -62,7 +62,7 @@ A matching hash shows that a record did not change after it was submitted. It ca
 | Exporter    | Receives the batch and sends it to the importer                                                             |
 | Importer    | Receives the batch and sends it to the retailer                                                             |
 | Retailer    | Checks the history, then receives the batch (the last stage)                                                |
-| Admin       | Registers participants, reviews role applications and revokes roles                                         |
+| Admin       | Registers participants, reviews applications, revokes roles; the owner also adds and removes admins         |
 | Consumer    | Scans the QR code or enters the batch code to see the history, without signing in                           |
 
 ## The journey of a batch
@@ -142,7 +142,7 @@ flowchart LR
 - [x] Chain, database, Redis and reconciler health checks, and a metrics endpoint with request metrics
 - [x] Dashboards for each role, the public trace page in English and Arabic, and printable QR labels
 - [x] Rate limits, and a CAPTCHA on public batch lookups that signed-in participants skip
-- [x] Local demo with Docker, unit tests and an end-to-end test
+- [x] Local demo with Docker, unit tests and integration tests
 
 ## Limitations
 
@@ -441,7 +441,6 @@ npm test                  # unit tests, no services needed
 npm run test:integration  # the real app on a real _test database, chain stubbed
 npm run lint
 npm run format:check
-npm run test:e2e          # end-to-end, needs the Docker stack running
 npm run docs:openapi      # rebuild openapi.json after a route or schema change
 ```
 
@@ -452,7 +451,7 @@ Every new route needs an entry in `backend/src/api/openapi/routes.js`, then
 `npm run docs:openapi`. Otherwise `tests/unit/openapi.test.js` fails: it checks
 that every Express route is documented and that `openapi.json` is up to date.
 
-The Vitest tests live in `backend/tests/`: `unit/`, `integration/` and `e2e/`,
+The Vitest tests live in `backend/tests/`: `unit/` and `integration/`,
 one Vitest project each (see `backend/vitest.config.js`). The database-side unit
 tests are still in `backend/test/` and run with `node --test`; `npm test` runs
 both.
@@ -471,19 +470,7 @@ forge test
 ```
 
 CI runs the contract tests and formatting, and the backend tests, lint and
-formatting, on pull requests and on pushes to `main`. It does not run the
-end-to-end test.
-
-`npm run test:e2e` signs real transactions with Anvil's dev wallets and takes one
-batch through all six stages, checking after each step what every role sees,
-then confirms every event verifies against the chain. It also exercises login,
-job reservations, file storage, transport delays, a tampered save, `/tx`,
-and signing up for a role. It finishes in under a minute and creates its own
-batch on every run so it can be repeated.
-Run it after `docker compose up --build` has settled. It reads `API_URL`
-(default `http://localhost:3000`) and `RPC_URL` (default
-`http://127.0.0.1:8545`) if you need to point it elsewhere. Run it only against
-the demo stack, never a real network.
+formatting, on pull requests and on pushes to `main`.
 
 ### Changing the database schema
 

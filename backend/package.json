@@ -13,7 +13,6 @@
     "db:seed": "node scripts/seed-db.js",
     "seed:demo": "node scripts/seed-demo.js",
     "db:rebuild": "node scripts/rebuild-from-chain.js",
-    "test:e2e": "vitest run --project e2e",
     "db:generate": "drizzle-kit generate",
     "knip": "knip",
     "lint": "eslint .",

@@ -664,9 +664,9 @@ const en = {
       supervisor: "Supervisor: Dr. Anas Melhem",
       team: "Team",
       people: [
-        "Ahmad Tayeh: smart contracts",
-        "Basil Droubi: database and backend",
-        "Bayan Safarini: frontend",
+        "Ahmad Tayeh: Smart Contracts and Backend",
+        "Basil Droubi: Database and Backend",
+        "Bayan Safarini: Frontend",
       ],
     },
   },
