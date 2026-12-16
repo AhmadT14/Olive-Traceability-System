@@ -60,7 +60,7 @@ test("countBatchesPerStage counts saved batches by chain stage", async () => {
   batchRepo.listIds = async () => ids.map((batchId) => ({ batchId }));
   ids.forEach((id, i) => {
     if (i === 0) return;
-    chain[id] = { status: "Created", stage: i < 20 ? "Mill" : "Retailer" };
+    chain[id] = { status: "Claimed", stage: i < 20 ? "Mill" : "Retailer" };
   });
   const { stages } = await countBatchesPerStage({ address: ADMIN });
   assert.deepEqual(stages, [
@@ -147,7 +147,7 @@ test("listDestinationsForRole leaves out unavailable mills", async () => {
 
 test("listBatchDestinations offers the next stage to the custodian only", async () => {
   chain["NAB-2026-7K3Q"] = {
-    status: "Created",
+    status: "Claimed",
     stage: "Mill",
     custodian: MILL_A,
   };
@@ -185,7 +185,7 @@ test("listBatchDestinations offers the next stage to the custodian only", async 
     },
   );
   chain["TUL-2026-9HRD"] = {
-    status: "Created",
+    status: "Claimed",
     stage: "Retailer",
     custodian: MILL_A,
   };

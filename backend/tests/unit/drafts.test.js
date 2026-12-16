@@ -126,7 +126,7 @@ describe("prepare routes save a draft", () => {
 
   test("a listing prepare saves the draft under its save type", async () => {
     reader.getBatch = async () => ({
-      status: "Created",
+      status: "Claimed",
       stage: "Mill",
       custodian: MILL,
     });

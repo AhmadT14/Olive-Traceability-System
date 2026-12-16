@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { randomInt } from "node:crypto";
-import { HDNodeWallet, JsonRpcProvider, Wallet } from "ethers";
+import { HDNodeWallet, JsonRpcProvider, parseEther, Wallet } from "ethers";
 
 export const API_URL = process.env.API_URL ?? "http://localhost:3000";
 const RPC_URL = process.env.RPC_URL ?? "http://127.0.0.1:8545";
@@ -92,6 +92,64 @@ export async function as(role) {
     sessions[role] = await signIn(new Wallet(privateKey(role), provider), role);
   }
   return sessions[role];
+}
+
+export async function addWallet(name) {
+  const wallet = Wallet.createRandom(provider);
+  const admin = (await as("ADMIN")).wallet;
+  const nonce = await provider.getTransactionCount(admin.address, "latest");
+  const funding = await admin.sendTransaction({
+    to: wallet.address,
+    value: parseEther("1"),
+    nonce,
+  });
+  await funding.wait();
+  sessions[name] = await signIn(wallet, name);
+  return wallet;
+}
+
+export async function addTransporter(name) {
+  const wallet = await addWallet(name);
+
+  const change = {
+    address: wallet.address,
+    role: "TRANSPORTER",
+    action: "register",
+  };
+  const { txHash } = await sendPrepared(
+    `register ${name}`,
+    "ADMIN",
+    "/admin/participants/prepare-role-change",
+    change,
+  );
+  const confirmed = await call(
+    "ADMIN",
+    "POST",
+    "/admin/participants/confirm-role-change",
+    {
+      ...change,
+      txHash,
+      profile: {
+        name: `E2E Transporter ${wallet.address.slice(2, 8)}`,
+        contactPhone: "+970 59 000 0098",
+        email: "e2e-transporter@example.test",
+        address: "Main street 1",
+        location: "Nablus",
+        details: {
+          companyName: "E2E Transporter",
+          vehicleDetails: "Truck, 5 t",
+          licenseDetails: "Licensed carrier",
+        },
+      },
+    },
+  );
+  if (confirmed.status >= 300) {
+    throw new Error(
+      `register ${name}: ${confirmed.status} ${JSON.stringify(confirmed.body)}`,
+    );
+  }
+  sessions[name] = await signIn(wallet, name);
+  return wallet.address;
 }
 
 export const call = async (role, method, path, body) =>
@@ -204,9 +262,8 @@ export const ids = (response, key) =>
   (response.body[key] ?? []).map((b) => b.batchId);
 export const openJobs = async () =>
   (await call("TRANSPORTER", "GET", "/transporter-jobs")).body.jobs ?? [];
-export const ownJobs = async () =>
-  (await call("TRANSPORTER", "GET", "/transporter-jobs?mine=true")).body.jobs ??
-  [];
+export const ownJobs = async (role = "TRANSPORTER") =>
+  (await call(role, "GET", "/transporter-jobs?mine=true")).body.jobs ?? [];
 export const openJobId = async (batchId) =>
   (await openJobs()).find(
     (j) => j.batchId === batchId && j.status === "available",

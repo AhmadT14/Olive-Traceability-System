@@ -119,6 +119,7 @@ beforeEach(() => {
     address.toLowerCase() === TRANSPORTER.toLowerCase();
   reader.getBatch = async () => listed;
   reader.getReservationTtl = async () => 172_800n;
+  reader.isReservationBlocked = async () => false;
   reader.getChainTimeMs = async () => CHAIN_NOW_MS;
   reader.decodeCustodyTx = async () =>
     mined(event("BatchReserved", { transporter: TRANSPORTER }));
@@ -158,14 +159,14 @@ beforeEach(() => {
 test("the chain enums know the reserved status", () => {
   assert.deepEqual(Status, [
     "None",
-    "Created",
+    "Claimed",
     "Listed",
     "PendingHandover",
     "Reserved",
   ]);
   assert.equal(isListedForPickup(listed), true);
   assert.equal(isListedForPickup(reservedByCaller), true);
-  assert.equal(isListedForPickup({ status: "Created" }), false);
+  assert.equal(isListedForPickup({ status: "Claimed" }), false);
 });
 
 test("the checks follow the contract's reservation rules", () => {
@@ -185,6 +186,11 @@ test("the checks follow the contract's reservation rules", () => {
     checkCanReserveBatch({ batch: reservedByCaller, role: "TRANSPORTER" })
       .reason,
     "batch not listed for pickup",
+  );
+  assert.equal(
+    checkCanReserveBatch({ batch: listed, role: "TRANSPORTER", blocked: true })
+      .code,
+    "RESERVATION_BLOCKED",
   );
 
   assert.equal(
@@ -288,6 +294,17 @@ describe("prepareReserve", () => {
     await assert.rejects(prepareReserve(user, "7"), {
       status: 409,
       message: "batch is no longer listed by this job's source",
+    });
+    assert.deepEqual(encoded, []);
+  });
+
+  test("409 for a transporter who gave up this batch before", async () => {
+    reader.isReservationBlocked = async (batchId, address) =>
+      batchId === "NAB-2026-7K3Q" && address === TRANSPORTER;
+    await assert.rejects(prepareReserve(user, "7"), {
+      status: 409,
+      code: "RESERVATION_BLOCKED",
+      message: "transporter already gave up this batch",
     });
     assert.deepEqual(encoded, []);
   });

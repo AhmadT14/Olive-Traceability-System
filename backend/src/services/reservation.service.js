@@ -12,6 +12,7 @@ import {
   getChainTimeMs,
   getReservationTtl,
   hasRole,
+  isReservationBlocked,
 } from "../chain/reader.js";
 import { expectedReservationDeadline } from "../chain/reservations.js";
 import { config } from "../config.js";
@@ -148,8 +149,11 @@ export async function prepareReserve(user, rawId) {
     await requireAvailable(user);
     const job = await findReservableJob(jobId);
 
-    const batch = await getBatch(job.batchId);
-    const check = checkCanReserveBatch({ batch, role: "TRANSPORTER" });
+    const [batch, blocked] = await Promise.all([
+      getBatch(job.batchId),
+      isReservationBlocked(job.batchId, user.address),
+    ]);
+    const check = checkCanReserveBatch({ batch, role: "TRANSPORTER", blocked });
     if (!check.allowed) throw conflict(check.code, check.reason);
     if (!sameAddress(batch.custodian, job.sourceParty)) {
       throw conflict(
@@ -271,7 +275,7 @@ export async function confirmReserve(user, rawId, body) {
     if (updated.length === 0)
       throw conflict("JOB_NOT_AVAILABLE", "job is not available");
 
-    return getJobView(jobId);
+    return getJobView(jobId, user.address);
   });
 }
 
@@ -288,7 +292,7 @@ async function findCallerRelease(user, txHash, batchId) {
 }
 
 // Clears a job's reservation unless the same transporter reserved it again.
-async function recordRelease(jobId, batchId, transporter) {
+async function recordRelease(user, jobId, batchId, transporter) {
   const batch = await getBatch(batchId);
   if (
     batch.status === "Reserved" &&
@@ -313,7 +317,7 @@ async function recordRelease(jobId, batchId, transporter) {
       );
     }
   }
-  return getJobView(jobId);
+  return getJobView(jobId, user.address);
 }
 
 // Verifies a mined release for a job and frees the job.
@@ -329,7 +333,7 @@ export async function confirmRelease(user, rawId, body) {
     }
 
     const transporter = await findCallerRelease(user, txHash, job.batchId);
-    return recordRelease(jobId, job.batchId, transporter);
+    return recordRelease(user, jobId, job.batchId, transporter);
   });
 }
 
@@ -341,6 +345,6 @@ export async function confirmReleaseByBatch(user, rawBatchId, body) {
   return withErrors("job release failed", async () => {
     const transporter = await findCallerRelease(user, txHash, batchId);
     const job = await findJobOfBatch(batchId, transporter);
-    return recordRelease(job.id, batchId, transporter);
+    return recordRelease(user, job.id, batchId, transporter);
   });
 }

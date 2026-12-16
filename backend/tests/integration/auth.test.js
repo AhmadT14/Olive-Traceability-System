@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { Wallet } from "ethers";
 import jwt from "jsonwebtoken";
-import { hasAdminRole, hasRole } from "../../src/chain/reader.js";
+import {
+  getRegistryOwner,
+  hasAdminRole,
+  hasRole,
+} from "../../src/chain/reader.js";
 import { config } from "../../src/config.js";
 import { listen, tokenFor, useApp } from "./app.js";
 
@@ -63,6 +67,7 @@ describe("POST /auth/login", () => {
       address: wallet.address,
       roles: ["MILL"],
       isAdmin: true,
+      isOwner: false,
     });
     const claims = jwt.decode(body.token);
     expect(claims.address).toBe(wallet.address);
@@ -121,13 +126,19 @@ describe("POST /auth/login", () => {
 describe("bearer sessions", () => {
   const address = Wallet.createRandom().address;
 
-  it("GET /auth/me reads the roles and admin flag again", async () => {
+  it("GET /auth/me reads the roles, admin and owner flags again", async () => {
     hasAdminRole.mockResolvedValue(true);
+    getRegistryOwner.mockResolvedValue(address.toLowerCase());
     const { status, body } = await request("GET", "/auth/me", {
       token: tokenFor(address, ["FARMER"]),
     });
     expect(status).toBe(200);
-    expect(body).toMatchObject({ address, roles: ["MILL"], isAdmin: true });
+    expect(body).toMatchObject({
+      address,
+      roles: ["MILL"],
+      isAdmin: true,
+      isOwner: true,
+    });
   });
 
   it("rejects a request without a token", async () => {

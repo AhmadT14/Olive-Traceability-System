@@ -1,4 +1,9 @@
-import { getBatch, hasRole, ROLES } from "../chain/reader.js";
+import {
+  getBatch,
+  hasRole,
+  isReservationBlocked,
+  ROLES,
+} from "../chain/reader.js";
 import { AppError, forbidden, internalError } from "../errors.js";
 import * as batchEventRepository from "../db/repositories/batchEvent.repository.js";
 import * as participantRepository from "../db/repositories/participant.repository.js";
@@ -60,7 +65,7 @@ const isStillListed = (job, batch) =>
   batch.status === "Listed" &&
   batch.custodian.toLowerCase() === job.sourceParty.toLowerCase();
 
-async function buildJobViews(jobs, { listedOnly }) {
+async function buildJobViews(jobs, { listedOnly, caller }) {
   if (jobs.length === 0) return [];
 
   const addresses = [
@@ -68,10 +73,11 @@ async function buildJobViews(jobs, { listedOnly }) {
   ];
   const listingTxHashes = jobs.map((job) => job.listingTxHash).filter(Boolean);
 
-  const [directory, chainBatches, outgoingRecords, chainRoles] =
+  const [directory, chainBatches, blocked, outgoingRecords, chainRoles] =
     await Promise.all([
       participantRepository.listWithNamesByWallets(addresses),
       Promise.all(jobs.map((job) => getBatch(job.batchId))),
+      Promise.all(jobs.map((job) => isReservationBlocked(job.batchId, caller))),
       batchEventRepository.findByTxHashes(listingTxHashes),
       Promise.all(
         addresses.map(async (address) => {
@@ -136,6 +142,7 @@ async function buildJobViews(jobs, { listedOnly }) {
         reservedAt: job.reservedAt ?? null,
         reservedUntil:
           job.status === "reserved" ? (batch.reservedUntil ?? null) : null,
+        reservationBlocked: blocked[index],
         createdAt: job.createdAt,
       },
     ];
@@ -159,7 +166,10 @@ export async function listJobs(user, query) {
 
     const found = await findJobs(user.address.toLowerCase(), mine, status);
     const jobs = mine ? pageOf(found, page) : found;
-    const views = await buildJobViews(jobs, { listedOnly: !mine });
+    const views = await buildJobViews(jobs, {
+      listedOnly: !mine,
+      caller: user.address,
+    });
     return mine
       ? { jobs: views, total: found.length }
       : { jobs: pageOf(views, page), total: views.length };
@@ -169,9 +179,9 @@ export async function listJobs(user, query) {
   }
 }
 
-export async function getJobView(id) {
+export async function getJobView(id, caller) {
   const job = await transporterJobRepository.findById(id);
   if (!job) return null;
-  const [view] = await buildJobViews([job], { listedOnly: false });
+  const [view] = await buildJobViews([job], { listedOnly: false, caller });
   return view;
 }

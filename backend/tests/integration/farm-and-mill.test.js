@@ -262,7 +262,7 @@ describe("mill intake", () => {
 
   it("save records the intake and completes the transporter job", async () => {
     chain.setBatch(BATCH, {
-      status: "Created",
+      status: "Claimed",
       stage: "Mill",
       custodian: MILL,
     });
@@ -286,7 +286,7 @@ describe("mill intake", () => {
 
   it("the generic receipt route refuses the mill's receipt", async () => {
     chain.setBatch(BATCH, {
-      status: "Created",
+      status: "Claimed",
       stage: "Mill",
       custodian: MILL,
     });
@@ -333,7 +333,7 @@ describe("saving a record twice", () => {
   async function claimed() {
     expect((await saveFarm(mineCreate())).status).toBe(201);
     chain.setBatch(BATCH, {
-      status: "Created",
+      status: "Claimed",
       stage: "Farm",
       custodian: TRANSPORTER,
     });
@@ -398,7 +398,7 @@ describe("saving a record twice", () => {
       })
       .where(eq(transporterJobs.batchId, BATCH));
     chain.setBatch(BATCH, {
-      status: "Created",
+      status: "Claimed",
       stage: "Storage",
       custodian: STORAGE,
     });
@@ -419,7 +419,7 @@ describe("mill listing", () => {
   beforeEach(async () => {
     await createdAndDelivered();
     chain.setBatch(BATCH, {
-      status: "Created",
+      status: "Claimed",
       stage: "Mill",
       custodian: MILL,
     });

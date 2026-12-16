@@ -60,6 +60,7 @@ export const participantRolesResponseSchema = z.object({
 
 export const sessionSchema = participantRolesResponseSchema.extend({
   isAdmin: z.boolean(),
+  isOwner: z.boolean(),
   expiresAt: z.string(),
 });
 
@@ -243,6 +244,7 @@ export const jobResponseSchema = z.object({
   outgoingDetails: z.union([z.null(), jsonObject]),
   reservedAt: nullableTimestamp,
   reservedUntil: nullableTimestamp,
+  reservationBlocked: z.boolean(),
   createdAt: nullableTimestamp,
 });
 
@@ -413,6 +415,16 @@ export const roleChangePreparedResponseSchema = z.object({
   address: z.string(),
   role: z.string(),
   action: z.enum(["register", "revoke"]),
+  transaction: transactionSchema,
+});
+
+export const adminsResponseSchema = z.object({
+  admins: z.array(z.object({ address: z.string(), isOwner: z.boolean() })),
+});
+
+export const adminChangePreparedResponseSchema = z.object({
+  address: z.string(),
+  action: z.enum(["add", "remove"]),
   transaction: transactionSchema,
 });
 

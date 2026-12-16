@@ -68,7 +68,7 @@ test("from its deadline on, a reservation reads as listed, like the contract see
 });
 
 test("a batch that is not reserved has no deadline", () => {
-  for (const status of ["Created", "Listed", "PendingHandover", "None"]) {
+  for (const status of ["Claimed", "Listed", "PendingHandover", "None"]) {
     assert.deepEqual(
       applyReservationDeadline(
         { ...reserved, status, reservedBy: ZeroAddress },

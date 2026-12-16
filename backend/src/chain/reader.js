@@ -41,6 +41,9 @@ export async function getChainTimeMs() {
 // Reads the contract's reservation time to live.
 export const getReservationTtl = () => batchCustody.RESERVATION_TTL();
 
+export const isReservationBlocked = (batchId, address) =>
+  batchCustody.isReservationBlocked(batchId, address);
+
 // Checks whether an address holds a named role in the registry.
 export function hasRole(roleName, address) {
   return registry.hasRole(ROLES[roleName], address);
@@ -50,6 +53,12 @@ export function hasRole(roleName, address) {
 export function hasAdminRole(address) {
   return registry.hasRole(ZeroHash, address);
 }
+
+export const getRegistryOwner = () => registry.owner();
+
+export const getAdmins = async () => [
+  ...(await registry.getRoleMembers(ZeroHash)),
+];
 
 // Fetches a tx receipt and decodes the logs emitted by one contract.
 async function decodeReceipt(contract, txHash, toEvent) {

@@ -83,7 +83,7 @@ test("frees a reserved job whose batch is listed on chain by its source", async 
 });
 
 test("leaves a job whose reservation still holds or whose batch was claimed", async () => {
-  for (const status of ["Reserved", "Created", "PendingHandover"]) {
+  for (const status of ["Reserved", "Claimed", "PendingHandover"]) {
     batches.B1 = { status, custodian: FARM };
     assert.deepEqual(await sweepReservations(), { freed: 0, error: null });
   }

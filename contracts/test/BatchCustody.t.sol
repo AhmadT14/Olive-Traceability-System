@@ -246,7 +246,7 @@ contract BatchCustodyTest is Test {
         (BatchCustody.Status status, BatchCustody.Stage stage, address custodianAddr, address pendingTarget) =
             custody.batches("BATCH-001");
 
-        assertEq(uint8(status), uint8(BatchCustody.Status.Created));
+        assertEq(uint8(status), uint8(BatchCustody.Status.Claimed));
         assertEq(uint8(stage), uint8(BatchCustody.Stage.Farm));
         assertEq(custodianAddr, transporter1);
         assertEq(pendingTarget, address(0));
@@ -477,7 +477,7 @@ contract BatchCustodyTest is Test {
         _claim("BATCH-001", transporter2, h);
 
         (BatchCustody.Status status,, address custodianAddr,) = custody.batches("BATCH-001");
-        assertEq(uint8(status), uint8(BatchCustody.Status.Created));
+        assertEq(uint8(status), uint8(BatchCustody.Status.Claimed));
         assertEq(custodianAddr, transporter2);
     }
 
@@ -514,7 +514,7 @@ contract BatchCustodyTest is Test {
         custody.claimBatch("BATCH-001", keccak256("data"));
 
         (BatchCustody.Status status,, address custodianAddr,) = custody.batches("BATCH-001");
-        assertEq(uint8(status), uint8(BatchCustody.Status.Created));
+        assertEq(uint8(status), uint8(BatchCustody.Status.Claimed));
         assertEq(custodianAddr, transporter1);
         assertEq(custody.reservedUntil("BATCH-001"), 0);
     }
@@ -582,6 +582,98 @@ contract BatchCustodyTest is Test {
 
         vm.prank(transporter2);
         custody.claimBatch("BATCH-001", keccak256("data"));
+    }
+
+    function _expectReserveBlocked(string memory batchId, address transporter) internal {
+        assertTrue(custody.isReservationBlocked(batchId, transporter));
+        vm.prank(transporter);
+        vm.expectRevert("BatchCustody: transporter already gave up this batch");
+        custody.reserveBatch(batchId);
+    }
+
+    function test_ReserveBatch_RevertsAfterOwnRelease() public {
+        _reserve("BATCH-001", transporter1);
+        assertFalse(custody.isReservationBlocked("BATCH-001", transporter1));
+
+        vm.prank(transporter1);
+        custody.releaseBatch("BATCH-001");
+
+        _expectReserveBlocked("BATCH-001", transporter1);
+        assertFalse(custody.isReservationBlocked("BATCH-001", transporter2));
+    }
+
+    function test_ReserveBatch_RevertsAfterReleaseByCustodian() public {
+        _reserve("BATCH-001", transporter1);
+        vm.prank(farmer);
+        custody.releaseBatch("BATCH-001");
+
+        _expectReserveBlocked("BATCH-001", transporter1);
+        assertFalse(custody.isReservationBlocked("BATCH-001", farmer));
+    }
+
+    function test_ReserveBatch_RevertsForOwnExpiredReservation() public {
+        uint256 deadline = _reserve("BATCH-001", transporter1);
+
+        vm.warp(deadline - 1);
+        assertFalse(custody.isReservationBlocked("BATCH-001", transporter1));
+
+        vm.warp(deadline);
+        _expectReserveBlocked("BATCH-001", transporter1);
+        assertFalse(custody.isReservationBlocked("BATCH-001", transporter2));
+    }
+
+    function test_ReserveBatch_RevertsAfterExpiryReleasedByAnyone() public {
+        uint256 deadline = _reserve("BATCH-001", transporter1);
+        vm.warp(deadline);
+        vm.prank(mill);
+        custody.releaseBatch("BATCH-001");
+
+        _expectReserveBlocked("BATCH-001", transporter1);
+        assertFalse(custody.isReservationBlocked("BATCH-001", mill));
+    }
+
+    function test_ReserveBatch_RevertsAfterExpiredReservationTakenOver() public {
+        uint256 deadline = _reserve("BATCH-001", transporter1);
+        vm.warp(deadline);
+        vm.prank(transporter2);
+        custody.reserveBatch("BATCH-001");
+        vm.prank(transporter2);
+        custody.releaseBatch("BATCH-001");
+
+        _expectReserveBlocked("BATCH-001", transporter1);
+        _expectReserveBlocked("BATCH-001", transporter2);
+    }
+
+    function test_ReserveBatch_BlockedTransporterStaysBlockedAtLaterStage() public {
+        bytes32 h = keccak256("data");
+        _reserve("BATCH-001", transporter1);
+        vm.prank(transporter1);
+        custody.releaseBatch("BATCH-001");
+
+        _claim("BATCH-001", transporter2, h);
+        vm.prank(transporter2);
+        custody.initiateHandover("BATCH-001", mill, h);
+        vm.prank(mill);
+        custody.confirmReceipt("BATCH-001", h);
+        vm.prank(mill);
+        custody.postForPickup("BATCH-001", storageFacility, h);
+
+        _expectReserveBlocked("BATCH-001", transporter1);
+
+        assertFalse(custody.isReservationBlocked("BATCH-001", transporter2));
+        vm.prank(transporter2);
+        custody.reserveBatch("BATCH-001");
+        assertEq(custody.reservedBy("BATCH-001"), transporter2);
+    }
+
+    function test_ReserveBatch_BlockedTransporterCanReserveOtherBatches() public {
+        _reserve("BATCH-001", transporter1);
+        vm.prank(transporter1);
+        custody.releaseBatch("BATCH-001");
+
+        _reserve("BATCH-002", transporter1);
+
+        assertEq(custody.reservedBy("BATCH-002"), transporter1);
     }
 
     function test_ExpiredReservation_StillBlocksListingAndHandover() public {
@@ -725,7 +817,7 @@ contract BatchCustodyTest is Test {
         (BatchCustody.Status status, BatchCustody.Stage stage, address custodianAddr, address pendingTarget) =
             custody.batches("BATCH-001");
 
-        assertEq(uint8(status), uint8(BatchCustody.Status.Created));
+        assertEq(uint8(status), uint8(BatchCustody.Status.Claimed));
         assertEq(uint8(stage), uint8(BatchCustody.Stage.Mill));
         assertEq(custodianAddr, mill);
         assertEq(pendingTarget, address(0));
@@ -834,7 +926,7 @@ contract BatchCustodyTest is Test {
         custody.postForPickup("BATCH-001", otherStorage, h);
 
         (BatchCustody.Status status,, address custodian,) = custody.batches("BATCH-001");
-        assertEq(uint8(status), uint8(BatchCustody.Status.Created));
+        assertEq(uint8(status), uint8(BatchCustody.Status.Claimed));
         assertEq(custodian, transporter1);
         assertEq(custody.destinations("BATCH-001"), storageFacility);
     }
@@ -956,14 +1048,14 @@ contract BatchCustodyTest is Test {
         (BatchCustody.Status status, BatchCustody.Stage stage, address custodianAddr, address pendingTarget) =
             custody.batches("BATCH-001");
 
-        assertEq(uint8(status), uint8(BatchCustody.Status.Created));
+        assertEq(uint8(status), uint8(BatchCustody.Status.Claimed));
         assertEq(uint8(stage), uint8(BatchCustody.Stage.Retailer));
         assertEq(custodianAddr, retailer);
         assertEq(pendingTarget, address(0));
         assertEq(custody.destinations("BATCH-001"), address(0));
     }
 
-    function test_SetRegistry_AdminCanSwapRegistry() public {
+    function test_SetRegistry_OwnerCanSwapRegistry() public {
         vm.prank(admin);
         ParticipantRegistry newRegistry = new ParticipantRegistry(admin);
 
@@ -976,10 +1068,52 @@ contract BatchCustodyTest is Test {
         assertEq(address(custody.participantRegistry()), address(newRegistry));
     }
 
-    function test_SetRegistry_RevertsIfNotAdmin() public {
+    function test_SetRegistry_RevertsIfNotOwner() public {
+        address secondAdmin = address(0xA2);
+        bytes32 adminRole = registry.DEFAULT_ADMIN_ROLE();
+        vm.prank(admin);
+        registry.grantRole(adminRole, secondAdmin);
+        ParticipantRegistry newRegistry = new ParticipantRegistry(secondAdmin);
+
         vm.prank(mill);
-        vm.expectRevert("BatchCustody: caller is not admin");
+        vm.expectRevert("BatchCustody: caller is not the registry owner");
+        custody.setRegistry(address(newRegistry));
+
+        vm.prank(secondAdmin);
+        vm.expectRevert("BatchCustody: caller is not the registry owner");
+        custody.setRegistry(address(newRegistry));
+    }
+
+    function test_SetRegistry_RevertsIfNewRegistryHasAnotherOwner() public {
+        ParticipantRegistry newRegistry = new ParticipantRegistry(mill);
+
+        vm.prank(admin);
+        vm.expectRevert("BatchCustody: new registry has a different owner");
+        custody.setRegistry(address(newRegistry));
+    }
+
+    function test_SetRegistry_RevertsIfNotAContract() public {
+        vm.prank(admin);
+        vm.expectRevert();
         custody.setRegistry(address(0xBEEF));
+    }
+
+    function test_SetRegistry_FollowsAnOwnershipTransfer() public {
+        address newOwner = address(0xA2);
+        vm.prank(admin);
+        registry.transferOwnership(newOwner);
+        vm.prank(newOwner);
+        registry.acceptOwnership();
+
+        ParticipantRegistry oldOwnerRegistry = new ParticipantRegistry(admin);
+        vm.prank(admin);
+        vm.expectRevert("BatchCustody: caller is not the registry owner");
+        custody.setRegistry(address(oldOwnerRegistry));
+
+        ParticipantRegistry newRegistry = new ParticipantRegistry(newOwner);
+        vm.prank(newOwner);
+        custody.setRegistry(address(newRegistry));
+        assertEq(address(custody.participantRegistry()), address(newRegistry));
     }
 
     function test_SetRegistry_RevertsIfZeroAddress() public {

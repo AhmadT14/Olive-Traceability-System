@@ -97,8 +97,11 @@ const exceeds = (earlier, later) => later.amount > earlier.amount;
 const differs = (earlier, later) =>
   Math.abs(later.amount - earlier.amount) > earlier.amount * TOLERANCE;
 
+const exceedsOrDiffers = (earlier, later) =>
+  exceeds(earlier, later) || differs(earlier, later);
+
 const CHECKS = [
-  ["picked_up_vs_listed", "listed", "pickedUp", exceeds],
+  ["picked_up_vs_listed", "listed", "pickedUp", exceedsOrDiffers],
   ["delivered_vs_picked_up", "pickedUp", "delivered", differs],
   ["received_vs_delivered", "delivered", "received", differs],
 ];

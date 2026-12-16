@@ -12,7 +12,7 @@ const ME = Wallet.createRandom().address;
 const OTHER = Wallet.createRandom().address;
 
 const batch = (overrides = {}) => ({
-  status: "Created",
+  status: "Claimed",
   stage: "Mill",
   custodian: ME,
   pendingTarget: ZeroAddress,

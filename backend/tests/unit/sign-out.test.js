@@ -22,6 +22,7 @@ const OTHER = "0xCCCC000000000000000000000000000000000003";
 
 beforeEach(() => {
   reader.hasAdminRole = async (address) => address === ADMIN;
+  reader.getRegistryOwner = async () => ADMIN;
   participants.readRoles = async () => ["MILL"];
 });
 

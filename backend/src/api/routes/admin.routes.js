@@ -6,6 +6,10 @@ import {
   listRoleChanges,
   prepareRoleChange,
 } from "../../services/admin.service.js";
+import {
+  listAdmins,
+  prepareAdminChange,
+} from "../../services/admins.service.js";
 import { listParticipantEvents } from "../../services/participantEvents.service.js";
 import { signOutWallet } from "../../services/auth.service.js";
 import {
@@ -14,7 +18,9 @@ import {
   listDelays,
 } from "../../services/stats.service.js";
 import {
+  adminChangePreparedResponseSchema,
   adminParticipantsResponseSchema,
+  adminsResponseSchema,
   batchStageStatsResponseSchema,
   delayStatsResponseSchema,
   delaysResponseSchema,
@@ -26,6 +32,27 @@ import {
 import { handle } from "../response.js";
 
 const router = Router();
+
+router.get(
+  "/admin/admins",
+  requireAuth,
+  handle(
+    async (req) => ({ status: 200, body: await listAdmins(req.user) }),
+    adminsResponseSchema,
+  ),
+);
+
+router.post(
+  "/admin/admins/prepare-change",
+  requireAuth,
+  handle(
+    async (req) => ({
+      status: 200,
+      body: await prepareAdminChange(req.user, req.body),
+    }),
+    adminChangePreparedResponseSchema,
+  ),
+);
 
 router.get(
   "/admin/participants",

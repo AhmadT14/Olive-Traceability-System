@@ -7,6 +7,8 @@ import {
   lookupCaptcha,
 } from "../../src/api/limits.js";
 
+const roundTrip = () => new Promise((done) => setTimeout(done, 5));
+
 function fakeRedis() {
   const values = new Map();
   const sets = new Map();
@@ -14,20 +16,26 @@ function fakeRedis() {
     values,
     sets,
     async exists(key) {
+      await roundTrip();
       return values.has(key) || sets.has(key) ? 1 : 0;
     },
     async set(key, value) {
+      await roundTrip();
       values.set(key, value);
     },
     async del(key) {
+      await roundTrip();
       values.delete(key);
     },
-    async smIsMember(key, members) {
+    async eval(script, { keys: [key], arguments: [limit, , ...ids] }) {
+      await roundTrip();
       const set = sets.get(key) ?? new Set();
-      return members.map((member) => set.has(member));
-    },
-    async sCard(key) {
-      return sets.get(key)?.size ?? 0;
+      const fresh = ids.filter((id) => !set.has(id));
+      if (fresh.length === 0) return 0;
+      if (set.size + fresh.length > Number(limit)) return 1;
+      fresh.forEach((id) => set.add(id));
+      sets.set(key, set);
+      return 0;
     },
     async sAdd(key, members) {
       const set = sets.get(key) ?? new Set();
@@ -113,6 +121,23 @@ test("three batches a minute need no CAPTCHA, and one batch counts once", async 
     200,
   );
   assert.equal(reached, 11);
+});
+
+test("parallel lookups of the third batch need no CAPTCHA", async () => {
+  await withCaptcha();
+  for (const id of ["NAB-2026-AAAA", "NAB-2026-BBBB"]) {
+    await get(`/batches/${id}/chain`);
+  }
+  const answers = await Promise.all(
+    ["chain", "history", "verify"].map((route) =>
+      get(`/batches/NAB-2026-CCCC/${route}`),
+    ),
+  );
+  assert.deepEqual(
+    answers.map((answer) => answer.status),
+    [200, 200, 200],
+  );
+  assert.equal(reached, 5);
 });
 
 test("the fourth batch is refused with CAPTCHA_REQUIRED before the route runs", async () => {

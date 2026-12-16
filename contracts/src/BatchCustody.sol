@@ -9,7 +9,7 @@ contract BatchCustody is ERC165 {
 
     enum Status {
         None, // batch does not exist
-        Created, // custody held, not listed, no pending handover
+        Claimed, // held by the custodian after pickup or receipt, not listed, no pending handover
         Listed, // posted for open transporter pickup
         PendingHandover, // named handover initiated, awaiting confirmReceipt
         Reserved
@@ -37,6 +37,7 @@ contract BatchCustody is ERC165 {
     mapping(string => address) public destinations;
     mapping(string => address) public reservedBy;
     mapping(string => uint256) public reservedUntil;
+    mapping(string => mapping(address => bool)) private _blockedTransporters;
 
     uint256 public constant RESERVATION_TTL = 48 hours;
 
@@ -90,7 +91,7 @@ contract BatchCustody is ERC165 {
     {
         require(batches[batchId].status != Status.None, "BatchCustody: batch not found");
         require(batches[batchId].custodian == msg.sender, "BatchCustody: caller is not current custodian");
-        require(batches[batchId].status == Status.Created, "BatchCustody: batch not in a listable state");
+        require(batches[batchId].status == Status.Claimed, "BatchCustody: batch not in a listable state");
         require(batches[batchId].stage != Stage.Retailer, "BatchCustody: batch already at final stage");
         require(batches[batchId].stage != Stage.Farm, "BatchCustody: farm pickup is set during batch creation");
         require(
@@ -115,10 +116,12 @@ contract BatchCustody is ERC165 {
         );
         if (_reservationExpired(batchId)) {
             address previous = reservedBy[batchId];
+            _blockedTransporters[batchId][previous] = true;
             batches[batchId].status = Status.Listed;
             emit ReservationReleased(batchId, previous, msg.sender);
         }
         require(batches[batchId].status == Status.Listed, "BatchCustody: batch not listed for pickup");
+        require(!_blockedTransporters[batchId][msg.sender], "BatchCustody: transporter already gave up this batch");
         uint256 deadline = block.timestamp + RESERVATION_TTL;
         batches[batchId].status = Status.Reserved;
         reservedBy[batchId] = msg.sender;
@@ -134,6 +137,7 @@ contract BatchCustody is ERC165 {
             msg.sender == transporter || msg.sender == batches[batchId].custodian || _reservationExpired(batchId),
             "BatchCustody: caller cannot release this reservation"
         );
+        _blockedTransporters[batchId][transporter] = true;
         batches[batchId].status = Status.Listed;
         reservedBy[batchId] = address(0);
         reservedUntil[batchId] = 0;
@@ -149,12 +153,17 @@ contract BatchCustody is ERC165 {
         require(batches[batchId].status == Status.Reserved, "BatchCustody: batch not reserved for pickup");
         require(reservedBy[batchId] == msg.sender, "BatchCustody: batch reserved by another transporter");
         require(!_reservationExpired(batchId), "BatchCustody: reservation expired");
-        batches[batchId].status = Status.Created;
+        batches[batchId].status = Status.Claimed;
         batches[batchId].custodian = msg.sender;
         reservedBy[batchId] = address(0);
         reservedUntil[batchId] = 0;
 
         emit BatchClaimed(batchId, msg.sender, intakeDataHash);
+    }
+
+    function isReservationBlocked(string memory batchId, address transporter) external view returns (bool) {
+        return _blockedTransporters[batchId][transporter]
+            || (_reservationExpired(batchId) && reservedBy[batchId] == transporter);
     }
 
     function _reservationExpired(string memory batchId) internal view returns (bool) {
@@ -194,7 +203,7 @@ contract BatchCustody is ERC165 {
             participantRegistry.hasRole(participantRegistry.TRANSPORTER_ROLE(), msg.sender),
             "BatchCustody: caller is not a transporter"
         );
-        require(batches[batchId].status == Status.Created, "BatchCustody: batch not in a handover-ready state");
+        require(batches[batchId].status == Status.Claimed, "BatchCustody: batch not in a handover-ready state");
         require(
             participantRegistry.hasRole(_nextStageRole(batches[batchId].stage), targetAddress),
             "BatchCustody: target is not the next stage"
@@ -211,7 +220,7 @@ contract BatchCustody is ERC165 {
         require(batches[batchId].status == Status.PendingHandover, "BatchCustody: batch not pending handover");
         require(batches[batchId].pendingTarget == msg.sender, "BatchCustody: caller is not the pending target");
 
-        batches[batchId].status = Status.Created;
+        batches[batchId].status = Status.Claimed;
         batches[batchId].custodian = msg.sender;
         batches[batchId].pendingTarget = address(0);
         batches[batchId].stage = Stage(uint8(batches[batchId].stage) + 1);
@@ -221,8 +230,11 @@ contract BatchCustody is ERC165 {
     }
 
     function setRegistry(address newRegistry) external {
-        require(participantRegistry.hasRole(0x00, msg.sender), "BatchCustody: caller is not admin");
+        require(participantRegistry.owner() == msg.sender, "BatchCustody: caller is not the registry owner");
         require(newRegistry != address(0), "BatchCustody: registry is the zero address");
+        require(
+            IParticipantRegistry(newRegistry).owner() == msg.sender, "BatchCustody: new registry has a different owner"
+        );
         emit RegistryChanged(address(participantRegistry), newRegistry);
         participantRegistry = IParticipantRegistry(newRegistry);
     }
