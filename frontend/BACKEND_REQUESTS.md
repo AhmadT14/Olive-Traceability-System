@@ -1,8 +1,9 @@
 # Requests from the frontend
 
 What the frontend still needs from the backend, sorted by priority.
-Last updated: 2026-12-14, checked against the backend code on main (9499344)
-and tried on a rebuilt backend with an empty database.
+Last updated: 2026-12-16, after the backend and contract update on main
+(28769e0), tried on a rebuilt backend with an empty database. Checked in full
+against the backend code on 2026-12-14 (9499344).
 
 Priority:
 
@@ -26,6 +27,17 @@ Who owns what:
 
 ## Database and API
 
+### Low: the "other" texts in `GET /admin/delays`
+
+- **Now:** each delay has `delayReason` and `delayLocation`, but not the text
+  the transporter wrote when either is `other` (`delay_reason_other`,
+  `delay_location_other` in the record). The admin's delays page can only
+  show "Other". The batch page reads the record and shows the text.
+- **Ask:** add `delayReasonOther` and `delayLocationOther` to each item
+  (`null` when they do not apply), like `delayPlace`.
+- **Frontend:** shows the text in place of "Other" as soon as they are there.
+- **Needed by:** no phase (added 2026-12-16).
+
 ### Low (optional): more statistics
 
 - **Now:** the frontend computes the charts on the client from
@@ -41,7 +53,8 @@ Who owns what:
 
 - **Now:** [BUSINESS_DETAILS.md](BUSINESS_DETAILS.md) lists every profile
   field (shared and per role) with its label and what to write in it, in
-  English and Arabic, written by the frontend. The database
+  English and Arabic, written by the frontend. Updated 2026-12-16: the
+  name keys are gone from it, like from the backend. The database
   owner's review was sent on 2026-12-14 (noted in the history of
   `backend/BACKEND_PLAN.md`) but has not reached the frontend yet; there is
   nothing from the chain owner.
@@ -52,6 +65,16 @@ Who owns what:
 - **Frontend:** once agreed, shows each description as the hint under its
   field in Settings, signup and the admin's register.
 - **Needed by:** the demo (clear forms for new participants).
+
+### Low: the admin line in the root README
+
+- **Now:** the role table in `README.md` says the admin "Registers
+  participants, reviews role applications and revokes roles". Since the
+  contract update of 2026-12-16 the owner also adds and removes admins, and
+  an admin can step down; the frontend has an Admins page for it.
+- **Ask:** add that to the Admin row (the frontend does not edit the root
+  README).
+- **Needed by:** no phase (added 2026-12-16).
 
 ## On the frontend side
 
@@ -169,7 +192,9 @@ Database and API:
 - Closed by the backend update of 2026-11-25: release by batch id
   (`POST /batches/:id/prepare-release`, `DELETE /batches/:id/reservation`),
   used by the farmer and facility release page since Phase 10.5b; the old
-  "no pagination" sentence removed from API.md.
+  "no pagination" sentence removed from API.md. Removed again by the update
+  of 2026-12-16: only the transporter who holds a reservation can release
+  it, so the frontend dropped that page.
 - Closed by the backend update of 2026-11-14, all used since Phase 10.5b:
   - completed jobs: `GET /transporter-jobs?mine=true&status=completed`
   - `quantity` and `olive_type` in `GET /me/batches/created`
@@ -179,8 +204,9 @@ quantityReceived }`, not the proposed `receivedBlock`)
   - `outgoingDetails` for farm, exporter and importer listings
   - CORS (`CORS_ORIGIN`)
   - profile `details` keys listed in API.md, camelCase is final
-  - name keys in `details` (answered): optional, no route uses them. Hidden
-    in Settings.
+  - name keys in `details` (answered): optional, no route uses them.
+    Removed by the backend on 2026-12-16; `name` is the only name, and the
+    frontend no longer asks for them.
   - sign-in rate limit behind nginx: `TRUST_PROXY=1` in Docker; the frontend
     nginx sends `X-Forwarded-For`.
 - `POST /batches/prepare-listing` refuses a mill listing until its intake

@@ -116,7 +116,7 @@ function JobCard({ job, unavailable }) {
                 .join(" · ")}`
             : t("transporter.job.noSenderNotes")}
         </Typography>
-        {unavailable ? (
+        {unavailable || job.reservationBlocked ? (
           <Button disabled>{t("transporter.board.reserve")}</Button>
         ) : (
           <Button to={reservePath(job.batchId)}>
@@ -124,6 +124,11 @@ function JobCard({ job, unavailable }) {
           </Button>
         )}
       </Box>
+      {job.reservationBlocked && (
+        <Typography variant="body2" sx={{ mt: 1.5, color: "text.secondary" }}>
+          {t("transporter.board.blocked")}
+        </Typography>
+      )}
     </Paper>
   );
 }

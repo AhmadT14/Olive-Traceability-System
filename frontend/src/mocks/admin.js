@@ -94,7 +94,9 @@ function delayedDeliveries() {
 }
 
 const reasonOf = (d) =>
-  String(d.values.delay_reason || "").trim().toLowerCase() || "unspecified";
+  String(d.values.delay_reason || "")
+    .trim()
+    .toLowerCase() || "unspecified";
 
 function groupBy(list, keyOf) {
   const groups = new Map();
@@ -141,7 +143,8 @@ export async function delaysMock(filters = {}) {
   const { reason, minMinutes, transporter } = filters;
   await wait();
   requireAdmin();
-  const min = minMinutes === undefined || minMinutes === "" ? 0 : Number(minMinutes);
+  const min =
+    minMinutes === undefined || minMinutes === "" ? 0 : Number(minMinutes);
   if (!Number.isInteger(min) || min < 0) {
     throw new ApiError(400, "invalid delay filter");
   }
@@ -151,7 +154,8 @@ export async function delaysMock(filters = {}) {
     .filter((d) => d.minutes >= min)
     .filter(
       (d) =>
-        !transporter || d.transporter.toLowerCase() === transporter.toLowerCase(),
+        !transporter ||
+        d.transporter.toLowerCase() === transporter.toLowerCase(),
     )
     .sort((a, b) => String(b.recordedAt).localeCompare(a.recordedAt))
     .map((d) => ({
@@ -161,6 +165,9 @@ export async function delaysMock(filters = {}) {
       delayMinutes: d.minutes,
       delayReason: d.values.delay_reason ?? null,
       delayLocation: d.values.delay_location ?? null,
+      delayPlace: d.values.delay_place ?? null,
+      delayLatitude: d.values.delay_latitude ?? null,
+      delayLongitude: d.values.delay_longitude ?? null,
       recordedAt: d.recordedAt,
     }));
   return { delays: pageOf(delays, filters) };
@@ -175,7 +182,9 @@ export async function roleChangesMock(params = {}) {
     throw new ApiError(400, "invalid address");
   }
   const changes = mockRoleChanges()
-    .filter((c) => !address || c.address.toLowerCase() === address.toLowerCase())
+    .filter(
+      (c) => !address || c.address.toLowerCase() === address.toLowerCase(),
+    )
     .reverse();
   return { changes: pageOf(changes, params) };
 }
@@ -210,6 +219,77 @@ export async function prepareRoleChangeMock(body) {
   return {
     address,
     role,
+    action,
+    transaction: { to: REGISTRY_CONTRACT, data, value: "0x0" },
+  };
+}
+
+// The registry admins, kept between visits. The mock admin account is the
+// owner and the only one at first.
+const ADMINS_KEY = "olive_mock_admins";
+const lower = (address) => String(address).toLowerCase();
+
+export function loadMockAdmins() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(ADMINS_KEY));
+    if (Array.isArray(saved)) return saved;
+  } catch {
+    /* storage unavailable */
+  }
+  return [lower(MOCK_ACCOUNTS.admin)];
+}
+
+export function setMockAdmins(list) {
+  try {
+    localStorage.setItem(ADMINS_KEY, JSON.stringify(list));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+// Shape of GET /admin/admins.
+export async function adminsMock() {
+  await wait();
+  requireAdmin();
+  return {
+    admins: loadMockAdmins().map((address) => ({
+      address,
+      isOwner: address === lower(MOCK_ACCOUNTS.admin),
+    })),
+  };
+}
+
+// Shape of POST /admin/admins/prepare-change. The mock caller is the owner.
+export async function prepareAdminChangeMock({ address, action }) {
+  await wait();
+  requireAdmin();
+  if (!ADDRESS.test(address || "") || !["add", "remove"].includes(action)) {
+    throw new ApiError(422, "invalid admin change");
+  }
+  const admins = loadMockAdmins();
+  const is = admins.includes(lower(address));
+  if (action === "add" && is) {
+    throw new ApiError(409, "already an admin", undefined, "ALREADY_ADMIN");
+  }
+  if (action === "remove" && !is) {
+    throw new ApiError(409, "not an admin", undefined, "DOES_NOT_HAVE_ROLE");
+  }
+  if (action === "remove" && lower(address) === lower(MOCK_ACCOUNTS.admin)) {
+    throw new ApiError(
+      409,
+      "the owner cannot be removed",
+      undefined,
+      "OWNER_CANNOT_BE_REMOVED",
+    );
+  }
+  const data = prepareMockTx({
+    kind: "admin",
+    address: lower(address),
+    action,
+    canonical: `${action}:${lower(address)}`,
+  });
+  return {
+    address,
     action,
     transaction: { to: REGISTRY_CONTRACT, data, value: "0x0" },
   };

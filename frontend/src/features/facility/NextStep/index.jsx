@@ -1,12 +1,11 @@
 import { t } from "../../../i18n";
-import { Box } from "@mui/material";
 import Button from "../../../components/Button";
-import { listerReleasePath } from "../../reservation/paths";
 import { FACILITIES } from "../config";
 import { intakePath, labelPath, listPath } from "../flow";
 
 // What a facility can do with a batch: confirm it ("awaiting"), list it or
-// print its label ("holding"), or take back its reservation ("listed").
+// print its label ("holding" and "listed"). Only the transporter who
+// reserved a listed batch can release it, so the facility has no release.
 export default function NextStep({ role, batch: b, group }) {
   if (group === "awaiting") {
     return (
@@ -35,18 +34,5 @@ export default function NextStep({ role, batch: b, group }) {
       label
     );
   }
-  return (
-    <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}>
-      {b.status === "Reserved" && (
-        <Button
-          size="small"
-          variant="secondary"
-          to={listerReleasePath(role, b.batchId)}
-        >
-          {t("reservation.link")}
-        </Button>
-      )}
-      {label}
-    </Box>
-  );
+  return label || null;
 }

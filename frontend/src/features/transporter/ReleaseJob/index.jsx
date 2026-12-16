@@ -23,7 +23,6 @@ const BACK = {
 export default function ReleaseJob() {
   return (
     <ReleaseReservation
-      mode="transporter"
       flowKey={RELEASE_KEY}
       pendingKind={PENDING_KIND}
       findJobId={findMyReservedJob}

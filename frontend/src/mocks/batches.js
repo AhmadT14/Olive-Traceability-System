@@ -14,6 +14,7 @@ import { quantityWarnings } from "./quantities";
 import { mockAttachmentStatus } from "./attachments";
 import { RECORD_FIELDS } from "../forms/fields";
 import { validateRecord } from "../forms/record";
+import { loadMockAdmins, setMockAdmins } from "./admin";
 
 // A small in-memory chain plus database. Responses use the shapes from the
 // backend response schemas.
@@ -60,8 +61,9 @@ function canonical(record) {
 // Kept in localStorage, so every tab sees the same mock chain, like a real
 // chain. Each mock call reloads it first, so two open tabs (for example a
 // farmer and a transporter) never overwrite each other. "Reset mock data" in
-// the app header clears it.
-const STORE_KEY = "olive_mock_chain";
+// the app header clears it. The name changes when the saved shape does
+// (v2: the custody status Created became Claimed).
+const STORE_KEY = "olive_mock_chain_v2";
 
 function loadStore() {
   try {
@@ -579,7 +581,7 @@ const APPLY = {
     if (status !== "Reserved" || !same(reservedBy, action.caller)) return false;
     batch.chain = {
       ...batch.chain,
-      status: "Created",
+      status: "Claimed",
       custodian: action.caller,
       reservedBy: ZERO,
       reservedUntil: null,
@@ -594,7 +596,7 @@ const APPLY = {
   },
   handover(action, event, batch) {
     if (
-      batch.chain.status !== "Created" ||
+      batch.chain.status !== "Claimed" ||
       !same(batch.chain.custodian, action.caller)
     )
       return false;
@@ -619,7 +621,7 @@ const APPLY = {
     )
       return false;
     batch.chain = {
-      status: "Created",
+      status: "Claimed",
       stage: NEXT_STAGE[batch.chain.stage],
       custodian: action.caller,
       pendingTarget: ZERO,
@@ -634,6 +636,12 @@ const APPLY = {
     return true;
   },
   // Registry grantRole and revokeRole. No batch is involved.
+  admin(action) {
+    const list = loadMockAdmins().filter((a) => a !== action.address);
+    if (action.action === "add") list.push(action.address);
+    setMockAdmins(list);
+    return true;
+  },
   role(action, event) {
     const roles = mockRoles(action.address).filter((r) => r !== action.role);
     if (action.action === "register") roles.push(action.role);
@@ -652,7 +660,7 @@ const APPLY = {
   },
   listing(action, event, batch) {
     if (
-      batch.chain.status !== "Created" ||
+      batch.chain.status !== "Claimed" ||
       !same(batch.chain.custodian, action.caller)
     )
       return false;
@@ -888,6 +896,25 @@ function shapeJob({ transporter, source, destination, ...job }) {
   };
 }
 
+// Like the contract: a transporter whose reservation of this batch ended
+// without a pickup at its current stage (released, or run out) cannot
+// reserve it again at that stage.
+function gaveUp(batch, caller) {
+  const since = batch.events.findLastIndex(
+    (e) => e.name === "BatchCreated" || e.name === "BatchListed",
+  );
+  const released = batch.events
+    .slice(since + 1)
+    .some(
+      (e) =>
+        e.name === "ReservationReleased" && same(e.args.transporter, caller),
+    );
+  const { status, reservedBy, reservedUntil } = batch.chain;
+  const ranOut =
+    status === "Reserved" && same(reservedBy, caller) && isPast(reservedUntil);
+  return released || ranOut;
+}
+
 function requireTransporter(caller) {
   if (!mockRoles(caller).includes("TRANSPORTER")) {
     throw new ApiError(403, "caller is not a transporter");
@@ -909,7 +936,11 @@ export async function transporterJobsMock({ mine = false } = {}) {
           same(job.transporter, caller)
         : job.status === "available" &&
           ["Listed", "Reserved"].includes(batch.chain.status);
-      if (keep) list.push(shapeJob(job));
+      if (keep)
+        list.push({
+          ...shapeJob(job),
+          reservationBlocked: gaveUp(batch, caller),
+        });
     }
   }
   return { jobs: list };
@@ -1038,6 +1069,14 @@ export async function prepareReserveMock(jobId) {
   if (!same(chain.custodian, job.source)) {
     throw new ApiError(409, "batch is no longer listed by this job's source");
   }
+  if (gaveUp(batch, caller)) {
+    throw new ApiError(
+      409,
+      "transporter already gave up this batch",
+      undefined,
+      "RESERVATION_BLOCKED",
+    );
+  }
   const { transaction } = preparedTx({
     kind: "reserve",
     batchId: job.batchId,
@@ -1077,9 +1116,9 @@ export async function prepareReleaseMock(jobId) {
   refresh();
   const caller = mockCaller();
   const { job, batch } = findJob(jobId, "reserved");
-  const { status, reservedBy, custodian } = chainOf(batch.chain);
+  const { status, reservedBy } = chainOf(batch.chain);
   if (status !== "Reserved") throw new ApiError(409, "batch not reserved");
-  if (!same(reservedBy, caller) && !same(custodian, caller)) {
+  if (!same(reservedBy, caller)) {
     throw new ApiError(403, "caller cannot release this reservation");
   }
   const { transaction } = preparedTx({
@@ -1108,43 +1147,6 @@ export async function saveReleaseMock(jobId, { txHash }) {
   return shapeJob({ ...job, status: "available", reservedAt: null });
 }
 
-// The batch's open job (available or reserved), for the release routes by
-// batch id. Like the backend, 404 when there is none.
-function openJobOf(batchId) {
-  const batch = findBatch(batchId, "batch not found");
-  const job = jobsOf(batchId, batch).find((j) =>
-    ["available", "reserved"].includes(j.status),
-  );
-  if (!job) throw new ApiError(404, "no open transporter job for this batch");
-  return { job, batch };
-}
-
-// POST /batches/:id/prepare-release: the same as prepareReleaseMock, by
-// batch id.
-export async function prepareBatchReleaseMock(batchId) {
-  await wait();
-  refresh();
-  const caller = mockCaller();
-  const batch = findBatch(batchId, "batch not found");
-  const { status, reservedBy, custodian } = chainOf(batch.chain);
-  if (status !== "Reserved") throw new ApiError(409, "batch not reserved");
-  if (!same(reservedBy, caller) && !same(custodian, caller)) {
-    throw new ApiError(403, "caller cannot release this reservation");
-  }
-  const { job } = openJobOf(batchId);
-  return prepareReleaseMock(job.id);
-}
-
-// DELETE /batches/:id/reservation: the same as saveReleaseMock, by batch id.
-// Returns the job, also when it is already available.
-export async function saveBatchReleaseMock(batchId, { txHash }) {
-  await wait();
-  refresh();
-  const { job } = openJobOf(batchId);
-  if (job.status === "available") return shapeJob(job);
-  return saveReleaseMock(job.id, { txHash });
-}
-
 export async function prepareHandoverMock(body) {
   await wait();
   refresh();
@@ -1156,7 +1158,7 @@ export async function prepareHandoverMock(body) {
   if (!same(batch.chain.custodian, caller)) {
     throw new ApiError(409, "caller is not current custodian");
   }
-  if (batch.chain.status !== "Created") {
+  if (batch.chain.status !== "Claimed") {
     throw new ApiError(409, "batch not in a handover-ready state");
   }
   if (!same(batch.chain.destination, targetAddress)) {
@@ -1301,7 +1303,7 @@ export async function batchDestinationsMock(batchId) {
   refresh();
   const caller = mockCaller();
   const batch = findBatch(batchId, "batch not found");
-  if (batch.chain.status !== "Created") {
+  if (batch.chain.status !== "Claimed") {
     throw new ApiError(409, "batch is not ready to be listed for pickup");
   }
   if (!same(batch.chain.custodian, caller)) {
@@ -1368,7 +1370,7 @@ export async function prepareStageListingMock(kind, body) {
     );
   }
   if (
-    batch.chain.status !== "Created" ||
+    batch.chain.status !== "Claimed" ||
     !same(batch.chain.custodian, caller)
   ) {
     throw new ApiError(409, "caller is not current custodian");

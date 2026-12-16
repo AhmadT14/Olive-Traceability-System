@@ -1,4 +1,3 @@
-import { t } from "../i18n";
 import { cloneElement, lazy } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
@@ -23,9 +22,6 @@ const CreateBatch = lazy(() => import("../features/farmer/CreateBatch"));
 const JobBoard = lazy(() => import("../features/transporter/JobBoard"));
 const ReserveJob = lazy(() => import("../features/transporter/ReserveJob"));
 const ReleaseJob = lazy(() => import("../features/transporter/ReleaseJob"));
-const ListerRelease = lazy(
-  () => import("../features/reservation/ListerRelease"),
-);
 const ClaimJob = lazy(() => import("../features/transporter/ClaimJob"));
 const MyJobs = lazy(() => import("../features/transporter/MyJobs"));
 const DeliverJob = lazy(() => import("../features/transporter/DeliverJob"));
@@ -45,6 +41,7 @@ const Revoke = lazy(() => import("../features/admin/Revoke"));
 const Applications = lazy(() => import("../features/admin/Applications"));
 const Delays = lazy(() => import("../features/admin/Delays"));
 const RoleHistory = lazy(() => import("../features/admin/RoleHistory"));
+const Admins = lazy(() => import("../features/admin/Admins"));
 const AllBatches = lazy(() => import("../features/admin/AllBatches"));
 const ApplicationReview = lazy(
   () => import("../features/admin/ApplicationReview"),
@@ -60,14 +57,6 @@ const FacilityOverview = lazy(
 
 const facilityRoles = Object.keys(FACILITIES);
 
-// Read when shown, so it follows the language.
-const releaseBack = (to) => ({
-  to,
-  get label() {
-    return t("reservation.back");
-  },
-});
-
 // Pages of the app shell that belong to one role: [path, element]. The
 // facility pages take the role, so each role keeps its own form state.
 const ROLE_PAGES = {
@@ -82,15 +71,12 @@ const ROLE_PAGES = {
     ["/admin/applications", <Applications />],
     ["/admin/applications/:id", <ApplicationReview />],
     ["/admin/role-history", <RoleHistory />],
+    ["/admin/admins", <Admins />],
   ],
   farmer: [
     ["/farmer", <FarmerOverview />],
     ["/farmer/batches/new", <CreateBatch />],
     ["/farmer/history", <History role="farmer" />],
-    [
-      "/farmer/batches/:batchId/release",
-      <ListerRelease role="farmer" back={releaseBack("/farmer")} />,
-    ],
   ],
   transporter: [
     ["/transporter", <TransporterOverview />],
@@ -111,16 +97,7 @@ const ROLE_PAGES = {
         [`/${role}/history`, <History role={role} />],
         [`/${role}/batches/:batchId/intake`, <Intake role={role} />],
         ...(FACILITIES[role].listing
-          ? [
-              [`/${role}/batches/:batchId/list`, <ListForPickup role={role} />],
-              [
-                `/${role}/batches/:batchId/release`,
-                <ListerRelease
-                  role={role}
-                  back={releaseBack(`/${role}/inbox`)}
-                />,
-              ],
-            ]
+          ? [[`/${role}/batches/:batchId/list`, <ListForPickup role={role} />]]
           : [["/retailer/inventory", <Inventory />]]),
       ],
     ]),

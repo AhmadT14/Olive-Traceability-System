@@ -11,8 +11,6 @@ import {
   saveReserveMock,
   prepareReleaseMock,
   saveReleaseMock,
-  prepareBatchReleaseMock,
-  saveBatchReleaseMock,
 } from "../mocks/batches";
 
 const enc = encodeURIComponent;
@@ -100,7 +98,7 @@ export async function saveReserve(jobId, txHash) {
   });
 }
 
-// For the transporter who reserved the job or the facility that listed it.
+// Only the transporter who holds the reservation can release it.
 export async function prepareRelease(jobId) {
   if (USE_MOCKS) return prepareReleaseMock(jobId);
   return request(`/transporter-jobs/${enc(jobId)}/prepare-release`, {
@@ -112,26 +110,6 @@ export async function prepareRelease(jobId) {
 export async function saveRelease(jobId, txHash) {
   if (USE_MOCKS) return saveReleaseMock(jobId, { txHash });
   return request(`/transporter-jobs/${enc(jobId)}/reserve`, {
-    method: "DELETE",
-    body: { txHash },
-    auth: true,
-  });
-}
-
-// The same release by batch id, for the farmer or facility that listed the
-// batch and does not know the job id. Prepare returns { id, batchId,
-// transaction }; the save returns the job.
-export async function prepareBatchRelease(batchId) {
-  if (USE_MOCKS) return prepareBatchReleaseMock(batchId);
-  return request(`/batches/${enc(batchId)}/prepare-release`, {
-    method: "POST",
-    auth: true,
-  });
-}
-
-export async function saveBatchRelease(batchId, txHash) {
-  if (USE_MOCKS) return saveBatchReleaseMock(batchId, { txHash });
-  return request(`/batches/${enc(batchId)}/reservation`, {
     method: "DELETE",
     body: { txHash },
     auth: true,

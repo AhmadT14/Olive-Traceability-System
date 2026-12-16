@@ -8,7 +8,7 @@ import { FACILITIES } from "./config";
 // carried by a transporter: the contract clears the destination on receipt.
 export const isInFacility = (role, batch) =>
   batch.stage === FACILITIES[role].stage &&
-  batch.status === "Created" &&
+  batch.status === "Claimed" &&
   isZeroAddress(batch.destination);
 
 // The GET /me/batches answer, with only the batches of this role.

@@ -61,7 +61,7 @@ function Summary({ batch }) {
         <bdi>{batch.batchId}</bdi>
       </Typography>
       <Typography sx={{ color: "text.secondary" }}>
-        {now[batch.status] || now.Created}{" "}
+        {now[batch.status] || now.Claimed}{" "}
         <Facility address={address} withLocation />
         {pending && t("trace.pendingSuffix")}
       </Typography>

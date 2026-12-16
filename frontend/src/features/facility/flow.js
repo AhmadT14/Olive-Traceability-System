@@ -1,6 +1,5 @@
 import { t } from "../../i18n";
 import { FACILITIES } from "./config";
-import { listerPendingKind } from "../reservation/paths";
 
 const enc = encodeURIComponent;
 
@@ -35,7 +34,6 @@ export function pendingKinds(role) {
       text: (batchId) => t("facility.pending.listing", { batchId }),
       path: (id) => listPath(role, id),
     });
-    kinds.push(listerPendingKind(role));
   }
   return kinds;
 }

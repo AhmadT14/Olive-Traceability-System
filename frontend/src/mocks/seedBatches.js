@@ -347,7 +347,7 @@ export const SEED_BATCHES = {
   },
   "DEMO-1": {
     chain: {
-      status: "Created",
+      status: "Claimed",
       stage: "Retailer",
       custodian: A.retailer,
       pendingTarget: ZERO,
@@ -367,7 +367,7 @@ export const SEED_BATCHES = {
   },
   "DEMO-3": {
     chain: {
-      status: "Created",
+      status: "Claimed",
       stage: "Mill",
       custodian: A.mill,
       pendingTarget: ZERO,

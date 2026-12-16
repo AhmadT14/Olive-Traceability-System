@@ -99,6 +99,10 @@ export default function ReserveJob() {
   }
   if (!job && !open)
     return <MessagePage {...header} text={t("transporter.reserve.gone")} />;
+  // The contract refuses a transporter whose reservation of this batch
+  // ended without a pickup at this stage (API.md "Job reservation").
+  if (job && job.reservationBlocked && !open)
+    return <MessagePage {...header} text={t("transporter.board.blocked")} />;
 
   async function reserve() {
     const result = await flow.run({ jobId: job.id, batchId });

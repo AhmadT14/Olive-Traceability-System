@@ -65,7 +65,15 @@ const DELAY = [
     },
   ),
   ...category("delay_reason", "delay_reason_other"),
+  // API.md: the checkpoint only with the reason "checkpoint"; with any other
+  // reason the place in words, with an optional map point.
   ...category("delay_location", "delay_location_other"),
+  field("delay_place", "location", {
+    max: 255,
+    coords: ["delay_latitude", "delay_longitude"],
+  }),
+  field("delay_latitude", "coordinate", { hidden: true }),
+  field("delay_longitude", "coordinate", { hidden: true }),
 ];
 
 export const RECORD_FIELDS = {
@@ -197,6 +205,9 @@ const OPTIONAL = new Set([
   "delay_minutes",
   "delay_reason",
   "delay_location",
+  "delay_place",
+  "delay_latitude",
+  "delay_longitude",
   "latitude",
   "longitude",
   "packaging_type",

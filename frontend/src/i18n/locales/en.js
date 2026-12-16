@@ -58,7 +58,7 @@ const en = {
       oil: "Olive oil",
     },
     now: {
-      Created: "Now at",
+      Claimed: "Now at",
       Listed: "Waiting for pickup at",
       Reserved: "Waiting for pickup at",
       PendingHandover: "Delivered to",
@@ -214,9 +214,12 @@ const en = {
     notes: "Notes",
     delay_minutes: "Delay",
     delay_reason: "Delay reason",
-    delay_location: "Delay location",
+    delay_location: "Checkpoint",
     delay_reason_other: "Other delay reason",
-    delay_location_other: "Other delay place",
+    delay_location_other: "Other checkpoint",
+    delay_place: "Where the delay happened",
+    delay_latitude: "Delay latitude",
+    delay_longitude: "Delay longitude",
   },
   units: {
     kg: "kg",
@@ -332,23 +335,19 @@ const en = {
     RETAILER: "Retailer",
   },
   profileFields: {
-    name: "Name",
+    name: "Farm, company or facility name",
     location: "Location",
     contactPhone: "Phone",
     email: "Email",
     address: "Postal address",
-    farmName: "Farm name",
     certificationDetails: "Quality certifications",
-    companyName: "Company name",
     vehicleDetails: "Vehicles",
     licenseDetails: "Transport license",
-    facilityName: "Facility name",
     processingCapacity: "Processing capacity",
     storageCapacity: "Storage capacity",
     storageConditions: "Storage conditions",
     exportLicenseDetails: "Export license",
     destinationMarkets: "Destination markets",
-    businessName: "Business name",
     importLicenseDetails: "Import license",
     distributionDetails: "Distribution",
     retailLicenseDetails: "Retail license",
@@ -454,6 +453,11 @@ const en = {
     jobOutdated: "This job is out of date. Reload the job board.",
     reserveFirst: "Reserve this job on the job board before you pick it up.",
     reservedByOther: "Another transporter reserved this batch.",
+    notOwner: "Only the registry owner can do this.",
+    alreadyAdmin: "This wallet is already an admin.",
+    ownerCannotBeRemoved: "The owner cannot be removed.",
+    reservationBlocked:
+      "Your earlier reservation of this batch ended without a pickup, so you cannot reserve it again at this stage.",
     reservationGone:
       "The blockchain does not show your reservation any more. Reload the page.",
     reservationSaved: "This reservation is already saved.",
@@ -461,7 +465,8 @@ const en = {
     batchNotReserved: "This batch is not reserved any more. Reload the page.",
     reservationChanged:
       "The reservation changed in the meantime. Reload the page.",
-    cannotRelease: "You cannot release this reservation.",
+    cannotRelease:
+      "Only the transporter who reserved this batch can release it.",
     noOpenJob: "This batch has no open transporter job.",
     alreadyHasRole: "This wallet already has this role.",
     alreadyApplied:
@@ -830,6 +835,38 @@ const en = {
       doneTitle: "Role revoked",
       done: "{{name}} no longer has the {{role}} role.",
       another: "Revoke another",
+    },
+    admins: {
+      title: "Admins",
+      intro:
+        "The wallets that run the registry, read from the blockchain. Only the owner adds and removes admins. An admin who is not the owner can step down. Ownership itself moves on the contract, not here.",
+      loading: "Loading the admins",
+      list: "Admins",
+      admin: "Admin",
+      you: "You",
+      owner: "Owner",
+      remove: "Remove",
+      stepDown: "Step down",
+      add: "Add an admin",
+      address: "Wallet address",
+      badAddress: "Enter a wallet address: 0x and 40 letters or digits.",
+      already: "This wallet is already an admin.",
+      addSubmit: "Add admin",
+      note: "You sign the transaction in MetaMask.",
+      working: "Working",
+      confirmRemove:
+        "{{address}} will no longer be an admin. Only the owner can add it again.",
+      confirmStepDown:
+        "You will no longer be an admin. Only the owner can add you again.",
+      confirmYes: "Yes, go on",
+      cancel: "Cancel",
+      doneTitle: "Admins changed",
+      added: "{{address}} is now an admin.",
+      removed: "{{address}} is no longer an admin.",
+      steppedDown:
+        "You are no longer an admin. Sign in again to use your other roles.",
+      signIn: "Sign in again",
+      back: "Back to the admins",
     },
   },
   batch: {
@@ -1304,27 +1341,19 @@ const en = {
   reservation: {
     title: "Release the reservation of batch {{batchId}}",
     loading: "Loading the reservation",
-    reservedBy: "Reserved by",
-    reservedUntil: "Reserved until",
     until: "until {{time}}",
-    intro: {
-      transporter:
-        "Release the job if you will not pick it up. It goes back on the job board, and any transporter can reserve it. Sign the release in your wallet.",
-      lister:
-        "Release the reservation if this transporter will not come. The job goes back on the job board, and any transporter can reserve it. Sign the release in your wallet.",
-    },
+    intro:
+      "Release the job if you will not pick it up. It goes back on the job board for the other transporters. You cannot reserve this batch again at this stage. Sign the release in your wallet.",
     notReserved: "This batch is not reserved, so there is nothing to release.",
     noJob:
       "The reservation is on the blockchain, but the job is not saved as reserved yet. Try again in a minute.",
     note: "You sign the transaction in MetaMask.",
     submit: "Release reservation",
-    link: "Release reservation",
-    back: "Back to your batches",
     working: "Working",
     done: {
       title: "Reservation released",
       intro:
-        "Batch {{batchId}} is back on the job board. Any transporter can reserve it.",
+        "Batch {{batchId}} is back on the job board for the other transporters.",
     },
     pending:
       "Your release of batch {{batchId}} is on chain, but it was not saved yet.",
@@ -1488,15 +1517,17 @@ const en = {
       unavailable:
         "You are marked as unavailable, so you cannot reserve jobs. Mark yourself available in Settings first.",
       toSettings: "Open Settings",
+      blocked:
+        "You cannot reserve this batch again at this stage, because your earlier reservation ended without a pickup.",
     },
     reserve: {
       title: "Reserve batch {{batchId}}",
       intro:
-        "Reserving keeps this job for you for 48 hours, so no other transporter takes it. Sign the reservation in your wallet, then drive to the pickup. You record the pickup when you are there. After 48 hours the job goes back on the board.",
+        "Reserving keeps this job for you for 48 hours, so no other transporter takes it. Sign the reservation in your wallet, then drive to the pickup. You record the pickup when you are there. After 48 hours the job goes back on the board, and you cannot reserve it again at this stage.",
       loading: "Loading the job",
       gone: "This job is not on the board any more. Another transporter may have reserved it.",
       backToBoard: "Back to the job board",
-      note: "After 48 hours the job goes back on the board.",
+      note: "After 48 hours, or if you release it, you cannot reserve this batch again at this stage.",
       submit: "Reserve",
       working: "Working",
     },
@@ -1517,7 +1548,7 @@ const en = {
       loading: "Loading the job",
       gone: "This batch is not reserved for you. Reserve it on the job board first, or check My jobs if you already picked it up.",
       expired:
-        "Your reservation ran out after 48 hours, so you cannot pick this batch up with it. If the job is still on the board, reserve it again.",
+        "Your reservation ran out after 48 hours, so you cannot pick this batch up with it, and you cannot reserve it again at this stage.",
       backToBoard: "Back to the job board",
       record: "Pickup record",
       submit: "Claim and pick up",
@@ -1674,7 +1705,8 @@ const en = {
     delayHint:
       "Leave the delay fields empty if the trip had no delay. With a delay, the reason and the place are needed too.",
     needDelayReason: "Choose the reason for the delay.",
-    needDelayLocation: "Choose where the delay happened.",
+    needDelayLocation: "Choose the checkpoint.",
+    needDelayPlace: "Write where the delay happened.",
     needOther: "Write what it is, because you chose Other.",
     certificationsHint:
       "For example organic or ISO 22000. If you have none, write None.",
@@ -1710,6 +1742,7 @@ const en = {
     register: "Register participant",
     revoke: "Revoke a role",
     roleHistory: "Role change history",
+    admins: "Admins",
     createBatch: "Create batch",
     jobBoard: "Job board",
     activeJobs: "My active jobs",
@@ -1727,7 +1760,7 @@ const en = {
     Retailer: "Retailer",
   },
   statuses: {
-    Created: "Held by custodian",
+    Claimed: "Held by custodian",
     Listed: "Waiting for pickup",
     Reserved: "Reserved by a transporter",
     PendingHandover: "Waiting for receipt",

@@ -9,7 +9,7 @@ const status = (key, tone) => ({
 
 // Custody status from GET /batches/:id/chain.
 export const STATUS = {
-  Created: status("Created", "success"),
+  Claimed: status("Claimed", "success"),
   Listed: status("Listed", "warning"),
   Reserved: status("Reserved", "warning"),
   PendingHandover: status("PendingHandover", "warning"),

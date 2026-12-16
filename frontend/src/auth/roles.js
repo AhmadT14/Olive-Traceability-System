@@ -61,6 +61,7 @@ export const ROLE_NAV = {
     link("/admin/participants/new", "register"),
     link("/admin/participants/revoke", "revoke"),
     link("/admin/role-history", "roleHistory"),
+    link("/admin/admins", "admins"),
   ],
   farmer: [
     link("/farmer", "overview"),

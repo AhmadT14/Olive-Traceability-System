@@ -48,7 +48,7 @@ const COLUMNS = [
     get label() {
       return t("admin.delays.columns.location");
     },
-    render: (d) => placeLabel(d.delayLocation),
+    render: (d) => placeLabel(d.delayLocation, d.delayPlace),
   },
   {
     key: "recorded",
