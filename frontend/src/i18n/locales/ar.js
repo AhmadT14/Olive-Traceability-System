@@ -68,7 +68,7 @@ const ar = {
       oil: "زيت زيتون",
     },
     now: {
-      Created: "موجودة الآن لدى",
+      Claimed: "موجودة الآن لدى",
       Listed: "بانتظار النقل من",
       Reserved: "بانتظار النقل من",
       PendingHandover: "سُلّمت إلى",
@@ -1677,7 +1677,7 @@ const ar = {
     Retailer: "المتجر",
   },
   statuses: {
-    Created: "بحوزة الحائز",
+    Claimed: "بحوزة الحائز",
     Listed: "بانتظار النقل",
     Reserved: "محجوزة لناقل",
     PendingHandover: "بانتظار تأكيد الاستلام",

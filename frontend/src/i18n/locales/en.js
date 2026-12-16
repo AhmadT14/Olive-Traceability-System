@@ -58,7 +58,7 @@ const en = {
       oil: "Olive oil",
     },
     now: {
-      Created: "Now at",
+      Claimed: "Now at",
       Listed: "Waiting for pickup at",
       Reserved: "Waiting for pickup at",
       PendingHandover: "Delivered to",
@@ -1720,7 +1720,7 @@ const en = {
     Retailer: "Retailer",
   },
   statuses: {
-    Created: "Held by custodian",
+    Claimed: "Held by custodian",
     Listed: "Waiting for pickup",
     Reserved: "Reserved by a transporter",
     PendingHandover: "Waiting for receipt",

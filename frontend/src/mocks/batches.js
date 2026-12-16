@@ -60,8 +60,9 @@ function canonical(record) {
 // Kept in localStorage, so every tab sees the same mock chain, like a real
 // chain. Each mock call reloads it first, so two open tabs (for example a
 // farmer and a transporter) never overwrite each other. "Reset mock data" in
-// the app header clears it.
-const STORE_KEY = "olive_mock_chain";
+// the app header clears it. The name changes when the saved shape does
+// (v2: the custody status Created became Claimed).
+const STORE_KEY = "olive_mock_chain_v2";
 
 function loadStore() {
   try {
@@ -579,7 +580,7 @@ const APPLY = {
     if (status !== "Reserved" || !same(reservedBy, action.caller)) return false;
     batch.chain = {
       ...batch.chain,
-      status: "Created",
+      status: "Claimed",
       custodian: action.caller,
       reservedBy: ZERO,
       reservedUntil: null,
@@ -594,7 +595,7 @@ const APPLY = {
   },
   handover(action, event, batch) {
     if (
-      batch.chain.status !== "Created" ||
+      batch.chain.status !== "Claimed" ||
       !same(batch.chain.custodian, action.caller)
     )
       return false;
@@ -619,7 +620,7 @@ const APPLY = {
     )
       return false;
     batch.chain = {
-      status: "Created",
+      status: "Claimed",
       stage: NEXT_STAGE[batch.chain.stage],
       custodian: action.caller,
       pendingTarget: ZERO,
@@ -652,7 +653,7 @@ const APPLY = {
   },
   listing(action, event, batch) {
     if (
-      batch.chain.status !== "Created" ||
+      batch.chain.status !== "Claimed" ||
       !same(batch.chain.custodian, action.caller)
     )
       return false;
@@ -1119,7 +1120,7 @@ export async function prepareHandoverMock(body) {
   if (!same(batch.chain.custodian, caller)) {
     throw new ApiError(409, "caller is not current custodian");
   }
-  if (batch.chain.status !== "Created") {
+  if (batch.chain.status !== "Claimed") {
     throw new ApiError(409, "batch not in a handover-ready state");
   }
   if (!same(batch.chain.destination, targetAddress)) {
@@ -1264,7 +1265,7 @@ export async function batchDestinationsMock(batchId) {
   refresh();
   const caller = mockCaller();
   const batch = findBatch(batchId, "batch not found");
-  if (batch.chain.status !== "Created") {
+  if (batch.chain.status !== "Claimed") {
     throw new ApiError(409, "batch is not ready to be listed for pickup");
   }
   if (!same(batch.chain.custodian, caller)) {
@@ -1331,7 +1332,7 @@ export async function prepareStageListingMock(kind, body) {
     );
   }
   if (
-    batch.chain.status !== "Created" ||
+    batch.chain.status !== "Claimed" ||
     !same(batch.chain.custodian, caller)
   ) {
     throw new ApiError(409, "caller is not current custodian");
