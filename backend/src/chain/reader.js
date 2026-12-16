@@ -54,6 +54,12 @@ export function hasAdminRole(address) {
   return registry.hasRole(ZeroHash, address);
 }
 
+export const getRegistryOwner = () => registry.owner();
+
+export const getAdmins = async () => [
+  ...(await registry.getRoleMembers(ZeroHash)),
+];
+
 // Fetches a tx receipt and decodes the logs emitted by one contract.
 async function decodeReceipt(contract, txHash, toEvent) {
   const receipt = await provider.getTransactionReceipt(txHash);

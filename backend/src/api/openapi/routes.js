@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   confirmRoleChangeSchema,
   prepareRoleChangeSchema,
+  prepareAdminChangeSchema,
 } from "../../validation/admin.schemas.js";
 import {
   loginBodySchema,
@@ -50,7 +51,9 @@ import {
   walletAddressParamSchema,
 } from "../../validation/request.schemas.js";
 import {
+  adminChangePreparedResponseSchema,
   adminParticipantsResponseSchema,
+  adminsResponseSchema,
   applicationsResponseSchema,
   attachmentResponseSchema,
   categoriesResponseSchema,
@@ -735,6 +738,25 @@ export const routes = [
     errors: [400, ...SIGNED_IN, 403, 404, 409, 422, 500],
   },
 
+  {
+    method: "get",
+    path: "/admin/admins",
+    tag: "Admin",
+    summary: "Registry admins, with the owner marked",
+    auth: true,
+    response: adminsResponseSchema,
+    errors: [401, 403, 500, 503],
+  },
+  {
+    method: "post",
+    path: "/admin/admins/prepare-change",
+    tag: "Admin",
+    summary: "Prepare adding or removing an admin (owner), or stepping down",
+    auth: true,
+    body: prepareAdminChangeSchema,
+    response: adminChangePreparedResponseSchema,
+    errors: [400, 401, 403, 409, 422, 500, 503],
+  },
   {
     method: "post",
     path: "/admin/participants/prepare-role-change",

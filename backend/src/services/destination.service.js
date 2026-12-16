@@ -38,7 +38,7 @@ export async function listBatchDestinations(user, rawBatchId) {
     const batch = await getBatch(batchId);
     if (batch.status === "None")
       throw notFound("BATCH_NOT_FOUND", "batch not found");
-    if (batch.status !== "Created") {
+    if (batch.status !== "Claimed") {
       throw conflict(
         "BATCH_NOT_LISTABLE",
         "batch is not ready to be listed for pickup",

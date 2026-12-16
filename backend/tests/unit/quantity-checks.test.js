@@ -142,7 +142,7 @@ test("the verify response schema accepts the warnings", () => {
   const response = {
     batch: {
       batchId: "B1",
-      status: "Created",
+      status: "Claimed",
       stage: "Mill",
       custodian: "0x1",
       pendingTarget: "0x0",

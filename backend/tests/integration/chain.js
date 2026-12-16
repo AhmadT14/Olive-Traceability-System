@@ -4,6 +4,7 @@ import {
   decodeCustodyTx,
   getBatch,
   getBatchHistory,
+  getRegistryOwner,
   hasAdminRole,
   hasRole,
 } from "../../src/chain/reader.js";
@@ -35,6 +36,7 @@ export function fakeChain() {
       roles.get(address.toLowerCase())?.has(role) ?? false,
   );
   hasAdminRole.mockResolvedValue(false);
+  getRegistryOwner.mockResolvedValue(ZeroAddress);
   getBatch.mockImplementation(
     async (batchId) => batches.get(batchId) ?? EMPTY_BATCH,
   );

@@ -44,7 +44,7 @@ export async function claimBatch(user, rawBatchId, body) {
     if (!batchExists(batch))
       throw notFound("BATCH_NOT_FOUND", "batch not found");
     if (
-      batch.status !== "Created" ||
+      batch.status !== "Claimed" ||
       !sameAddress(batch.custodian, user.address)
     ) {
       throw conflict(

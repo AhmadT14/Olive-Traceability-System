@@ -33,7 +33,7 @@ const NOBODY = "0x0000000000000000000000000000000000000000";
 
 const batch = (over) => ({
   batchId: "B1",
-  status: "Created",
+  status: "Claimed",
   stage: "Farm",
   custodian: OTHER,
   pendingTarget: NOBODY,
@@ -43,11 +43,12 @@ const batch = (over) => ({
   ...over,
 });
 
-test("session and login responses carry isAdmin and the token expiry", () => {
+test("session and login responses carry isAdmin, isOwner and the token expiry", () => {
   const session = {
     address: ME,
     roles: ["MILL"],
     isAdmin: true,
+    isOwner: false,
     expiresAt: "2026-10-30T12:00:00.000Z",
   };
   assert.ok(sessionSchema.safeParse(session).success);

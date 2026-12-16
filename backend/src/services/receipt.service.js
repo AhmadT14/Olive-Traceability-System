@@ -47,7 +47,7 @@ export async function recordReceipt(user, rawBatchId, body) {
       );
     }
     if (
-      batch.status !== "Created" ||
+      batch.status !== "Claimed" ||
       !sameAddress(batch.custodian, user.address)
     ) {
       throw conflict(

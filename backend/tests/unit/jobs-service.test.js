@@ -52,7 +52,7 @@ const JOBS = [
 ];
 const CHAIN = {
   A: { status: "Listed", stage: "Farm", custodian: FARM },
-  B: { status: "Created", stage: "Farm", custodian: CALLER },
+  B: { status: "Claimed", stage: "Farm", custodian: CALLER },
   C: { status: "Listed", stage: "Exporter", custodian: EXPORTER },
 };
 const ROLE_OF = {

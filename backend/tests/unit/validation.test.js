@@ -75,6 +75,7 @@ test("response schemas accept the shapes the services return", () => {
       address: "0x1",
       roles: ["FARMER"],
       isAdmin: false,
+      isOwner: false,
       expiresAt: "2026-10-30T12:00:00.000Z",
       token: "a.b.c",
     }).success,
@@ -84,7 +85,7 @@ test("response schemas accept the shapes the services return", () => {
   assert.equal(
     chainBatchResponseSchema.safeParse({
       batchId: "b1",
-      status: "Created",
+      status: "Claimed",
       stage: "Farm",
       custodian: "0x1",
       pendingTarget: "0x2",

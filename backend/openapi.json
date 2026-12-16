@@ -287,6 +287,9 @@
                     "isAdmin": {
                       "type": "boolean"
                     },
+                    "isOwner": {
+                      "type": "boolean"
+                    },
                     "expiresAt": {
                       "type": "string"
                     },
@@ -298,6 +301,7 @@
                     "address",
                     "roles",
                     "isAdmin",
+                    "isOwner",
                     "expiresAt",
                     "token"
                   ],
@@ -353,6 +357,9 @@
                     "isAdmin": {
                       "type": "boolean"
                     },
+                    "isOwner": {
+                      "type": "boolean"
+                    },
                     "expiresAt": {
                       "type": "string"
                     },
@@ -364,6 +371,7 @@
                     "address",
                     "roles",
                     "isAdmin",
+                    "isOwner",
                     "expiresAt",
                     "token"
                   ],
@@ -438,6 +446,9 @@
                     "isAdmin": {
                       "type": "boolean"
                     },
+                    "isOwner": {
+                      "type": "boolean"
+                    },
                     "expiresAt": {
                       "type": "string"
                     }
@@ -446,6 +457,7 @@
                     "address",
                     "roles",
                     "isAdmin",
+                    "isOwner",
                     "expiresAt"
                   ],
                   "additionalProperties": false
@@ -9662,6 +9674,192 @@
         }
       }
     },
+    "/admin/admins": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Registry admins, with the owner marked",
+        "operationId": "getAdminAdmins",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "admins": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "address": {
+                            "type": "string"
+                          },
+                          "isOwner": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "address",
+                          "isOwner"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "admins"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "500": {
+            "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/admin/admins/prepare-change": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Prepare adding or removing an admin (owner), or stepping down",
+        "operationId": "postAdminAdminsPrepareChange",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "address": {
+                    "type": "string"
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "add",
+                      "remove"
+                    ]
+                  }
+                },
+                "required": [
+                  "address",
+                  "action"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "address": {
+                      "type": "string"
+                    },
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "add",
+                        "remove"
+                      ]
+                    },
+                    "transaction": {
+                      "type": "object",
+                      "properties": {
+                        "to": {
+                          "type": "string"
+                        },
+                        "data": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": "string"
+                        },
+                        "from": {
+                          "type": "string"
+                        },
+                        "chainId": {
+                          "type": "number"
+                        },
+                        "gas": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "to",
+                        "data",
+                        "value",
+                        "from",
+                        "chainId",
+                        "gas"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "address",
+                    "action",
+                    "transaction"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "500": {
+            "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
     "/admin/participants/prepare-role-change": {
       "post": {
         "tags": [
@@ -10951,6 +11149,7 @@
               "NOT_RETAILER",
               "NOT_TRANSPORTER",
               "NOT_ADMIN",
+              "NOT_OWNER",
               "NO_ROLE",
               "NOT_CUSTODIAN",
               "NOT_PENDING_TARGET",
@@ -10964,6 +11163,8 @@
               "ALREADY_HAS_ROLE",
               "DOES_NOT_HAVE_ROLE",
               "ROLE_STATE_MISMATCH",
+              "ALREADY_ADMIN",
+              "OWNER_CANNOT_BE_REMOVED",
               "PARTICIPANT_NOT_FOUND",
               "PROFILE_NOT_FOUND",
               "FILE_NOT_FOUND",

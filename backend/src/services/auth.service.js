@@ -16,7 +16,7 @@ import {
   loginBodySchema,
   nonceBodySchema,
 } from "../validation/auth.schemas.js";
-import { hasAdminRole } from "../chain/reader.js";
+import { getRegistryOwner, hasAdminRole } from "../chain/reader.js";
 import { readRoles } from "./participant.service.js";
 import { sameAddress } from "../chain/addresses.js";
 import { parseWalletAddress } from "../validation/parse.js";
@@ -100,18 +100,24 @@ export async function login(body) {
 // Reads a wallet's roles and admin flag from the chain.
 async function readChainAccess(address) {
   try {
-    const [roles, isAdmin] = await Promise.all([
+    const [roles, isAdmin, owner] = await Promise.all([
       readRoles(address),
       hasAdminRole(address),
+      getRegistryOwner(),
     ]);
-    return { roles, isAdmin };
+    return { roles, isAdmin, isOwner: sameAddress(address, owner) };
   } catch (err) {
     throw serviceUnavailable("CHAIN_UNAVAILABLE", "chain unavailable", err);
   }
 }
 
 // Signs a token and returns the session the API reports.
-function issueSession(address, { roles, isAdmin }, authTime, sessionId) {
+function issueSession(
+  address,
+  { roles, isAdmin, isOwner },
+  authTime,
+  sessionId,
+) {
   const claims = { address, roles, ...(isAdmin && { admin: true }) };
   const token = signToken(claims, config.JWT_SECRET, {
     authTime,
@@ -121,6 +127,7 @@ function issueSession(address, { roles, isAdmin }, authTime, sessionId) {
     address,
     roles,
     isAdmin,
+    isOwner,
     expiresAt: expiryOf(jwt.decode(token).exp),
     token,
   };
@@ -174,11 +181,12 @@ export async function createLoginNonce(body) {
 // Who the bearer token belongs to. The admin flag is read from the registry
 // each time, so it follows an admin handover without needing a new login.
 export async function getSession(user) {
-  const { roles, isAdmin } = await readChainAccess(user.address);
+  const { roles, isAdmin, isOwner } = await readChainAccess(user.address);
   return {
     address: user.address,
     roles,
     isAdmin,
+    isOwner,
     expiresAt: expiryOf(user.exp),
   };
 }

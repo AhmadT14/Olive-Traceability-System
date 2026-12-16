@@ -159,14 +159,14 @@ beforeEach(() => {
 test("the chain enums know the reserved status", () => {
   assert.deepEqual(Status, [
     "None",
-    "Created",
+    "Claimed",
     "Listed",
     "PendingHandover",
     "Reserved",
   ]);
   assert.equal(isListedForPickup(listed), true);
   assert.equal(isListedForPickup(reservedByCaller), true);
-  assert.equal(isListedForPickup({ status: "Created" }), false);
+  assert.equal(isListedForPickup({ status: "Claimed" }), false);
 });
 
 test("the checks follow the contract's reservation rules", () => {

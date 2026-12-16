@@ -16,6 +16,11 @@ export const prepareRoleChangeSchema = z.object({
   licenseCertificate: attachmentSchema.optional(),
 });
 
+export const prepareAdminChangeSchema = z.object({
+  address: walletAddressSchema,
+  action: z.enum(["add", "remove"]),
+});
+
 const roleChangeIdentity = {
   address: walletAddressSchema,
   role: z.enum(roleNames),

@@ -38,7 +38,7 @@ export function classifyBatchForParticipant(batch, address) {
   if (batch.status === "Listed" || batch.status === "Reserved") {
     return "listedByMe";
   }
-  if (batch.status === "Created" || batch.status === "PendingHandover") {
+  if (batch.status === "Claimed" || batch.status === "PendingHandover") {
     return "holding";
   }
   return null;
@@ -58,7 +58,7 @@ export function checkCanPostForPickup({ batch, actor }) {
   if (!sameAddress(batch.custodian, actor)) {
     return deny("NOT_CUSTODIAN", "caller is not current custodian");
   }
-  if (batch.status !== "Created")
+  if (batch.status !== "Claimed")
     return deny("BATCH_NOT_LISTABLE", "batch not in a listable state");
   if (getNextStage(batch.stage) === null)
     return deny("BATCH_AT_FINAL_STAGE", "batch already at final stage");
@@ -122,7 +122,7 @@ export function checkCanInitiateHandover({ batch, actor, role, targetRole }) {
   }
   if (role !== "TRANSPORTER")
     return deny("NOT_TRANSPORTER", "caller is not a transporter");
-  if (batch.status !== "Created") {
+  if (batch.status !== "Claimed") {
     return deny(
       "BATCH_NOT_HANDOVER_READY",
       "batch not in a handover-ready state",

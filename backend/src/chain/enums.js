@@ -2,7 +2,7 @@ import { id, ZeroHash } from "ethers";
 
 export const Status = [
   "None",
-  "Created",
+  "Claimed",
   "Listed",
   "PendingHandover",
   "Reserved",

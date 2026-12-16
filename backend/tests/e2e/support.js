@@ -94,7 +94,7 @@ export async function as(role) {
   return sessions[role];
 }
 
-export async function addTransporter(name) {
+export async function addWallet(name) {
   const wallet = Wallet.createRandom(provider);
   const admin = (await as("ADMIN")).wallet;
   const nonce = await provider.getTransactionCount(admin.address, "latest");
@@ -104,6 +104,12 @@ export async function addTransporter(name) {
     nonce,
   });
   await funding.wait();
+  sessions[name] = await signIn(wallet, name);
+  return wallet;
+}
+
+export async function addTransporter(name) {
+  const wallet = await addWallet(name);
 
   const change = {
     address: wallet.address,
