@@ -306,3 +306,62 @@ export function listAvailable(exec = db) {
     .where(eq(transporterJobs.status, "available"))
     .orderBy(desc(transporterJobs.createdAt), desc(transporterJobs.id));
 }
+
+const receivedQuantity = sql`(case when ${batchEvents.details}->>'quantity_received' ~ '^[0-9]+(\\.[0-9]+)?$' then (${batchEvents.details}->>'quantity_received')::double precision end)`;
+const receivedMonth = sql`to_char(${batchEvents.recordedAt} at time zone 'UTC', 'YYYY-MM')`;
+
+export function countReceivedByMonth(party, exec = db) {
+  return exec
+    .select({
+      month: sql`${receivedMonth}`,
+      detailsType: batchEvents.detailsType,
+      batches: sql`count(*)`.mapWith(Number),
+      quantity: sql`coalesce(sum(${receivedQuantity}), 0)`.mapWith(Number),
+    })
+    .from(transporterJobs)
+    .innerJoin(
+      batchEvents,
+      and(
+        eq(batchEvents.batchId, transporterJobs.batchId),
+        eq(batchEvents.eventTxHash, transporterJobs.receiptTxHash),
+      ),
+    )
+    .where(
+      and(
+        eq(transporterJobs.destinationParty, party),
+        eq(transporterJobs.status, "completed"),
+      ),
+    )
+    .groupBy(receivedMonth, batchEvents.detailsType)
+    .orderBy(receivedMonth, batchEvents.detailsType);
+}
+
+const ACTIVE_STATUSES = ["reserved", "claimed", "handover_pending"];
+
+export function countJobsByListingType(transporter, exec = db) {
+  const mine = eq(transporterJobs.transporter, transporter);
+  return exec
+    .select({
+      listingType: batchEvents.detailsType,
+      open: sql`count(*) filter (where ${eq(transporterJobs.status, "available")})`.mapWith(
+        Number,
+      ),
+      active:
+        sql`count(*) filter (where ${and(mine, inArray(transporterJobs.status, ACTIVE_STATUSES))})`.mapWith(
+          Number,
+        ),
+      completed:
+        sql`count(*) filter (where ${and(mine, eq(transporterJobs.status, "completed"))})`.mapWith(
+          Number,
+        ),
+    })
+    .from(transporterJobs)
+    .leftJoin(
+      batchEvents,
+      and(
+        eq(batchEvents.batchId, transporterJobs.batchId),
+        eq(batchEvents.eventTxHash, transporterJobs.listingTxHash),
+      ),
+    )
+    .groupBy(batchEvents.detailsType);
+}

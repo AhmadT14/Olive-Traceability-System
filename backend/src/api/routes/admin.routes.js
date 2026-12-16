@@ -15,6 +15,7 @@ import { signOutWallet } from "../../services/auth.service.js";
 import {
   countBatchesPerStage,
   getDelayStatistics,
+  getParticipantStatistics,
   listDelays,
 } from "../../services/stats.service.js";
 import {
@@ -22,6 +23,7 @@ import {
   adminParticipantsResponseSchema,
   adminsResponseSchema,
   batchStageStatsResponseSchema,
+  participantStatsResponseSchema,
   delayStatsResponseSchema,
   delaysResponseSchema,
   participantEventsResponseSchema,
@@ -103,6 +105,18 @@ router.get(
       body: await countBatchesPerStage(req.user),
     }),
     batchStageStatsResponseSchema,
+  ),
+);
+
+router.get(
+  "/admin/stats/participants",
+  requireAuth,
+  handle(
+    async (req) => ({
+      status: 200,
+      body: await getParticipantStatistics(req.user),
+    }),
+    participantStatsResponseSchema,
   ),
 );
 

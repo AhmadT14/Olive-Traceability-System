@@ -64,6 +64,14 @@ test("delayed deliveries are filtered by reason, minimum minutes and transporter
   ]);
   const plain = deliveries.listDelayedDeliveries({}, offline).toSQL();
   assert.equal(plain.sql.includes("limit"), false, plain.sql);
+  for (const key of ["delay_reason_other", "delay_location_other"]) {
+    assert.ok(
+      plain.sql.includes(
+        `nullif(trim("batch_events"."details"->>'${key}'), '')`,
+      ),
+      plain.sql,
+    );
+  }
 });
 
 test("delays are grouped by reason and by transporter", () => {
@@ -140,6 +148,8 @@ test("the delay response schemas accept the service shapes", () => {
           delayMinutes: 45,
           delayReason: "checkpoint",
           delayLocation: null,
+          delayReasonOther: null,
+          delayLocationOther: null,
           delayPlace: "Sinjil road",
           delayLatitude: 32.0325,
           delayLongitude: null,

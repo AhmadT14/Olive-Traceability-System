@@ -49,6 +49,8 @@ beforeEach(() => {
         delayMinutes: 45,
         delayReason: "checkpoint",
         delayLocation: undefined,
+        delayReasonOther: "Flat tyre",
+        delayLocationOther: undefined,
         delayPlace: "Sinjil road",
         delayLatitude: 32.0325,
         delayLongitude: 35.265,
@@ -111,6 +113,8 @@ test("the delay list passes the filters and paging to the database", async () =>
   });
   assert.equal(delays[0].delayLocation, null);
   assert.equal(delays[0].delayPlace, "Sinjil road");
+  assert.equal(delays[0].delayReasonOther, "Flat tyre");
+  assert.equal(delays[0].delayLocationOther, null);
   assert.equal(delays[0].delayLatitude, 32.0325);
   assert.equal(delays[0].delayLongitude, 35.265);
   assert.equal(delays[0].delayMinutes, 45);

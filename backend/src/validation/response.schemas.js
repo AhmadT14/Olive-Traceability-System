@@ -341,6 +341,8 @@ export const delaysResponseSchema = z.object({
       delayMinutes: z.number(),
       delayReason: z.string().nullable(),
       delayLocation: z.string().nullable(),
+      delayReasonOther: z.string().nullable(),
+      delayLocationOther: z.string().nullable(),
       delayPlace: z.string().nullable(),
       delayLatitude: z.number().nullable(),
       delayLongitude: z.number().nullable(),
@@ -561,5 +563,50 @@ export const participantEventsResponseSchema = z.object({
         ])
         .nullable(),
     }),
+  ),
+});
+
+export const createdStatsResponseSchema = z.object({
+  total: z.number().int().nonnegative(),
+  kilograms: z.number().nonnegative(),
+  byMonth: z.array(
+    z.object({
+      month: z.string(),
+      batches: z.number().int().nonnegative(),
+      kilograms: z.number().nonnegative(),
+    }),
+  ),
+  byStage: z.array(z.object({ stage: z.string(), count: z.number() })),
+});
+
+export const receivedStatsResponseSchema = z.object({
+  total: z.number().int().nonnegative(),
+  byMonth: z.array(
+    z.object({
+      month: z.string(),
+      detailsType: z.string(),
+      batches: z.number().int().nonnegative(),
+      quantity: z.number().nonnegative(),
+    }),
+  ),
+});
+
+export const jobStatsResponseSchema = z.object({
+  routes: z.array(
+    z.object({
+      from: z.string().nullable(),
+      to: z.string().nullable(),
+      open: z.number().int().nonnegative(),
+      active: z.number().int().nonnegative(),
+      completed: z.number().int().nonnegative(),
+    }),
+  ),
+});
+
+export const participantStatsResponseSchema = z.object({
+  total: z.number().int().nonnegative(),
+  withoutRole: z.number().int().nonnegative(),
+  byRole: z.array(
+    z.object({ role: z.string(), count: z.number().int().nonnegative() }),
   ),
 });

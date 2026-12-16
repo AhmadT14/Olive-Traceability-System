@@ -10,12 +10,20 @@ import {
   updateMyProfile,
 } from "../../services/me.service.js";
 import {
+  getCreatedStatistics,
+  getJobStatistics,
+  getReceivedStatistics,
+} from "../../services/stats.service.js";
+import {
   availabilityResponseSchema,
   createdBatchesResponseSchema,
+  createdStatsResponseSchema,
+  jobStatsResponseSchema,
   myBatchesResponseSchema,
   myProfileResponseSchema,
   pendingSavesResponseSchema,
   receivedBatchesResponseSchema,
+  receivedStatsResponseSchema,
 } from "../../validation/response.schemas.js";
 import { handle } from "../response.js";
 
@@ -96,6 +104,39 @@ router.get(
       body: await listMyPendingSaves(req.user, req.query),
     }),
     pendingSavesResponseSchema,
+  ),
+);
+
+router.get(
+  "/me/stats/created",
+  requireAuth,
+  handle(
+    async (req) => ({
+      status: 200,
+      body: await getCreatedStatistics(req.user),
+    }),
+    createdStatsResponseSchema,
+  ),
+);
+
+router.get(
+  "/me/stats/received",
+  requireAuth,
+  handle(
+    async (req) => ({
+      status: 200,
+      body: await getReceivedStatistics(req.user),
+    }),
+    receivedStatsResponseSchema,
+  ),
+);
+
+router.get(
+  "/me/stats/jobs",
+  requireAuth,
+  handle(
+    async (req) => ({ status: 200, body: await getJobStatistics(req.user) }),
+    jobStatsResponseSchema,
   ),
 );
 
