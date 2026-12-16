@@ -889,6 +889,25 @@ function shapeJob({ transporter, source, destination, ...job }) {
   };
 }
 
+// Like the contract: a transporter whose reservation of this batch ended
+// without a pickup at its current stage (released, or run out) cannot
+// reserve it again at that stage.
+function gaveUp(batch, caller) {
+  const since = batch.events.findLastIndex(
+    (e) => e.name === "BatchCreated" || e.name === "BatchListed",
+  );
+  const released = batch.events
+    .slice(since + 1)
+    .some(
+      (e) =>
+        e.name === "ReservationReleased" && same(e.args.transporter, caller),
+    );
+  const { status, reservedBy, reservedUntil } = batch.chain;
+  const ranOut =
+    status === "Reserved" && same(reservedBy, caller) && isPast(reservedUntil);
+  return released || ranOut;
+}
+
 function requireTransporter(caller) {
   if (!mockRoles(caller).includes("TRANSPORTER")) {
     throw new ApiError(403, "caller is not a transporter");
@@ -910,7 +929,11 @@ export async function transporterJobsMock({ mine = false } = {}) {
           same(job.transporter, caller)
         : job.status === "available" &&
           ["Listed", "Reserved"].includes(batch.chain.status);
-      if (keep) list.push(shapeJob(job));
+      if (keep)
+        list.push({
+          ...shapeJob(job),
+          reservationBlocked: gaveUp(batch, caller),
+        });
     }
   }
   return { jobs: list };
@@ -1038,6 +1061,14 @@ export async function prepareReserveMock(jobId) {
   }
   if (!same(chain.custodian, job.source)) {
     throw new ApiError(409, "batch is no longer listed by this job's source");
+  }
+  if (gaveUp(batch, caller)) {
+    throw new ApiError(
+      409,
+      "transporter already gave up this batch",
+      undefined,
+      "RESERVATION_BLOCKED",
+    );
   }
   const { transaction } = preparedTx({
     kind: "reserve",

@@ -450,6 +450,8 @@ const en = {
     jobOutdated: "This job is out of date. Reload the job board.",
     reserveFirst: "Reserve this job on the job board before you pick it up.",
     reservedByOther: "Another transporter reserved this batch.",
+    reservationBlocked:
+      "Your earlier reservation of this batch ended without a pickup, so you cannot reserve it again at this stage.",
     reservationGone:
       "The blockchain does not show your reservation any more. Reload the page.",
     reservationSaved: "This reservation is already saved.",
@@ -1477,15 +1479,17 @@ const en = {
       unavailable:
         "You are marked as unavailable, so you cannot reserve jobs. Mark yourself available in Settings first.",
       toSettings: "Open Settings",
+      blocked:
+        "You cannot reserve this batch again at this stage, because your earlier reservation ended without a pickup.",
     },
     reserve: {
       title: "Reserve batch {{batchId}}",
       intro:
-        "Reserving keeps this job for you for 48 hours, so no other transporter takes it. Sign the reservation in your wallet, then drive to the pickup. You record the pickup when you are there. After 48 hours the job goes back on the board.",
+        "Reserving keeps this job for you for 48 hours, so no other transporter takes it. Sign the reservation in your wallet, then drive to the pickup. You record the pickup when you are there. After 48 hours the job goes back on the board, and you cannot reserve it again at this stage.",
       loading: "Loading the job",
       gone: "This job is not on the board any more. Another transporter may have reserved it.",
       backToBoard: "Back to the job board",
-      note: "After 48 hours the job goes back on the board.",
+      note: "After 48 hours, or if you release it, you cannot reserve this batch again at this stage.",
       submit: "Reserve",
       working: "Working",
     },
@@ -1506,7 +1510,7 @@ const en = {
       loading: "Loading the job",
       gone: "This batch is not reserved for you. Reserve it on the job board first, or check My jobs if you already picked it up.",
       expired:
-        "Your reservation ran out after 48 hours, so you cannot pick this batch up with it. If the job is still on the board, reserve it again.",
+        "Your reservation ran out after 48 hours, so you cannot pick this batch up with it, and you cannot reserve it again at this stage.",
       backToBoard: "Back to the job board",
       record: "Pickup record",
       submit: "Claim and pick up",
