@@ -213,7 +213,7 @@ The farm record's `location` is free text, like a profile's, with its map point 
 
 ### Profile details keys
 
-`details` holds the role-specific profile fields. Keys are camelCase, and that is final. Every key of the role is required and must not be empty or only spaces; a missing or blank key is a `422`. These keys are optional: `certificationDetails` (the names of the participant's quality certificates, such as `Organic, ISO 22000`; their files go in `certificateFiles`) and the licence details `licenseDetails`, `exportLicenseDetails`, `importLicenseDetails` and `retailLicenseDetails`. They may be left out, but when sent they must not be blank. Text fields are strings; a capacity is a number or a numeric string greater than 0.
+`details` holds the role-specific profile fields. Keys are camelCase, and that is final. Every key of the role is required and must not be empty or only spaces; a missing or blank key is a `422`. The one optional key is `certificationDetails` (the names of the participant's quality certificates, such as `Organic, ISO 22000`; their files go in `certificateFiles`): it may be left out, but when sent it must not be blank. The licence details keys (`licenseDetails`, `exportLicenseDetails`, `importLicenseDetails`, `retailLicenseDetails`) are required, as they describe the required licence certificate. Text fields are strings; a capacity is a number or a numeric string greater than 0.
 
 | Role | Keys |
 | --- | --- |

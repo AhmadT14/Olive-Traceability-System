@@ -30,13 +30,7 @@ const CREATED = new Date(Date.UTC(2026, 10, 9));
 const profile = profileFor("FARMER");
 const certificate = { name: "licence.pdf", sha256: "a".repeat(64) };
 const isoFile = { name: "iso.pdf", sha256: "b".repeat(64) };
-const OPTIONAL_DETAIL_KEYS = [
-  "certificationDetails",
-  "licenseDetails",
-  "exportLicenseDetails",
-  "importLicenseDetails",
-  "retailLicenseDetails",
-];
+const OPTIONAL_DETAIL_KEYS = ["certificationDetails"];
 
 const row = (overrides = {}) => ({
   id: 4,
@@ -351,7 +345,7 @@ test("an invalid application id is a bad request", async () => {
   );
 });
 
-test("every profile field and role detail but the certificate and licence details is required and must not be blank", async () => {
+test("every profile field and role detail but the certification details is required and must not be blank", async () => {
   const { profileSchema, profileDetailsSchemas } =
     await import("../../src/validation/participant.schemas.js");
   for (const [role, schema] of Object.entries(profileDetailsSchemas)) {

@@ -30,7 +30,7 @@ export const profileDetailsSchemas = {
   }),
   TRANSPORTER: z.object({
     vehicleDetails: text,
-    licenseDetails: text.optional(),
+    licenseDetails: text,
   }),
   MILL: z.object({
     processingCapacity: quantitySchema,
@@ -43,18 +43,18 @@ export const profileDetailsSchemas = {
   }),
   EXPORTER: z
     .object({
-      exportLicenseDetails: text.optional(),
+      exportLicenseDetails: text,
       destinationMarkets: destinationMarketsSchema,
       ...otherFields("destinationMarkets"),
     })
     .superRefine(otherRule("destinationMarkets")),
   IMPORTER: z.object({
-    importLicenseDetails: text.optional(),
+    importLicenseDetails: text,
     distributionDetails: text,
   }),
   RETAILER: z
     .object({
-      retailLicenseDetails: text.optional(),
+      retailLicenseDetails: text,
       businessType: categorySchema("businessType"),
       ...otherFields("businessType"),
     })
