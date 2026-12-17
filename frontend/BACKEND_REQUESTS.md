@@ -27,7 +27,19 @@ Who owns what:
 
 ## Database and API
 
-Nothing open right now.
+### Low: demo seed repeats the same delay on both legs
+
+- **Now:** `backend/scripts/seed-demo.js` uses one `delayFor(index)` per
+  batch for both delayed legs: the olive delivery to the mill (the `olive`
+  leg) and the oil delivery to the exporter (the `oil-to-exporter` leg).
+  So the admin's Delivery delays page lists most batches twice with the same
+  minutes, reason and place (OLV-2026-A9TR, SAL-2026-G2RZ, RAM-2026-D3NQ,
+  TUL-2026-K2RS), and in a demo it looks like a duplicate row.
+- **Ask:** give the second leg its own delay (other minutes, reason and
+  place), or keep a delay on one leg only for some batches. Seed data only;
+  no API or database change.
+- **Frontend:** nothing to change; the page shows what the API returns.
+- **Needed by:** the demo, nice to have (added 2026-12-17).
 
 ## Smart contract and chain
 
