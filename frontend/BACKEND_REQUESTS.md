@@ -1,7 +1,7 @@
 # Requests from the frontend
 
 What the frontend still needs from the backend, sorted by priority.
-Last updated: 2026-12-17, after the licence keys change on main (d1e52f8).
+Last updated: 2026-12-17, after the demo seed rewrite on main (29620ac).
 Checked in full
 against the backend code on 2026-12-14 (9499344).
 
@@ -27,19 +27,7 @@ Who owns what:
 
 ## Database and API
 
-### Low: demo seed repeats the same delay on both legs
-
-- **Now:** `backend/scripts/seed-demo.js` uses one `delayFor(index)` per
-  batch for both delayed legs: the olive delivery to the mill (the `olive`
-  leg) and the oil delivery to the exporter (the `oil-to-exporter` leg).
-  So the admin's Delivery delays page lists most batches twice with the same
-  minutes, reason and place (OLV-2026-A9TR, SAL-2026-G2RZ, RAM-2026-D3NQ,
-  TUL-2026-K2RS), and in a demo it looks like a duplicate row.
-- **Ask:** give the second leg its own delay (other minutes, reason and
-  place), or keep a delay on one leg only for some batches. Seed data only;
-  no API or database change.
-- **Frontend:** nothing to change; the page shows what the API returns.
-- **Needed by:** the demo, nice to have (added 2026-12-17).
+Nothing open right now.
 
 ## Smart contract and chain
 
@@ -68,6 +56,14 @@ CAPTCHA.
 ## Done
 
 Closed and already used by the frontend.
+
+Merged from main on 2026-12-17 (29620ac), seeded on an empty database the
+same day:
+
+- the demo seed gives each delayed leg its own delay, so the admin's Delivery
+  delays page no longer shows the same row twice (7 delays: OLV-2026-A9TR
+  and RAM-2026-D3NQ on both legs with different minutes and reasons, the
+  others on one leg)
 
 Merged from main on 2026-12-17 (d1e52f8), read in the code and API.md:
 
