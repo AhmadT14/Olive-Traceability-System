@@ -1,4 +1,5 @@
 import { t } from "../i18n";
+import { formatDay } from "../utils/format";
 import { categoryText } from "./categories";
 
 // Record fields per form, in API.md order. `name` is the exact snake_case key
@@ -273,6 +274,9 @@ function showValue(field, value, units, values) {
       field.other && values[field.other],
     );
   }
+  // Shown like the dates on the job board ("Nov 10, 2026"); the record keeps
+  // its "2026-11-10" form, so the hash does not change.
+  if (field.type === "date") return formatDay(value);
   return String(value);
 }
 
