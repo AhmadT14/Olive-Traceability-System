@@ -1,8 +1,8 @@
 # Requests from the frontend
 
 What the frontend still needs from the backend, sorted by priority.
-Last updated: 2026-12-16, after the backend and contract update on main
-(28769e0), tried on a rebuilt backend with an empty database. Checked in full
+Last updated: 2026-12-17, after the licence keys change on main (d1e52f8).
+Checked in full
 against the backend code on 2026-12-14 (9499344).
 
 Priority:
@@ -27,21 +27,7 @@ Who owns what:
 
 ## Database and API
 
-### Medium: licence detail keys required again
-
-- **Now:** since b0971e9 (2026-12-16) the licence detail keys of the role
-  `details` are optional: `licenseDetails` (transporter),
-  `exportLicenseDetails` (exporter), `importLicenseDetails` (importer) and
-  `retailLicenseDetails` (retailer). The licence certificate PDF is still
-  required, so the text that describes it (number, authority, end date)
-  should be required with it.
-- **Ask:** make these four keys required again (non-empty, `422` when
-  missing or blank), like before b0971e9, and update API.md. Only
-  `certificationDetails` stays optional, with its files in
-  `certificateFiles`.
-- **Frontend:** keeps asking for them as required, so nothing changes on
-  our side when this is done.
-- **Needed by:** the demo (added 2026-12-16).
+Nothing open right now.
 
 ## Smart contract and chain
 
@@ -70,6 +56,14 @@ CAPTCHA.
 ## Done
 
 Closed and already used by the frontend.
+
+Merged from main on 2026-12-17 (d1e52f8), read in the code and API.md:
+
+- the licence detail keys `licenseDetails`, `exportLicenseDetails`,
+  `importLicenseDetails` and `retailLicenseDetails` are required again
+  (`422` when missing or blank). Only `certificationDetails` stays optional.
+  The frontend already asked for them as required, so nothing changed on our
+  side
 
 Merged from main on 2026-12-14 (9499344), tried on the real backend the same
 day:
