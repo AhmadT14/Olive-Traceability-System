@@ -117,9 +117,14 @@ export default function AccountMenu() {
           sx={{
             flex: 1,
             minWidth: 0,
+            // Two lines, so a facility name shows in full; only a very long
+            // one ends with "...".
             overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
+            display: "-webkit-box",
+            WebkitBoxOrient: "vertical",
+            WebkitLineClamp: 2,
+            overflowWrap: "anywhere",
+            lineHeight: 1.3,
             fontSize: 14,
             fontWeight: 600,
           }}

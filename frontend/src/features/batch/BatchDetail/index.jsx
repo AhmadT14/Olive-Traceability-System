@@ -81,7 +81,9 @@ const DELAY_COLUMNS = [
       return t("batch.detail.delayColumns.reason");
     },
     render: (d) => (
-      <Badge tone="warning">{reasonLabel(d.reason, d.reasonOther)}</Badge>
+      <Badge tone="warning" wrap>
+        {reasonLabel(d.reason, d.reasonOther)}
+      </Badge>
     ),
   },
   {

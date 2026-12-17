@@ -6,6 +6,8 @@ import {
 } from "../../../forms/LocationField/location";
 import { useState } from "react";
 import { useParams } from "react-router-dom";
+import { useAuth } from "../../../auth/useAuth";
+import { shortAddress } from "../../../utils/format";
 import {
   approveApplication,
   getApplications,
@@ -25,7 +27,6 @@ import FileLinks from "../../../components/FileLinks";
 import KvList from "../../../components/KvList";
 import MessagePage from "../../../components/MessagePage";
 import Page from "../../../components/Page";
-import ParticipantName from "../../../components/ParticipantName";
 import PendingNotice from "../../../components/PendingNotice";
 import SuccessScreen from "../../../components/SuccessScreen";
 import TxProgress from "../../../components/TxProgress";
@@ -39,6 +40,15 @@ import { ADMIN_PENDING, APPROVE_KEY } from "../paths";
 // application; name and role are only for the texts.
 const prepare = (payload) => prepareApproval(payload.id);
 const save = (payload, txHash) => approveApplication(payload.id, txHash);
+
+// The reviewer is always an admin, who has no profile: "You", or "Admin"
+// with the short wallet for another admin.
+function ReviewerName({ address }) {
+  const { session } = useAuth();
+  if (address.toLowerCase() === session?.address?.toLowerCase())
+    return t("admin.admins.you");
+  return `${t("admin.role")} ${shortAddress(address)}`;
+}
 
 function Applicant({ application: a }) {
   const p = a.profile;
@@ -122,7 +132,7 @@ function Applicant({ application: a }) {
           },
           a.reviewedBy && {
             label: t("applications.review.reviewedBy"),
-            value: <ParticipantName address={a.reviewedBy} />,
+            value: <ReviewerName address={a.reviewedBy} />,
           },
           a.rejectionReason && {
             label: t("applications.review.reason"),

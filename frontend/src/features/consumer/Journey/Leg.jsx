@@ -32,7 +32,7 @@ function DelayPill({ records }) {
       )
     : values.delay_place;
   return (
-    <Badge tone="warning">
+    <Badge tone="warning" wrap>
       {t("trace.delayed", { minutes })}
       {reason && ` · ${reason}`}
       {place && (
@@ -72,7 +72,7 @@ export default function Leg({ leg, integrity, files, startOpen = false }) {
       >
         <Box
           component="span"
-          sx={{ display: "grid", justifyItems: "start", gap: 0.5 }}
+          sx={{ display: "grid", justifyItems: "start", gap: 0.5, minWidth: 0 }}
         >
           <span>
             {leg.delivered

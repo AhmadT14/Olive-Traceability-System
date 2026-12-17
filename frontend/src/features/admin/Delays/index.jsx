@@ -42,7 +42,7 @@ const COLUMNS = [
       return t("admin.delays.columns.reason");
     },
     render: (d) => (
-      <Badge tone="warning">
+      <Badge tone="warning" wrap>
         {reasonLabel(d.delayReason, d.delayReasonOther)}
       </Badge>
     ),

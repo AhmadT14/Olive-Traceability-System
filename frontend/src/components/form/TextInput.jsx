@@ -44,6 +44,8 @@ export default function TextInput({
         inputProps={{
           "aria-describedby": error || hint ? `${id}-help` : undefined,
           "aria-required": required || undefined,
+          // Codes and wallets read left to right, also on an Arabic page.
+          ...(mono && { dir: "ltr" }),
           ...inputProps,
         }}
         sx={{

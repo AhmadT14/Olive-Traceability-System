@@ -36,13 +36,33 @@ function applyLanguage(language) {
 
 i18n.on("languageChanged", applyLanguage);
 
-i18n.use(initReactI18next).init({
-  resources: { en: { translation: en }, ar: { translation: ar } },
-  lng: firstLanguage(),
-  fallbackLng: "en",
-  initAsync: false,
-  interpolation: { escapeValue: false }, // React already escapes
-});
+// A batch ID in a text never breaks over two lines ("SAL-" / "2026-G2RZ" on a
+// phone): a word joiner (invisible) after each dash. The batch code box drops
+// it again when the ID is copied there (utils/batchId.js).
+const WORD_JOINER = String.fromCharCode(0x2060);
+const keepBatchIds = {
+  type: "postProcessor",
+  name: "keepBatchIds",
+  process: (value) =>
+    typeof value === "string"
+      ? value.replace(
+          /\b([A-Z]{3})-(\d{4})-([A-Z0-9]{4})\b/g,
+          `$1-${WORD_JOINER}$2-${WORD_JOINER}$3`,
+        )
+      : value,
+};
+
+i18n
+  .use(initReactI18next)
+  .use(keepBatchIds)
+  .init({
+    resources: { en: { translation: en }, ar: { translation: ar } },
+    lng: firstLanguage(),
+    fallbackLng: "en",
+    initAsync: false,
+    interpolation: { escapeValue: false }, // React already escapes
+    postProcess: ["keepBatchIds"],
+  });
 
 applyLanguage(i18n.language);
 
