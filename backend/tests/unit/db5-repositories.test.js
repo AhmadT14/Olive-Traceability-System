@@ -66,14 +66,6 @@ test("the application list filters by status and pages", () => {
   );
 });
 
-test("a pending save takes its tx hash once, from its own wallet", () => {
-  const { sql, params } = pendingSaves
-    .attachTxHash(5, WALLET, TX, offline)
-    .toSQL();
-  assert.ok(sql.includes(`"tx_hash" is null`), sql);
-  assert.deepEqual(params, [TX, 5, WALLET, "pending"]);
-});
-
 test("the reconciler finds a pending save by batch and data hash", () => {
   const { sql, params } = pendingSaves
     .findPendingByBatchAndHash("B1", HASH, offline)
@@ -124,17 +116,6 @@ test("pending saves and applications are looked up by their keys", () => {
     1,
   ]);
   assert.deepEqual(applications.findById(3, offline).toSQL().params, [3, 1]);
-});
-
-test("old failed drafts can be deleted, nothing else", () => {
-  const cutoff = new Date("2026-10-01T00:00:00Z");
-  const { sql, params } = pendingSaves
-    .deleteFailedBefore(cutoff, offline)
-    .toSQL();
-  assert.ok(sql.startsWith(`delete from "pending_saves"`), sql);
-  assert.ok(sql.includes(`"pending_saves"."resolved_at" < $2`), sql);
-  assert.equal(params[0], "failed");
-  assert.equal(params[1], cutoff.toISOString());
 });
 
 test("the farm record search matches id, olive type and farm name, with escaped wildcards", async () => {

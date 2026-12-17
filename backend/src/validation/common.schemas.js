@@ -36,7 +36,7 @@ export const attachmentsSchema = z
     "attachments must not repeat a file",
   )
   .optional();
-export const CERTIFICATE_FILES_MAX = 10;
+const CERTIFICATE_FILES_MAX = 10;
 export const certificateFilesSchema = z
   .array(attachmentSchema)
   .max(CERTIFICATE_FILES_MAX)

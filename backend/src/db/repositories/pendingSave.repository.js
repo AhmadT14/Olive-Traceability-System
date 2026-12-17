@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import { db } from "../db.js";
 import { pendingSaves } from "../schema.js";
 
@@ -6,21 +6,6 @@ export function insert(values, exec = db) {
   return exec
     .insert(pendingSaves)
     .values({ ...values, status: "pending" })
-    .returning({ id: pendingSaves.id });
-}
-
-export function attachTxHash(id, walletAddress, txHash, exec = db) {
-  return exec
-    .update(pendingSaves)
-    .set({ txHash })
-    .where(
-      and(
-        eq(pendingSaves.id, id),
-        eq(pendingSaves.walletAddress, walletAddress),
-        eq(pendingSaves.status, "pending"),
-        isNull(pendingSaves.txHash),
-      ),
-    )
     .returning({ id: pendingSaves.id });
 }
 
@@ -91,17 +76,5 @@ export function resolve(
     .update(pendingSaves)
     .set(patch)
     .where(and(eq(pendingSaves.id, id), eq(pendingSaves.status, "pending")))
-    .returning({ id: pendingSaves.id });
-}
-
-export function deleteFailedBefore(cutoff, exec = db) {
-  return exec
-    .delete(pendingSaves)
-    .where(
-      and(
-        eq(pendingSaves.status, "failed"),
-        lt(pendingSaves.resolvedAt, cutoff),
-      ),
-    )
     .returning({ id: pendingSaves.id });
 }

@@ -1,0 +1,2 @@
+ALTER TABLE "participant_profiles" DROP CONSTRAINT IF EXISTS "participant_profiles_details_object_check";--> statement-breakpoint
+ALTER TABLE "participant_profiles" ADD CONSTRAINT "participant_profiles_details_object_check" CHECK (jsonb_typeof("details") = 'object');

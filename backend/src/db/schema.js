@@ -70,6 +70,10 @@ export const participantProfiles = p.pgTable(
   },
   (t) => [
     p.check(
+      "participant_profiles_details_object_check",
+      sql`jsonb_typeof(${t.details}) = 'object'`,
+    ),
+    p.check(
       "participant_profiles_coordinates_check",
       sql`(${t.latitude} is null and ${t.longitude} is null) or (${t.latitude} between -90 and 90 and ${t.longitude} between -180 and 180)`,
     ),
