@@ -7,8 +7,22 @@ const TONES = {
   danger: { bgcolor: "ui.dangerBg", color: "error.main" },
 };
 
-// A small pill. `dot` marks a status; roles and products have none.
-export default function Badge({ tone = "neutral", dot = false, children }) {
+// Long text (typed by people) breaks onto more lines inside its box instead
+// of running past the card on a phone.
+const WRAP = {
+  maxWidth: "100%",
+  borderRadius: "10px",
+  "& .MuiChip-label": { whiteSpace: "normal", overflowWrap: "anywhere" },
+};
+
+// A small pill. `dot` marks a status; roles and products have none. `wrap`
+// for text that can be long.
+export default function Badge({
+  tone = "neutral",
+  dot = false,
+  wrap = false,
+  children,
+}) {
   const label = dot ? (
     <Box
       component="span"
@@ -29,5 +43,11 @@ export default function Badge({ tone = "neutral", dot = false, children }) {
   ) : (
     children
   );
-  return <Chip component="span" sx={TONES[tone]} label={label} />;
+  return (
+    <Chip
+      component="span"
+      sx={wrap ? { ...TONES[tone], ...WRAP } : TONES[tone]}
+      label={label}
+    />
+  );
 }

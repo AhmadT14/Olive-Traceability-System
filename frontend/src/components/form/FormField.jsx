@@ -108,6 +108,7 @@ export default function FormField({
     <TextInput
       type={numeric ? "number" : field.type}
       unit={unitLabel(field.unit)}
+      mono={field.mono}
       inputProps={
         numeric
           ? { min: 0, step: field.type === "integer" ? 1 : "any" }

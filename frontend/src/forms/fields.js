@@ -139,7 +139,8 @@ export const RECORD_FIELDS = {
     ...category("oil_quality"),
     ...category("packaging_type", "packaging_type_other"),
     area("packaging_details"),
-    text("qr_code_reference"),
+    // A link: mono and left to right, also on an Arabic page.
+    field("qr_code_reference", "text", { mono: true }),
     notes,
   ],
   storage_receipt: [

@@ -14,7 +14,7 @@ function Value({ value }) {
   return (
     <Box
       component="span"
-      sx={{ display: "flex", flexWrap: "wrap", columnGap: 1, rowGap: 0.5 }}
+      sx={{ display: "flex", flexWrap: "wrap", columnGap: 1, rowGap: 1 }}
     >
       {parts.map((part) => {
         const [number, unit] = part.split(" ");
@@ -71,6 +71,9 @@ export default function StatTiles({ items, missing = t("app.notAvailable") }) {
                   flexDirection: "column",
                   gap: 0.75,
                   height: "100%",
+                  // The number's size follows the tile's width (cqi below),
+                  // so "12 h 35 min" stays on one line on a phone.
+                  containerType: "inline-size",
                   px: 2.75,
                   py: 2.5,
                   color: "text.secondary",
@@ -88,8 +91,8 @@ export default function StatTiles({ items, missing = t("app.notAvailable") }) {
                           color,
                           fontFamily: FONT_MONO,
                           fontWeight: 500,
-                          fontSize: 34,
-                          lineHeight: 1,
+                          fontSize: "min(34px, 22cqi)",
+                          lineHeight: 1.1,
                         }
                       : { fontWeight: 600 }
                   }
