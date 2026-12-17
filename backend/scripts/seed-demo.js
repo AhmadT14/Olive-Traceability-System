@@ -5,7 +5,7 @@ const API_URL = process.env.API_URL ?? "http://localhost:3000";
 const RPC_URL = process.env.RPC_URL ?? "http://127.0.0.1:8545";
 const MNEMONIC = "test test test test test test test test test test test junk";
 
-const ACCOUNT = {
+const ACCOUNT_INDEX = {
   ADMIN: 0,
   FARMER: 1,
   MILL: 2,
@@ -23,122 +23,227 @@ const ACCOUNT = {
   TRANSPORTER_3: 14,
 };
 
-const provider = new JsonRpcProvider(RPC_URL, undefined, { cacheTimeout: -1 });
-const wallet = (name) =>
-  HDNodeWallet.fromPhrase(
-    MNEMONIC,
-    undefined,
-    `m/44'/60'/0'/0/${ACCOUNT[name]}`,
-  ).connect(provider);
-const address = (name) => wallet(name).address;
-
-async function api(method, path, { token, body, headers, raw } = {}) {
-  for (;;) {
-    const response = await fetch(API_URL + path, {
-      method,
-      headers: {
-        ...(raw ? {} : { "Content-Type": "application/json" }),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...headers,
+const REGISTRATIONS = [
+  {
+    account: "FARMER_AR",
+    role: "FARMER",
+    outcome: "approved",
+    profile: {
+      name: "مزرعة بيت جالا للزيتون",
+      location: "بيت جالا",
+      contactPhone: "+970 59 000 0010",
+      email: "farm-ar@example.test",
+      address: "شارع المدارس، بيت جالا",
+      details: {
+        certificationDetails: "شهادة زراعة عضوية من وزارة الزراعة",
       },
-      body: raw ?? (body ? JSON.stringify(body) : undefined),
-    });
-    const text = await response.text();
-    let json;
-    try {
-      json = JSON.parse(text);
-    } catch {
-      json = text;
-    }
-    if (response.status === 429 && json?.code === "TOO_MANY_REQUESTS") {
-      const seconds = Number(response.headers.get("retry-after")) || 60;
-      console.log(`rate limited on ${path}; waiting ${seconds} s.`);
-      await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
-      continue;
-    }
-    return { status: response.status, body: json };
-  }
-}
+    },
+  },
+  {
+    account: "TRANSPORTER_2",
+    role: "TRANSPORTER",
+    outcome: "approved",
+    profile: {
+      name: "Jordan Valley Haulage",
+      location: "Jericho",
+      contactPhone: "+970 59 000 0013",
+      email: "transporter-2@example.test",
+      address: "Amman Street, Jericho",
+      details: {
+        vehicleDetails:
+          "Box truck, plate 3-2175-95, capacity 5 t, covered, not cooled",
+        licenseDetails: "Licensed carrier",
+      },
+    },
+  },
+  {
+    account: "TRANSPORTER_3",
+    role: "TRANSPORTER",
+    outcome: "approved",
+    profile: {
+      name: "Northern Hills Freight",
+      location: "Tulkarm",
+      contactPhone: "+970 59 000 0014",
+      email: "transporter-3@example.test",
+      address: "Nablus Road, Tulkarm",
+      details: {
+        vehicleDetails:
+          "Refrigerated van, plate 3-3308-95, capacity 3 t, cooled and covered",
+        licenseDetails: "Licensed carrier",
+      },
+    },
+  },
+  {
+    account: "APPLICANT_PENDING",
+    role: "MILL",
+    outcome: "pending",
+    profile: {
+      name: "Zeitoun Valley Press",
+      location: "Tubas",
+      contactPhone: "+970 59 000 0008",
+      email: "applicant-mill@example.test",
+      address: "Industrial zone, Tubas",
+      details: {
+        processingCapacity: 3000,
+        certificationDetails: "Certification pending",
+      },
+    },
+  },
+  {
+    account: "APPLICANT_REJECTED",
+    role: "STORAGE",
+    outcome: "rejected",
+    reason: "Storage licence could not be verified.",
+    profile: {
+      name: "Unverified Storage Co",
+      location: "Jericho",
+      contactPhone: "+970 59 000 0009",
+      email: "applicant-storage@example.test",
+      address: "Route 90, Jericho",
+      details: {
+        storageCapacity: 8000,
+        storageConditions: "Ambient warehouse",
+        certificationDetails: "None provided",
+      },
+    },
+  },
+  {
+    account: "APPLICANT_PENDING_AR",
+    role: "STORAGE",
+    outcome: "pending",
+    profile: {
+      name: "مخازن الأغوار للزيت",
+      location: "أريحا",
+      contactPhone: "+970 59 000 0011",
+      email: "storage-ar@example.test",
+      address: "المنطقة الصناعية، أريحا",
+      details: {
+        storageCapacity: 12000,
+        storageConditions: "مستودع مبرد بعيد عن الضوء",
+        certificationDetails: "بانتظار شهادة الجودة",
+      },
+    },
+  },
+  {
+    account: "APPLICANT_REJECTED_AR",
+    role: "TRANSPORTER",
+    outcome: "rejected",
+    reason: "رخصة النقل منتهية، يرجى إرفاق رخصة سارية.",
+    profile: {
+      name: "نقليات الشمال",
+      location: "طوباس",
+      contactPhone: "+970 59 000 0012",
+      email: "transport-ar@example.test",
+      address: "الشارع الرئيسي، طوباس",
+      details: {
+        vehicleDetails:
+          "شاحنتان مغطّاتان بدون تبريد، رقم اللوحة 3-4416-95 و3-4417-95، حمولة كل منهما 4 أطنان",
+        licenseDetails: "رخصة نقل رقم 4471، انتهت 2026-06-30",
+      },
+    },
+  },
+];
 
-function expect(label, response, status) {
-  if (response.status !== status) {
-    throw new Error(
-      `${label}: ${response.status} ${JSON.stringify(response.body)}`,
-    );
-  }
-  return response.body;
-}
+const ROAD_PLACES = {
+  sinjil: ["Nablus-Ramallah road, near Sinjil", 32.0325, 35.265],
+  anabta: ["Tulkarm-Nablus road, near Anabta", 32.3075, 35.1175],
+  silatAdDhahr: ["Jenin-Nablus road, near Silat ad-Dhahr", 32.319, 35.185],
+};
 
-const ALREADY_SAVED = new Set([
-  "BATCH_ALREADY_RECORDED",
-  "RECORD_ALREADY_RECORDED",
-  "RESERVATION_ALREADY_RECORDED",
-]);
+const atCheckpoint = (minutes, checkpoint) => ({
+  delay_minutes: minutes,
+  delay_reason: "checkpoint",
+  delay_location: checkpoint,
+});
 
-function expectSaved(label, response, status) {
-  if (response.status === 409 && ALREADY_SAVED.has(response.body?.code)) {
-    console.log(`${label}: already saved by the backend.`);
-    return response.body;
-  }
-  return expect(label, response, status);
-}
+const onTheRoad = (minutes, reason, [place, latitude, longitude]) => ({
+  delay_minutes: minutes,
+  delay_reason: reason,
+  delay_place: place,
+  delay_latitude: latitude,
+  delay_longitude: longitude,
+});
 
-async function waitForBackend() {
-  for (let attempt = 1; attempt <= 120; attempt += 1) {
-    const health = await api("GET", "/health").catch(() => null);
-    if (health?.status === 200) return;
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-  }
-  throw new Error(`backend at ${API_URL} did not become healthy`);
-}
-
-const sessions = {};
-async function session(name) {
-  if (!sessions[name]) {
-    const signer = wallet(name);
-    const nonce = expect(
-      `nonce for ${name}`,
-      await api("POST", "/auth/nonce", { body: { address: signer.address } }),
-      200,
-    );
-    const signature = await signer.signMessage(nonce.message);
-    const login = expect(
-      `login as ${name}`,
-      await api("POST", "/auth/login", {
-        body: { address: signer.address, signature },
-      }),
-      200,
-    );
-    sessions[name] = { token: login.token, signer };
-  }
-  return sessions[name];
-}
-
-const call = async (name, method, path, body) =>
-  api(method, path, { token: (await session(name)).token, body });
-
-let unsavedBatch = null;
-
-async function sendPrepared(label, name, preparePath, body) {
-  const { signer } = await session(name);
-  const prepared = expect(
-    `${label} (prepare)`,
-    await call(name, "POST", preparePath, body),
-    200,
-  );
-  if (body?.batchId && body.batchId === unsavedBatch) {
-    await dropDrafts(body.batchId);
-  }
-  const nonce = await provider.getTransactionCount(signer.address, "latest");
-  const tx = await signer.sendTransaction({
-    to: prepared.transaction.to,
-    data: prepared.transaction.data,
-    value: 0,
-    nonce,
-  });
-  await tx.wait();
-  return tx.hash;
-}
+const DEMO_BATCHES = [
+  { batchId: "NAB-2026-H4TX", until: "farm-listed" },
+  { batchId: "JEN-2026-R7KM", until: "olive-reserved" },
+  { batchId: "TUL-2026-W3PD", until: "olive-claimed" },
+  {
+    batchId: "SAL-2026-C8VN",
+    until: "olive-delivered",
+    delays: { olive: atCheckpoint(35, "huwwara") },
+  },
+  { batchId: "RAM-2026-Q2LF", until: "mill-received" },
+  { batchId: "QAL-2026-M6ZB", until: "mill-listed" },
+  { batchId: "NAB-2026-T9GW", until: "oil-to-storage-claimed" },
+  { batchId: "JEN-2026-B5XH", until: "storage-listed" },
+  {
+    batchId: "TUL-2026-K2RS",
+    until: "exporter-received",
+    delays: {
+      "oil-to-exporter": onTheRoad(60, "road_closure", ROAD_PLACES.anabta),
+    },
+  },
+  { batchId: "SAL-2026-F7YJ", until: "importer-listed" },
+  {
+    batchId: "RAM-2026-D3NQ",
+    until: "retailer-received",
+    releases: true,
+    delays: {
+      olive: atCheckpoint(45, "zatara"),
+      "oil-to-exporter": onTheRoad(90, "truck_breakdown", ROAD_PLACES.sinjil),
+    },
+  },
+  { batchId: "QAL-2026-P8WE", until: "retailer-received" },
+  { batchId: "NAB-2026-V4CK", until: "oil-to-storage-delivered" },
+  { batchId: "JEN-2026-L6TA", until: "storage-received" },
+  { batchId: "TUL-2026-X9MH", until: "oil-to-exporter-reserved" },
+  {
+    batchId: "SAL-2026-G2RZ",
+    until: "oil-to-exporter-delivered",
+    delays: { "oil-to-exporter": atCheckpoint(30, "qalandia") },
+  },
+  { batchId: "RAM-2026-N5JV", until: "exporter-listed" },
+  { batchId: "QAL-2026-Y3DP", until: "oil-to-importer-delivered" },
+  { batchId: "NAB-2026-E7QS", until: "importer-received" },
+  { batchId: "JEN-2026-S4WB", until: "oil-to-retailer-claimed" },
+  { batchId: "TUL-2026-Z8KF", until: "oil-to-retailer-delivered" },
+  {
+    batchId: "SAL-2026-J6HX",
+    until: "retailer-received",
+    tamper: "mill_outgoing",
+  },
+  { batchId: "RAM-2026-U2VM", until: "oil-to-exporter-claimed", unsaved: true },
+  {
+    batchId: "OLV-2026-A9TR",
+    until: "retailer-received",
+    farmer: "FARMER_AR",
+    arabic: true,
+    releases: true,
+    delays: {
+      olive: onTheRoad(40, "road_closure", ROAD_PLACES.silatAdDhahr),
+      "oil-to-exporter": atCheckpoint(25, "container"),
+    },
+  },
+  {
+    batchId: "OLV-2026-W5NG",
+    until: "storage-listed",
+    farmer: "FARMER_AR",
+    arabic: true,
+  },
+  {
+    batchId: "OLV-2026-C3ZL",
+    until: "olive-claimed",
+    farmer: "FARMER_AR",
+    arabic: true,
+  },
+  {
+    batchId: "NAB-2026-7K3Q",
+    until: "retailer-received",
+    location: "Nablus",
+    exact: true,
+  },
+];
 
 const ARABIC = {
   Nablus: "نابلس",
@@ -184,7 +289,6 @@ const KEEP_AS_TYPED = new Set([
   "qr_code_reference",
   ...Object.keys(CATEGORIES),
 ]);
-const arabicBatches = new Set();
 
 function inArabic(value) {
   if (typeof value !== "string") return value;
@@ -205,281 +309,385 @@ const arabicRecord = (body) =>
     ]),
   );
 
-async function record(label, name, preparePath, rawBody, savePath) {
-  const body = arabicBatches.has(rawBody.batchId)
-    ? arabicRecord(rawBody)
-    : rawBody;
-  const txHash = await sendPrepared(label, name, preparePath, body);
-  if (body.batchId === unsavedBatch) {
-    console.log(`${body.batchId}: ${label} mined without saving its record.`);
+const provider = new JsonRpcProvider(RPC_URL, undefined, { cacheTimeout: -1 });
+
+const wallets = {};
+function wallet(name) {
+  wallets[name] ??= HDNodeWallet.fromPhrase(
+    MNEMONIC,
+    undefined,
+    `m/44'/60'/0'/0/${ACCOUNT_INDEX[name]}`,
+  ).connect(provider);
+  return wallets[name];
+}
+const address = (name) => wallet(name).address;
+
+const sleep = (seconds) =>
+  new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+
+async function api(method, path, { token, body, headers, raw } = {}) {
+  for (;;) {
+    const response = await fetch(API_URL + path, {
+      method,
+      headers: {
+        ...(raw ? {} : { "Content-Type": "application/json" }),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...headers,
+      },
+      body: raw ?? (body ? JSON.stringify(body) : undefined),
+    });
+    const text = await response.text();
+    let json;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      json = text;
+    }
+    if (response.status === 429 && json?.code === "TOO_MANY_REQUESTS") {
+      const seconds = Number(response.headers.get("retry-after")) || 60;
+      console.log(`rate limited on ${path}; waiting ${seconds} s.`);
+      await sleep(seconds);
+      continue;
+    }
+    return { status: response.status, body: json };
+  }
+}
+
+function expect(label, response, status) {
+  if (response.status !== status) {
+    throw new Error(
+      `${label}: ${response.status} ${JSON.stringify(response.body)}`,
+    );
+  }
+  return response.body;
+}
+
+const ALREADY_SAVED = new Set([
+  "BATCH_ALREADY_RECORDED",
+  "RECORD_ALREADY_RECORDED",
+  "RESERVATION_ALREADY_RECORDED",
+]);
+
+function expectSaved(label, response, status) {
+  if (response.status === 409 && ALREADY_SAVED.has(response.body?.code)) {
+    console.log(`${label}: already saved by the backend.`);
+    return response.body;
+  }
+  return expect(label, response, status);
+}
+
+async function waitForBackend() {
+  for (let attempt = 1; attempt <= 120; attempt += 1) {
+    const health = await api("GET", "/health").catch(() => null);
+    if (health?.status === 200) return;
+    await sleep(1);
+  }
+  throw new Error(`backend at ${API_URL} did not become healthy`);
+}
+
+const tokens = {};
+async function token(name) {
+  if (!tokens[name]) {
+    const signer = wallet(name);
+    const { message } = expect(
+      `nonce for ${name}`,
+      await api("POST", "/auth/nonce", { body: { address: signer.address } }),
+      200,
+    );
+    const signature = await signer.signMessage(message);
+    tokens[name] = expect(
+      `login as ${name}`,
+      await api("POST", "/auth/login", {
+        body: { address: signer.address, signature },
+      }),
+      200,
+    ).token;
+  }
+  return tokens[name];
+}
+
+const call = async (name, method, path, body) =>
+  api(method, path, { token: await token(name), body });
+
+async function withDatabase(work) {
+  const { default: pg } = await import("pg");
+  const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
+  try {
+    return await work(client);
+  } finally {
+    await client.end();
+  }
+}
+
+async function dropDrafts(batchId) {
+  await withDatabase((client) =>
+    client.query(
+      "DELETE FROM pending_saves WHERE batch_id = $1 AND status = 'pending'",
+      [batchId],
+    ),
+  );
+}
+
+async function tamperRecord(batchId, detailsType) {
+  const result = await withDatabase((client) =>
+    client.query(
+      `UPDATE batch_events
+         SET details = details || '{"oil_quality": "virgin"}'::jsonb
+       WHERE batch_id = $1 AND details_type = $2`,
+      [batchId, detailsType],
+    ),
+  );
+  if (result.rowCount !== 1) {
+    throw new Error(`${batchId}: no ${detailsType} record to change`);
+  }
+  console.log(`${batchId}: ${detailsType} record changed after mining.`);
+}
+
+async function sendAndSave({
+  label,
+  as,
+  prepare,
+  body,
+  save,
+  status,
+  unsavedBatch,
+}) {
+  const prepared = expect(
+    `${label} (prepare)`,
+    await call(as, "POST", prepare, body),
+    200,
+  );
+  if (unsavedBatch) await dropDrafts(unsavedBatch);
+  const signer = wallet(as);
+  const tx = await signer.sendTransaction({
+    to: prepared.transaction.to,
+    data: prepared.transaction.data,
+    value: 0,
+    nonce: await provider.getTransactionCount(signer.address, "latest"),
+  });
+  await tx.wait();
+  if (unsavedBatch) {
+    console.log(`${label}: mined without saving its record.`);
     return;
   }
+  expectSaved(`${label} (save)`, await save(tx.hash), status);
+}
+
+async function findJob(batchId, action, transporter) {
+  const [path, status] =
+    action === "reserve"
+      ? ["/transporter-jobs", "available"]
+      : ["/transporter-jobs?mine=true", "reserved"];
+  const { jobs } = expect(
+    `jobs of ${transporter}`,
+    await call(transporter, "GET", path),
+    200,
+  );
+  const job = jobs.find((j) => j.batchId === batchId && j.status === status);
+  if (!job) throw new Error(`no ${status} job for ${batchId}`);
+  return job.id;
+}
+
+function savedRecord(savePath, txHash, body) {
   const {
     batchId,
     destinationAddress: _destination,
     targetAddress: _target,
     ...details
   } = body;
-  expectSaved(
-    `${label} (save)`,
-    await call(name, "POST", savePath, {
-      txHash,
-      ...(savePath === "/batches" ? { batchId } : {}),
-      ...details,
-    }),
-    201,
-  );
-}
-
-async function openJobId(batchId) {
-  const jobs = expect(
-    "list open jobs",
-    await call("TRANSPORTER", "GET", "/transporter-jobs"),
-    200,
-  ).jobs;
-  const job = jobs.find(
-    (j) => j.batchId === batchId && j.status === "available",
-  );
-  if (!job) throw new Error(`no open job for ${batchId}`);
-  return job.id;
-}
-
-async function reservation(batchId, action, { by = "TRANSPORTER" } = {}) {
-  const jobId = await openJobIdOrReserved(batchId, action, by);
-  const txHash = await sendPrepared(
-    `${batchId} ${action}`,
-    by,
-    `/transporter-jobs/${jobId}/prepare-${action}`,
-  );
-  expectSaved(
-    `${batchId} ${action} (save)`,
-    await call(
-      by,
-      action === "reserve" ? "POST" : "DELETE",
-      `/transporter-jobs/${jobId}/reserve`,
-      { txHash },
-    ),
-    200,
-  );
-}
-
-async function openJobIdOrReserved(batchId, action, transporter) {
-  if (action === "reserve") return openJobId(batchId);
-  const mine = expect(
-    "list own jobs",
-    await call(transporter, "GET", "/transporter-jobs?mine=true"),
-    200,
-  ).jobs;
-  const job = mine.find(
-    (j) => j.batchId === batchId && j.status === "reserved",
-  );
-  if (!job) throw new Error(`no reserved job for ${batchId}`);
-  return job.id;
-}
-
-const OLIVE_TYPES = ["nabali", "souri", "nabali_mohassan", "k18", "rumi"];
-const FIELDS = ["Nablus", "Jenin", "Tulkarm", "Salfit", "Ramallah", "Qalqilya"];
-const DELAY_SPOTS = ["huwwara", "zatara", "qalandia", "container"];
-const DELAY_PLACES = [
-  ["Nablus-Ramallah road, near Sinjil", 32.0325, 35.265],
-  ["Tulkarm-Nablus road, near Anabta", 32.3075, 35.1175],
-  ["Jenin-Nablus road, near Silat ad-Dhahr", 32.319, 35.185],
-];
-const DELAY_REASONS = ["checkpoint", "road_closure"];
-const round = (value) => Math.round(value * 10) / 10;
-
-function delayFor(index) {
-  const reason = DELAY_REASONS[index % DELAY_REASONS.length];
-  const [place, latitude, longitude] =
-    DELAY_PLACES[index % DELAY_PLACES.length];
   return {
-    delay_minutes: 20 + index * 5,
-    delay_reason: reason,
-    ...(reason === "checkpoint"
-      ? { delay_location: DELAY_SPOTS[index % DELAY_SPOTS.length] }
-      : {
-          delay_place: place,
-          delay_latitude: latitude,
-          delay_longitude: longitude,
-        }),
+    txHash,
+    ...(savePath === "/batches" ? { batchId } : {}),
+    ...details,
   };
 }
 
-function batchData(index) {
+const round = (value) => Math.round(value * 10) / 10;
+const OLIVE_TYPES = ["nabali", "souri", "nabali_mohassan", "k18", "rumi"];
+const FIELDS = ["Nablus", "Jenin", "Tulkarm", "Salfit", "Ramallah", "Qalqilya"];
+
+function batchSteps(demo, index) {
+  const id = demo.batchId;
   const day = String(1 + ((index * 3) % 27)).padStart(2, "0");
   const olives = 800 + index * 75.5;
   const oil = round(olives * 0.2);
-  return {
-    harvest: {
-      harvest_date: `2026-10-${day}`,
-      location: FIELDS[index % FIELDS.length],
-      olive_type: OLIVE_TYPES[index % OLIVE_TYPES.length],
-      quantity: olives,
-      cultivation_method: index % 2 ? "traditional_rain_fed" : "organic",
-      irrigation_method: index % 2 ? "rain_fed" : "drip",
-      fertilizer_details: index % 3 ? "sheep manure compost" : "none",
-      pesticide_details: "none",
-      harvesting_method: index % 2 ? "hand_picked_nets" : "hand_picked",
-      quality_details:
-        index % 3 ? "grade A, low acidity" : "premium, hand-sorted",
+  const truck = `Truck ${10 + index}`;
+  const less = (value, amount) => (demo.exact ? value : round(value - amount));
+  const written = (body) => (demo.arabic ? arabicRecord(body) : body);
+
+  const record =
+    (label, as, prepare, savePath, fields) =>
+    ({ unsaved } = {}) => {
+      const body = written({ batchId: id, ...fields });
+      return sendAndSave({
+        label: `${id} ${label}`,
+        as,
+        prepare,
+        body,
+        save: (txHash) =>
+          call(as, "POST", savePath, savedRecord(savePath, txHash, body)),
+        status: 201,
+        unsavedBatch: unsaved ? id : null,
+      });
+    };
+
+  const reservation =
+    (action, by = "TRANSPORTER") =>
+    async ({ unsaved } = {}) => {
+      const jobId = await findJob(id, action, by);
+      await sendAndSave({
+        label: `${id} ${action} by ${by}`,
+        as: by,
+        prepare: `/transporter-jobs/${jobId}/prepare-${action}`,
+        save: (txHash) =>
+          call(
+            by,
+            action === "reserve" ? "POST" : "DELETE",
+            `/transporter-jobs/${jobId}/reserve`,
+            { txHash },
+          ),
+        status: 200,
+        unsavedBatch: unsaved ? id : null,
+      });
+    };
+
+  const leg = (name, to, pickup, delivery) => [
+    [`${name}-reserved`, reservation("reserve")],
+    [
+      `${name}-claimed`,
+      record(
+        `${name} claim`,
+        "TRANSPORTER",
+        "/batches/prepare-claim",
+        `/batches/${id}/transporter-claim`,
+        { truck_details: truck, ...pickup },
+      ),
+    ],
+    [
+      `${name}-delivered`,
+      record(
+        `${name} handover`,
+        "TRANSPORTER",
+        "/batches/prepare-handover",
+        `/batches/${id}/transporter-handover`,
+        { targetAddress: address(to), ...delivery, ...demo.delays?.[name] },
+      ),
+    ],
+  ];
+
+  const oilLeg = (name, to, quantity) =>
+    leg(
+      name,
+      to,
+      {
+        quantity_picked_up: quantity,
+        loading_details: "pallets strapped",
+        transport_conditions: "cool, dark",
+        oil_condition: "clear",
+        packaging_condition: "sealed_intact",
+      },
+      {
+        quantity_delivered: quantity,
+        unloading_details: "forklift unloading",
+        transport_conditions: "cool, dark",
+        oil_condition: "clear",
+        packaging_condition: "sealed_intact",
+      },
+    );
+
+  const receipt = (as, savePath, fields) => [
+    `${as.toLowerCase()}-received`,
+    record(
+      `${as.toLowerCase()} receipt`,
+      as,
+      "/batches/prepare-receipt",
+      `/batches/${id}/${savePath}`,
+      fields,
+    ),
+  ];
+
+  const listing = (as, prepare, savePath, to, fields) => [
+    `${as.toLowerCase()}-listed`,
+    record(
+      `${as.toLowerCase()} listing`,
+      as,
+      prepare,
+      `/batches/${id}/${savePath}`,
+      { destinationAddress: address(to), ...fields },
+    ),
+  ];
+
+  const releasedBy = (transporter) => [
+    `released-by-${transporter.toLowerCase()}`,
+    async () => {
+      await reservation("reserve", transporter)();
+      await reservation("release", transporter)();
     },
-    olives,
-    oil,
-    day,
-    truck: `Truck ${10 + index}`,
-    delay: delayFor(index),
-  };
-}
-
-function stepsFor(batchId, index, options) {
-  const d = batchData(index);
-  if (options.location) d.harvest.location = options.location;
-  const less = (value, amount) =>
-    options.exact ? value : round(value - amount);
-  const olivePickup = {
-    truck_details: d.truck,
-    quantity_picked_up: d.olives,
-    loading_details: "crates loaded by hand",
-    transport_conditions: "shaded, ventilated",
-    pickup_condition: "good",
-    olive_condition: "fresh",
-  };
-  const oilPickup = (quantity) => ({
-    truck_details: d.truck,
-    quantity_picked_up: quantity,
-    loading_details: "pallets strapped",
-    transport_conditions: "cool, dark",
-    oil_condition: "clear",
-    packaging_condition: "sealed_intact",
-  });
-  const oilDelivery = (quantity, delay) => ({
-    quantity_delivered: quantity,
-    unloading_details: "forklift unloading",
-    transport_conditions: "cool, dark",
-    oil_condition: "clear",
-    packaging_condition: "sealed_intact",
-    ...(delay ? d.delay : {}),
-  });
-
-  const leg = (kind, to, quantity, delay = false) => [
-    [`${kind}-reserved`, () => reservation(batchId, "reserve")],
-    [
-      `${kind}-claimed`,
-      () =>
-        record(
-          `${batchId} ${kind} claim`,
-          "TRANSPORTER",
-          "/batches/prepare-claim",
-          {
-            batchId,
-            ...(kind === "olive" ? olivePickup : oilPickup(quantity)),
-          },
-          `/batches/${batchId}/transporter-claim`,
-        ),
-    ],
-    [
-      `${kind}-delivered`,
-      () =>
-        record(
-          `${batchId} ${kind} handover`,
-          "TRANSPORTER",
-          "/batches/prepare-handover",
-          {
-            batchId,
-            targetAddress: address(to),
-            ...(kind === "olive"
-              ? {
-                  quantity_delivered: quantity,
-                  unloading_details: "crates unloaded at the press",
-                  transport_conditions: "shaded, ventilated",
-                  olive_condition: "fresh",
-                  ...(delay ? d.delay : {}),
-                }
-              : oilDelivery(quantity, delay)),
-          },
-          `/batches/${batchId}/transporter-handover`,
-        ),
-    ],
   ];
 
-  const receipt = (name, path, details) => [
-    `${name.toLowerCase()}-received`,
-    () =>
-      record(
-        `${batchId} ${name.toLowerCase()} receipt`,
-        name,
-        "/batches/prepare-receipt",
-        { batchId, ...details },
-        `/batches/${batchId}/${path}`,
-      ),
-  ];
-
-  const listing = (name, preparePath, savePath, to, details) => [
-    `${name.toLowerCase()}-listed`,
-    () =>
-      record(
-        `${batchId} ${name.toLowerCase()} listing`,
-        name,
-        preparePath,
-        { batchId, destinationAddress: address(to), ...details },
-        `/batches/${batchId}/${savePath}`,
-      ),
-  ];
-
-  const oil = d.oil;
   return [
     [
       "farm-listed",
-      () =>
-        record(
-          `${batchId} farm create`,
-          options.farmer ?? "FARMER",
-          "/batches/prepare",
-          {
-            batchId,
-            destinationAddress: address("MILL"),
-            ...d.harvest,
-          },
-          "/batches",
-        ),
+      record(
+        "farm create",
+        demo.farmer ?? "FARMER",
+        "/batches/prepare",
+        "/batches",
+        {
+          destinationAddress: address("MILL"),
+          harvest_date: `2026-10-${day}`,
+          location: demo.location ?? FIELDS[index % FIELDS.length],
+          olive_type: OLIVE_TYPES[index % OLIVE_TYPES.length],
+          quantity: olives,
+          cultivation_method: index % 2 ? "traditional_rain_fed" : "organic",
+          irrigation_method: index % 2 ? "rain_fed" : "drip",
+          fertilizer_details: index % 3 ? "sheep manure compost" : "none",
+          pesticide_details: "none",
+          harvesting_method: index % 2 ? "hand_picked_nets" : "hand_picked",
+          quality_details:
+            index % 3 ? "grade A, low acidity" : "premium, hand-sorted",
+        },
+      ),
     ],
-    ...(options.releases
-      ? [
-          [
-            "released-by-second-transporter",
-            async () => {
-              await reservation(batchId, "reserve", { by: "TRANSPORTER_2" });
-              await reservation(batchId, "release", { by: "TRANSPORTER_2" });
-            },
-          ],
-          [
-            "released-by-third-transporter",
-            async () => {
-              await reservation(batchId, "reserve", { by: "TRANSPORTER_3" });
-              await reservation(batchId, "release", { by: "TRANSPORTER_3" });
-            },
-          ],
-        ]
+    ...(demo.releases
+      ? [releasedBy("TRANSPORTER_2"), releasedBy("TRANSPORTER_3")]
       : []),
-    ...leg("olive", "MILL", less(d.olives, 1.5), options.delays),
+    ...leg(
+      "olive",
+      "MILL",
+      {
+        quantity_picked_up: olives,
+        loading_details: "crates loaded by hand",
+        transport_conditions: "shaded, ventilated",
+        pickup_condition: "good",
+        olive_condition: "fresh",
+      },
+      {
+        quantity_delivered: less(olives, 1.5),
+        unloading_details: "crates unloaded at the press",
+        transport_conditions: "shaded, ventilated",
+        olive_condition: "fresh",
+      },
+    ),
     receipt("MILL", "mill-intake", {
       arrival_condition: "good",
-      quantity_received: less(d.olives, 1.5),
+      quantity_received: less(olives, 1.5),
       olive_quality: index % 3 ? "grade_a" : "premium",
       storage_condition: "cool_ventilated_hall",
     }),
     listing("MILL", "/batches/prepare-listing", "mill-outgoing", "STORAGE", {
-      pressing_date: `2026-11-${d.day}`,
+      pressing_date: `2026-11-${day}`,
       extraction_method: index % 2 ? "two_phase" : "cold_press",
       output_quantity: oil,
       oil_quality: "extra_virgin",
       packaging_details: "stainless steel drums",
-      qr_code_reference: `QR-${batchId}`,
+      qr_code_reference: `QR-${id}`,
     }),
-    ...leg("oil-to-storage", "STORAGE", oil),
+    ...oilLeg("oil-to-storage", "STORAGE", oil),
     receipt("STORAGE", "receipt", {
       quantity_received: oil,
-      storage_start_date: `2026-11-${d.day}`,
+      storage_start_date: `2026-11-${day}`,
       expected_duration: 60 + index * 5,
       conditions: "18 C, dark, nitrogen blanket",
       product_condition: "good",
@@ -497,7 +705,7 @@ function stepsFor(batchId, index, options) {
         loading_details: "pallets",
       },
     ),
-    ...leg("oil-to-exporter", "EXPORTER", less(oil, 0.1), options.delays),
+    ...oilLeg("oil-to-exporter", "EXPORTER", less(oil, 0.1)),
     receipt("EXPORTER", "receipt", {
       quantity_received: less(oil, 0.1),
       shipment_arrival_details: "arrived at the export warehouse",
@@ -516,7 +724,7 @@ function stepsFor(batchId, index, options) {
         packaging_condition: "sealed_intact",
       },
     ),
-    ...leg("oil-to-importer", "IMPORTER", less(oil, 0.2)),
+    ...oilLeg("oil-to-importer", "IMPORTER", less(oil, 0.2)),
     receipt("IMPORTER", "receipt", {
       quantity_received: less(oil, 0.2),
       shipment_arrival_details: "cleared customs in Amman",
@@ -535,7 +743,7 @@ function stepsFor(batchId, index, options) {
         packaging_condition: "sealed_intact",
       },
     ),
-    ...leg("oil-to-retailer", "RETAILER", less(oil, 0.3)),
+    ...oilLeg("oil-to-retailer", "RETAILER", less(oil, 0.3)),
     receipt("RETAILER", "receipt", {
       quantity_received: less(oil, 0.3),
       final_receipt_details: "on the shelf",
@@ -544,110 +752,11 @@ function stepsFor(batchId, index, options) {
   ];
 }
 
-const DEMO_BATCHES = [
-  { batchId: "NAB-2026-H4TX", until: "farm-listed" },
-  { batchId: "JEN-2026-R7KM", until: "olive-reserved" },
-  { batchId: "TUL-2026-W3PD", until: "olive-claimed" },
-  { batchId: "SAL-2026-C8VN", until: "olive-delivered", delays: true },
-  { batchId: "RAM-2026-Q2LF", until: "mill-received" },
-  { batchId: "QAL-2026-M6ZB", until: "mill-listed" },
-  { batchId: "NAB-2026-T9GW", until: "oil-to-storage-claimed" },
-  { batchId: "JEN-2026-B5XH", until: "storage-listed" },
-  { batchId: "TUL-2026-K2RS", until: "exporter-received", delays: true },
-  { batchId: "SAL-2026-F7YJ", until: "importer-listed" },
-  {
-    batchId: "RAM-2026-D3NQ",
-    until: "retailer-received",
-    delays: true,
-    releases: true,
-  },
-  { batchId: "QAL-2026-P8WE", until: "retailer-received" },
-  { batchId: "NAB-2026-V4CK", until: "oil-to-storage-delivered" },
-  { batchId: "JEN-2026-L6TA", until: "storage-received" },
-  { batchId: "TUL-2026-X9MH", until: "oil-to-exporter-reserved" },
-  {
-    batchId: "SAL-2026-G2RZ",
-    until: "oil-to-exporter-delivered",
-    delays: true,
-  },
-  { batchId: "RAM-2026-N5JV", until: "exporter-listed" },
-  { batchId: "QAL-2026-Y3DP", until: "oil-to-importer-delivered" },
-  { batchId: "NAB-2026-E7QS", until: "importer-received" },
-  { batchId: "JEN-2026-S4WB", until: "oil-to-retailer-claimed" },
-  { batchId: "TUL-2026-Z8KF", until: "oil-to-retailer-delivered" },
-  {
-    batchId: "SAL-2026-J6HX",
-    until: "retailer-received",
-    tamper: "mill_outgoing",
-  },
-  { batchId: "RAM-2026-U2VM", until: "oil-to-exporter-claimed", unsaved: true },
-  {
-    batchId: "OLV-2026-A9TR",
-    until: "retailer-received",
-    arabic: true,
-    farmer: "FARMER_AR",
-    delays: true,
-    releases: true,
-  },
-  {
-    batchId: "OLV-2026-W5NG",
-    until: "storage-listed",
-    arabic: true,
-    farmer: "FARMER_AR",
-  },
-  {
-    batchId: "OLV-2026-C3ZL",
-    until: "olive-claimed",
-    arabic: true,
-    farmer: "FARMER_AR",
-  },
-  {
-    batchId: "NAB-2026-7K3Q",
-    until: "retailer-received",
-    location: "Nablus",
-    exact: true,
-  },
-];
-
-async function withDatabase(work) {
-  const { default: pg } = await import("pg");
-  const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
-  await client.connect();
-  try {
-    await work(client);
-  } finally {
-    await client.end();
-  }
-}
-
-async function tamperRecord(batchId, detailsType) {
-  await withDatabase(async (client) => {
-    const result = await client.query(
-      `UPDATE batch_events
-         SET details = details || '{"oil_quality": "virgin"}'::jsonb
-       WHERE batch_id = $1 AND details_type = $2`,
-      [batchId, detailsType],
-    );
-    if (result.rowCount !== 1) {
-      throw new Error(`${batchId}: no ${detailsType} record to change`);
-    }
-  });
-  console.log(`${batchId}: ${detailsType} record changed after mining.`);
-}
-
-async function dropDrafts(batchId) {
-  await withDatabase((client) =>
-    client.query(
-      "DELETE FROM pending_saves WHERE batch_id = $1 AND status = 'pending'",
-      [batchId],
-    ),
-  );
-}
-
 async function batchExists(batchId) {
   const response = await call("ADMIN", "GET", `/batches/${batchId}/chain`);
   if (response.status === 404) return false;
-  return expect(`look up ${batchId}`, response, 200) !== undefined;
+  expect(`look up ${batchId}`, response, 200);
+  return true;
 }
 
 async function seedBatch(demo, index) {
@@ -655,220 +764,67 @@ async function seedBatch(demo, index) {
     console.log(`${demo.batchId} already exists; skipping.`);
     return;
   }
-  if (demo.arabic) arabicBatches.add(demo.batchId);
-  const steps = stepsFor(demo.batchId, index, demo);
+  const steps = batchSteps(demo, index);
   const last = steps.findIndex(([name]) => name === demo.until);
-  if (last < 0) throw new Error(`unknown step ${demo.until}`);
+  if (last < 0) throw new Error(`${demo.batchId}: unknown step ${demo.until}`);
   for (const [, run] of steps.slice(0, last)) await run();
-  unsavedBatch = demo.unsaved ? demo.batchId : null;
-  try {
-    await steps[last][1]();
-  } finally {
-    unsavedBatch = null;
-  }
+  await steps[last][1]({ unsaved: demo.unsaved });
   console.log(`${demo.batchId} seeded up to ${demo.until}.`);
   if (demo.tamper) await tamperRecord(demo.batchId, demo.tamper);
 }
 
-const APPLICATIONS = [
-  {
-    account: "APPLICANT_PENDING",
-    role: "MILL",
-    profile: {
-      name: "Zeitoun Valley Press",
-      location: "Tubas",
-      contactPhone: "+970 59 000 0008",
-      email: "applicant-mill@example.test",
-      address: "Industrial zone, Tubas",
-      details: {
-        processingCapacity: 3000,
-        certificationDetails: "Certification pending",
-      },
-    },
-  },
-  {
-    account: "APPLICANT_REJECTED",
-    role: "STORAGE",
-    profile: {
-      name: "Unverified Storage Co",
-      location: "Jericho",
-      contactPhone: "+970 59 000 0009",
-      email: "applicant-storage@example.test",
-      address: "Route 90, Jericho",
-      details: {
-        storageCapacity: 8000,
-        storageConditions: "Ambient warehouse",
-        certificationDetails: "None provided",
-      },
-    },
-    reject: "Storage licence could not be verified.",
-  },
-];
-
-const ARABIC_FARM = {
-  account: "FARMER_AR",
-  role: "FARMER",
-  approve: true,
-  profile: {
-    name: "مزرعة بيت جالا للزيتون",
-    location: "بيت جالا",
-    contactPhone: "+970 59 000 0010",
-    email: "farm-ar@example.test",
-    address: "شارع المدارس، بيت جالا",
-    details: {
-      certificationDetails: "شهادة زراعة عضوية من وزارة الزراعة",
-    },
-  },
-};
-
-const EXTRA_TRANSPORTERS = [
-  {
-    account: "TRANSPORTER_2",
-    role: "TRANSPORTER",
-    approve: true,
-    profile: {
-      name: "Jordan Valley Haulage",
-      location: "Jericho",
-      contactPhone: "+970 59 000 0013",
-      email: "transporter-2@example.test",
-      address: "Amman Street, Jericho",
-      details: {
-        vehicleDetails:
-          "Box truck, plate 3-2175-95, capacity 5 t, covered, not cooled",
-        licenseDetails: "Licensed carrier",
-      },
-    },
-  },
-  {
-    account: "TRANSPORTER_3",
-    role: "TRANSPORTER",
-    approve: true,
-    profile: {
-      name: "Northern Hills Freight",
-      location: "Tulkarm",
-      contactPhone: "+970 59 000 0014",
-      email: "transporter-3@example.test",
-      address: "Nablus Road, Tulkarm",
-      details: {
-        vehicleDetails:
-          "Refrigerated van, plate 3-3308-95, capacity 3 t, cooled and covered",
-        licenseDetails: "Licensed carrier",
-      },
-    },
-  },
-];
-
-APPLICATIONS.push(
-  {
-    account: "APPLICANT_PENDING_AR",
-    role: "STORAGE",
-    profile: {
-      name: "مخازن الأغوار للزيت",
-      location: "أريحا",
-      contactPhone: "+970 59 000 0011",
-      email: "storage-ar@example.test",
-      address: "المنطقة الصناعية، أريحا",
-      details: {
-        storageCapacity: 12000,
-        storageConditions: "مستودع مبرد بعيد عن الضوء",
-        certificationDetails: "بانتظار شهادة الجودة",
-      },
-    },
-  },
-  {
-    account: "APPLICANT_REJECTED_AR",
-    role: "TRANSPORTER",
-    profile: {
-      name: "نقليات الشمال",
-      location: "طوباس",
-      contactPhone: "+970 59 000 0012",
-      email: "transport-ar@example.test",
-      address: "الشارع الرئيسي، طوباس",
-      details: {
-        vehicleDetails:
-          "شاحنتان مغطّاتان بدون تبريد، رقم اللوحة 3-4416-95 و3-4417-95، حمولة كل منهما 4 أطنان",
-        licenseDetails: "رخصة نقل رقم 4471، انتهت 2026-06-30",
-      },
-    },
-    reject: "رخصة النقل منتهية، يرجى إرفاق رخصة سارية.",
-  },
-);
-
-async function uploadLicence(application) {
-  const name = `licence-${application.role.toLowerCase()}.pdf`;
-  const uploaded = expect(
-    `${application.profile.name} licence upload`,
+async function uploadLicence({ account, role, profile }) {
+  const name = `licence-${role.toLowerCase()}.pdf`;
+  const { sha256 } = expect(
+    `${profile.name} licence upload`,
     await api("POST", "/attachments", {
-      token: (await session(application.account)).token,
+      token: await token(account),
       headers: {
         "Content-Type": "application/pdf",
         "X-File-Name": encodeURIComponent(name),
       },
-      raw: Buffer.from(
-        `%PDF-1.4
-% Demo licence of ${application.profile.name}
-%%EOF
-`,
-      ),
+      raw: Buffer.from(`%PDF-1.4\n% Demo licence of ${profile.name}\n%%EOF\n`),
     }),
     201,
   );
-  return { name, sha256: uploaded.sha256 };
+  return { name, sha256 };
 }
 
-async function seedApplication(application) {
-  const existing = await call(
-    application.account,
-    "GET",
-    "/registration-applications/me",
-  );
+async function register(registration) {
+  const { account, role, outcome, reason, profile } = registration;
+  const existing = await call(account, "GET", "/registration-applications/me");
   if (existing.status === 200 && existing.body.application) {
-    console.log(
-      `${application.profile.name} application already exists; skipping.`,
-    );
+    console.log(`${profile.name} application already exists; skipping.`);
     return;
   }
-  const submitted = expect(
-    `${application.profile.name} application`,
-    await call(application.account, "POST", "/registration-applications", {
-      role: application.role,
-      profile: application.profile,
-      licenseCertificate: await uploadLicence(application),
+  const { application } = expect(
+    `${profile.name} application`,
+    await call(account, "POST", "/registration-applications", {
+      role,
+      profile,
+      licenseCertificate: await uploadLicence(registration),
     }),
     201,
   );
-  if (application.approve) {
-    const txHash = await sendPrepared(
-      `${application.profile.name} approval`,
-      "ADMIN",
-      `/admin/registration-applications/${submitted.application.id}/prepare-approval`,
-    );
+  const adminPath = `/admin/registration-applications/${application.id}`;
+  if (outcome === "approved") {
+    await sendAndSave({
+      label: `${profile.name} approval`,
+      as: "ADMIN",
+      prepare: `${adminPath}/prepare-approval`,
+      save: (txHash) =>
+        call("ADMIN", "POST", `${adminPath}/approve`, { txHash }),
+      status: 200,
+    });
+  }
+  if (outcome === "rejected") {
     expect(
-      `${application.profile.name} approval (save)`,
-      await call(
-        "ADMIN",
-        "POST",
-        `/admin/registration-applications/${submitted.application.id}/approve`,
-        { txHash },
-      ),
+      `${profile.name} rejection`,
+      await call("ADMIN", "POST", `${adminPath}/reject`, { reason }),
       200,
     );
   }
-  if (application.reject) {
-    expect(
-      `${application.profile.name} rejection`,
-      await call(
-        "ADMIN",
-        "POST",
-        `/admin/registration-applications/${submitted.application.id}/reject`,
-        { reason: application.reject },
-      ),
-      200,
-    );
-  }
-  console.log(
-    `${application.profile.name} application ${application.approve ? "approved" : application.reject ? "rejected" : "pending"}.`,
-  );
+  console.log(`${profile.name} application ${outcome}.`);
 }
 
 async function fundWallet(name) {
@@ -883,13 +839,14 @@ async function fundWallet(name) {
 }
 
 await waitForBackend();
-await seedApplication(ARABIC_FARM);
-await fundWallet("FARMER_AR");
-for (const transporter of EXTRA_TRANSPORTERS) {
-  await seedApplication(transporter);
-  await fundWallet(transporter.account);
+for (const registration of REGISTRATIONS) {
+  if (registration.outcome !== "approved") continue;
+  await register(registration);
+  await fundWallet(registration.account);
 }
 for (const [index, demo] of DEMO_BATCHES.entries())
   await seedBatch(demo, index);
-for (const application of APPLICATIONS) await seedApplication(application);
+for (const registration of REGISTRATIONS) {
+  if (registration.outcome !== "approved") await register(registration);
+}
 console.log("Demo seed done.");
