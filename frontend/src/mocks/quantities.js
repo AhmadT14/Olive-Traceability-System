@@ -40,12 +40,7 @@ const CHECKS = [
     "quantity_delivered",
     differs,
   ],
-  [
-    "received_vs_delivered",
-    "quantity_delivered",
-    "quantity_received",
-    differs,
-  ],
+  ["received_vs_delivered", "quantity_delivered", "quantity_received", differs],
 ];
 
 export function quantityWarnings(events) {

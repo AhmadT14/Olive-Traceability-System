@@ -50,7 +50,10 @@ function Proof({ events, integrity }) {
               color: "text.secondary",
             }}
           >
-            <Box component="span" sx={{ fontWeight: 600, color: "text.primary" }}>
+            <Box
+              component="span"
+              sx={{ fontWeight: 600, color: "text.primary" }}
+            >
               {t(`events.${event.name}`)}
             </Box>
             <Box

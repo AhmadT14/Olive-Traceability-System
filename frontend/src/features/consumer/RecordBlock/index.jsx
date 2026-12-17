@@ -49,7 +49,10 @@ export default function RecordBlock({ event, integrity, files }) {
           {t("trace.noDetails")}
         </Typography>
       )}
-      <Box component="dl" sx={{ display: "grid", gap: 0.75, m: 0, fontSize: 14 }}>
+      <Box
+        component="dl"
+        sx={{ display: "grid", gap: 0.75, m: 0, fontSize: 14 }}
+      >
         {rows.map((row) => (
           <Box
             key={row.name}

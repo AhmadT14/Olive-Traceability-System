@@ -97,12 +97,7 @@ function StageButton({ stage: s, changed, selected, onSelect }) {
 
 // The six stages from left to right (right to left in Arabic). A stage that
 // was reached, or that the batch is on its way to, can be picked.
-export default function StageStrip({
-  stages,
-  integrity,
-  selected,
-  onSelect,
-}) {
+export default function StageStrip({ stages, integrity, selected, onSelect }) {
   const { t } = useTranslation();
   return (
     <Box

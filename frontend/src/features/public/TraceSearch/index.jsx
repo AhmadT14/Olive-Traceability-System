@@ -17,7 +17,8 @@ function SystemStatus() {
       {t("home.unreachable")}
     </Badge>
   );
-  if (health.loading && !health.data) badge = <Badge>{t("home.checking")}</Badge>;
+  if (health.loading && !health.data)
+    badge = <Badge>{t("home.checking")}</Badge>;
   else if (health.data && health.data.ok) {
     badge = (
       <Badge tone="success" dot>
@@ -26,7 +27,10 @@ function SystemStatus() {
     );
   }
   return (
-    <Box component="span" sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+    <Box
+      component="span"
+      sx={{ display: "flex", alignItems: "center", gap: 1 }}
+    >
       {t("home.status")} {badge}
     </Box>
   );
@@ -53,7 +57,10 @@ export default function TraceSearch() {
           textAlign: { xs: "start", sm: "center" },
         }}
       >
-        <Typography variant="overline" sx={{ width: "100%", mb: 2, fontSize: 13 }}>
+        <Typography
+          variant="overline"
+          sx={{ width: "100%", mb: 2, fontSize: 13 }}
+        >
           {t("home.eyebrow")}
         </Typography>
         <Typography

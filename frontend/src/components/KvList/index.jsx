@@ -5,7 +5,10 @@ import { FONT_MONO } from "../../theme/fonts";
 // left out.
 export default function KvList({ rows, labelWidth = 140 }) {
   return (
-    <Box component="dl" sx={{ m: 0, "& > div:first-of-type": { borderTop: 0 } }}>
+    <Box
+      component="dl"
+      sx={{ m: 0, "& > div:first-of-type": { borderTop: 0 } }}
+    >
       {rows
         .filter((r) => r && r.value !== null && r.value !== undefined)
         .map((row) => (

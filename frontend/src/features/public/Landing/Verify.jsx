@@ -7,7 +7,11 @@ import { columns, list, section } from "./layout";
 import { pageEdges } from "../pageEdges";
 import { Title } from "./parts";
 
-const TONES = { verified: "success", mismatch: "danger", incomplete: "warning" };
+const TONES = {
+  verified: "success",
+  mismatch: "danger",
+  incomplete: "warning",
+};
 
 function Step({ index, name, text }) {
   return (

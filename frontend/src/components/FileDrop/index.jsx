@@ -20,7 +20,8 @@ export default function FileDrop({
     event.preventDefault();
     setOver(false);
     const files = [...event.dataTransfer.files];
-    if (!disabled && files.length) onFiles(multiple ? files : files.slice(0, 1));
+    if (!disabled && files.length)
+      onFiles(multiple ? files : files.slice(0, 1));
   }
 
   return (

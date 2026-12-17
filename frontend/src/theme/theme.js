@@ -22,7 +22,11 @@ export function createAppTheme(mode, direction = "ltr") {
     direction,
     palette: {
       mode,
-      primary: { main: c.primary, dark: c.primaryDark, contrastText: c.surface },
+      primary: {
+        main: c.primary,
+        dark: c.primaryDark,
+        contrastText: c.surface,
+      },
       secondary: { main: c.accent, contrastText: c.onAccent },
       success: { main: c.success, contrastText: c.surface },
       warning: { main: c.warning, contrastText: c.surface },
@@ -176,7 +180,9 @@ export function createAppTheme(mode, direction = "ltr") {
       },
       MuiTableRow: {
         styleOverrides: {
-          root: { "&.MuiTableRow-hover:hover": { backgroundColor: c.rowHover } },
+          root: {
+            "&.MuiTableRow-hover:hover": { backgroundColor: c.rowHover },
+          },
         },
       },
       MuiChip: {

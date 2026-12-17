@@ -28,7 +28,9 @@ export default function Problem() {
           gap: 6,
         }}
       >
-        <Title eyebrow={t("about.nav.problem")}>{t("about.problem.title")}</Title>
+        <Title eyebrow={t("about.nav.problem")}>
+          {t("about.problem.title")}
+        </Title>
         <div>
           <Box component="ol" sx={list}>
             {texts("about.problem.items").map((text, i) => (
